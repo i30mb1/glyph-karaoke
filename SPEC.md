@@ -81,13 +81,17 @@ keep letters, digits, `-`, the apostrophe inside a word (I'VE); `?` and `!` beco
   next line − 80 ms.
 - No word sync: a line gets `max(1.2 s, 230 ms × syllables + 300)`, capped by the next line; words share it by syllables + 0.6.
 - Shorter than 240 ms: glue to the next word if both fit one line («А Я НЕ»), else take the missing time from the next word.
-- Reading time: two lines need 420 ms, a marquee 450 ms + 22 ms per LED that scrolls past (≤ ~45 LED/s). A word short of it
-  takes the time from a long-held neighbour (the word before, else the word after).
+- Reading time: two lines need 420 ms, the small font 250 ms (two small lines 520 ms), a marquee 450 ms + 22 ms per LED that
+  scrolls past (≤ ~45 LED/s). A word short of it takes the time from a long-held neighbour (the word after, else the word before).
 
-**Long words** (owner's choice). 25 LEDs across the middle band = 4-5 letters. A longer word goes on **two lines** (rows 5-11 and
+**Long words** (owner's choice). 25 LEDs across the middle band = 4-5 letters. A longer word first tries the **small font** (5 rows,
+most letters 3 LEDs, rows 10-14) on one line: ХОЧЕШЬ, ДУМАЮ, ТОЛЬКО (owner, 13.12.2026: «шрифт уменьшать когда нужно»). Then
+it goes on **two lines** (rows 5-11 and
 13-19, each ≤ 21 LEDs) when it splits at a good hyphenation point with ≥ 2 letters on each line: ХО / ЧЕШЬ, ЗВЕЗ / ДЫ, ПАРУ / САМИ,
-MAY / BE, BLIN / DED. Otherwise a **marquee** in the middle band: the start of the word is on at once, it holds 15 % of the word's time,
-scrolls one LED at a time and shows the end from 85 %: ПОЖАЛУЙСТА, АПЕЛЬСИНОВ, WITHDRAWALS, THROUGH.
+MAY / BE, BLIN / DED; then two lines of the small font (rows 7-11 and 13-17, each ≤ 23 LEDs): АПЕЛЬ / СИНОВ, ОТПЕ / ЧАТКОВ.
+Otherwise a **marquee** in the middle band: the start of the word is on at once, it holds 15 % of the word's time,
+scrolls one LED at a time and shows the end from 85 %: ПОЖАЛУЙСТА, ОСЛЕПИТЕЛЬНЫХ, WITHDRAWALS, THROUGH (5 words of 226 in three
+test songs, 24 before the small font).
 Hyphenation points (both alphabets): V|CV 0, after Ь/Й or between double letters 0, C|C 1; worse ones (V|CC 2.5, V|V 3) are not used
 for two lines; C|V never. Syllable pieces with hyphens (ХО- → ЧЕШЬ) stay in the code only as a fallback setting.
 
@@ -184,7 +188,7 @@ head is the one red element.
 - Timing on the three prototype records (Земфира «Хочешь?», Кино «Группа крови», The Weeknd «Blinding Lights»): no item shorter than 240 ms unless the line is
   too short, items never overlap, no item crosses the next line.
 - Accents: the prototype's table of 464 forms in 24 pictures and 51 look-alikes (generated into the Kotlin tests by `gen_tables.js`) (`dict_test` in the prototype), RU and EN; «на» alone→nothing, «на-на»→wave.
-- Layout: ХОЧЕШЬ→ХО/ЧЕШЬ, ЗВЕЗДЫ→ЗВЕЗ/ДЫ, MAYBE→MAY/BE, ПОЖАЛУЙСТА, АПЕЛЬСИНОВ, THROUGH, AROUND, ENOUGH→marquee.
+- Layout: ХОЧЕШЬ→small font, ЗВЕЗДЫ→ЗВЕЗ/ДЫ, MAYBE→MAY/BE, АПЕЛЬСИНОВ→small АПЕЛЬ/СИНОВ, ПОЖАЛУЙСТА, THROUGH→marquee.
 - Schedule: Земфира fragment → the 17 s instrumental is one interlude and ends with a countdown; no interlude in pauses < 3 s.
 - Invariants over long random runs: 625 values in range, only visible cells lit, decorations never next to a letter.
 - Parity: `fixtures.js` renders a made-up song (4 option sets), all 24 pictures and 11 interludes; the Kotlin engine must match every

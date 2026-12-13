@@ -21,12 +21,11 @@ enum class LongWords {
     MARQUEE,
 }
 
-/** The 7-row font: Cyrillic, Latin, digits, - ? ! $ and the apostrophe. */
-internal object Font {
-    const val HEIGHT = 7
+/** A dot font from [src] (rows split by '/', '#' lit) and [same] (look-alikes drawn with another glyph). */
+internal class Face(src: Map<Char, String>, same: Map<Char, Char>) {
     private val glyphs: Map<Char, List<String>> = buildMap {
-        FONT_SRC.forEach { (c, rows) -> put(c, rows.split('/')) }
-        FONT_SAME.forEach { (c, same) -> put(c, getValue(same)) }
+        src.forEach { (c, rows) -> put(c, rows.split('/')) }
+        same.forEach { (c, other) -> put(c, getValue(other)) }
     }
 
     fun glyph(c: Char): List<String>? = glyphs[c]
@@ -49,12 +48,18 @@ internal object Font {
             val g = glyphs[c] ?: continue
             if (i >= n) break
             val oy = dy?.invoke(i) ?: 0
-            for (r in 0 until HEIGHT) for (k in g[r].indices) if (g[r][k] == '#') b.put(x + k, y0 + r + oy, v)
+            for (r in g.indices) for (k in g[r].indices) if (g[r][k] == '#') b.put(x + k, y0 + r + oy, v)
             x += g[0].length + 1
             i++
         }
     }
 }
+
+/** The 7-row font: Cyrillic, Latin, digits, - ? ! $ and the apostrophe. */
+internal val Font = Face(FONT_SRC, FONT_SAME)
+
+/** The 5-row font, most letters 3 LEDs wide: for a word the big one cannot fit on one line. */
+internal val Small = Face(SMALL_SRC, FONT_SAME)
 
 /** A word as it is drawn: upper case, cleaned; [q] and [ex] say it had a question or exclamation mark. */
 internal data class Shown(val s: String, val q: Boolean, val ex: Boolean)
@@ -142,8 +147,13 @@ internal object Words {
         return cuts.map { (i, jj) -> val piece = s.substring(i, jj).trim(); if (jj < n && !piece.endsWith('-')) "$piece-" else piece }
     }
 
-    /** Two lines of at most 21 LEDs each, split at a space or a good hyphenation point; null when there is none. */
-    fun twoLines(s: String): Pair<String, String>? {
+    /**
+     * Two lines split at a space or a good hyphenation point; null when there is none. They fit 21 LEDs of the big font
+     * (the disc narrows at rows 5 and 19), 23 of the small one (rows 7..17).
+     */
+    fun twoLines(s: String, small: Boolean = false): Pair<String, String>? {
+        val face = if (small) Small else Font
+        val maxW = if (small) 23 else 21
         var best: Pair<String, String>? = null
         var bestScore = Double.MAX_VALUE
         val spaces = s.indices.filter { it > 0 && s[it] == ' ' }
@@ -153,9 +163,9 @@ internal object Words {
             val b = s.substring(p).trim()
             val pen = if (spaces.isNotEmpty()) 0.0 else breakPen(s, p)!!
             if (a.replace("-", "").length < 2 || b.replace("-", "").length < 2 || pen > 1) continue // no "A / ROUND"
-            val wa = Font.width(a)
-            val wb = Font.width(b)
-            if (wa <= 21 && wb <= 21) {
+            val wa = face.width(a)
+            val wb = face.width(b)
+            if (wa <= maxW && wb <= maxW) {
                 val sc = abs(wa - wb) + pen * 10
                 if (sc < bestScore) { bestScore = sc; best = a to b }
             }
@@ -165,7 +175,12 @@ internal object Words {
 
     fun layout(text: String, mode: LongWords): List<WordFrame> {
         if (Font.width(text) <= 25) return listOf(WordFrame(listOf(text), null, 1.0))
-        if (mode == LongWords.TWO || mode == LongWords.MIX) twoLines(text)?.let { return listOf(WordFrame(listOf(it.first, it.second), null, 1.0)) }
+        // the small font on one line beats any split or scroll ("ХОЧЕШЬ" whole); two big lines beat two small ones
+        if (Small.width(text) <= 25) return listOf(WordFrame(listOf(text), null, 1.0, small = true))
+        if (mode == LongWords.TWO || mode == LongWords.MIX) {
+            twoLines(text)?.let { return listOf(WordFrame(listOf(it.first, it.second), null, 1.0)) }
+            twoLines(text, small = true)?.let { return listOf(WordFrame(listOf(it.first, it.second), null, 1.0, small = true)) }
+        }
         if (mode == LongWords.MIX || mode == LongWords.MARQUEE) return listOf(WordFrame(emptyList(), text, 1.0))
         val parts = chunk(text, 25)
         val len = { p: String -> p.removeSuffix("-").length }
@@ -198,5 +213,5 @@ internal object Words {
     }
 }
 
-/** One picture of a word on the matrix: one or two lines, or a marquee; [f] is its share of the word's time. */
-internal class WordFrame(val lines: List<String>, val marquee: String?, val f: Double)
+/** One picture of a word on the matrix: one or two lines (in the [small] font when the big one does not fit), or a marquee; [f] is its share of the word's time. */
+internal class WordFrame(val lines: List<String>, val marquee: String?, val f: Double, val small: Boolean = false)

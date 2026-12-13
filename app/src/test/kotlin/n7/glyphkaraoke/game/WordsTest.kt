@@ -53,4 +53,17 @@ class WordsTest {
         assertTrue(Words.accentOf("ла", "ла ла ла").second)
         assertTrue(!Words.accentOf("на", "я на тебя").second)
     }
+
+    @Test
+    fun `a word too wide for the big font takes the small one before splitting or scrolling`() {
+        // every character of the big font has a 5-row small glyph
+        for (c in FONT_SRC.keys + FONT_SAME.keys) assertTrue("no small $c", Small.width("$c") > 0 || c == ' ')
+        for ((c, rows) in SMALL_SRC) assertEquals("$c", 5, rows.split('/').size)
+        val one = Words.layout("ХОЧЕШЬ", LongWords.MIX).single()
+        assertTrue(one.small && one.lines == listOf("ХОЧЕШЬ"))
+        val two = Words.layout("АПЕЛЬСИНОВ", LongWords.MIX).single()
+        assertTrue(two.small && two.lines.size == 2 && two.marquee == null)
+        // a word that still fits the big font keeps it
+        assertTrue(!Words.layout("ДОМ", LongWords.MIX).single().small)
+    }
 }

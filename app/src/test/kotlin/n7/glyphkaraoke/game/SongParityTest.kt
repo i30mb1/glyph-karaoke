@@ -35,7 +35,7 @@ class SongParityTest {
     private fun Item.row(variant: String): String = listOf(
         "item", variant, text, s, e, pic?.name?.lowercase() ?: "-", if (wave) 1 else 0, style.name.lowercase(),
         if (inv) 1 else 0, if (rhyme) 1 else 0, if (held) 1 else 0, if (adlib) 1 else 0,
-        frames.joinToString("+") { f -> f.marquee?.let { "~$it" } ?: (f.lines.joinToString("/") + "@" + String.format(Locale.US, "%.4f", f.f)) },
+        frames.joinToString("+") { f -> f.marquee?.let { "~$it" } ?: ((if (f.small) "_" else "") + f.lines.joinToString("/") + "@" + String.format(Locale.US, "%.4f", f.f)) },
     ).joinToString("|")
 
     private fun Fx.row(variant: String): String {

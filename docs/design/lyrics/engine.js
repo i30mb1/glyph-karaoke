@@ -64,20 +64,43 @@
   const FONT = {};
   for (const k in F) FONT[k] = F[k].split('/');
   for (const k in SAME) FONT[k] = FONT[SAME[k]];
+  // the small font, 5 rows tall, most letters 3 LEDs wide: for a word the big one cannot fit on one line
+  const SF = {
+    'А': '.#./#.#/###/#.#/#.#', 'Б': '###/#../##./#.#/##.', 'В': '##./#.#/##./#.#/##.', 'Г': '###/#../#../#../#..',
+    'Д': '.###./.#.#./.#.#./#####/#...#', 'Е': '###/#../##./#../###', 'Ж': '#.#.#/#.#.#/.###./#.#.#/#.#.#', 'З': '##./..#/.#./..#/##.',
+    'И': '#..#/#..#/#.##/##.#/#..#', 'Й': '.##./#..#/#.##/##.#/#..#', 'К': '#.#/#.#/##./#.#/#.#', 'Л': '.##/#.#/#.#/#.#/#.#',
+    'М': '#...#/##.##/#.#.#/#...#/#...#', 'Н': '#.#/#.#/###/#.#/#.#', 'О': '###/#.#/#.#/#.#/###', 'П': '###/#.#/#.#/#.#/#.#',
+    'Р': '##./#.#/##./#../#..', 'С': '.##/#../#../#../.##', 'Т': '###/.#./.#./.#./.#.', 'У': '#.#/#.#/.##/..#/##.',
+    'Ф': '.###./#.#.#/.###./..#../..#..', 'Х': '#.#/#.#/.#./#.#/#.#', 'Ц': '#.#./#.#./#.#./####/...#', 'Ч': '#.#/#.#/.##/..#/..#',
+    'Ш': '#.#.#/#.#.#/#.#.#/#.#.#/#####', 'Щ': '#.#.#./#.#.#./#.#.#./######/.....#', 'Ъ': '##../.#../.##./.#.#/.##.', 'Ы': '#...#/#...#/##..#/#.#.#/##..#',
+    'Ь': '#../#../##./#.#/##.', 'Э': '##./..#/.##/..#/##.', 'Ю': '#.###/#.#.#/###.#/#.#.#/#.###', 'Я': '.##/#.#/.##/#.#/#.#',
+    'D': '##./#.#/#.#/#.#/##.', 'F': '###/#../##./#../#..', 'G': '.##/#../#.#/#.#/.##', 'I': '###/.#./.#./.#./###',
+    'J': '..#/..#/..#/#.#/.#.', 'L': '#../#../#../#../###', 'N': '#..#/##.#/#.##/#..#/#..#', 'Q': '.#./#.#/#.#/##./.##',
+    'R': '##./#.#/##./#.#/#.#', 'S': '.##/#../.#./..#/##.', 'U': '#.#/#.#/#.#/#.#/###', 'V': '#.#/#.#/#.#/#.#/.#.',
+    'W': '#...#/#...#/#.#.#/##.##/#...#', 'Y': '#.#/#.#/.#./.#./.#.', 'Z': '###/..#/.#./#../###', '1': '.#./##./.#./.#./###',
+    '2': '##./..#/.#./#../###', '4': '#.#/#.#/###/..#/..#', '5': '###/#../##./..#/##.', '6': '.##/#../###/#.#/###',
+    '7': '###/..#/.#./.#./.#.', '8': '###/#.#/###/#.#/###', '9': '###/#.#/###/..#/##.', '-': '.../.../###/.../...',
+    '?': '##./..#/.#./.../.#.', '!': '#/#/#/./#', "'": '#/#/././.', ' ': '././././.',
+    '$': '.###./#.#../.###./..#.#/.###.',
+  };
+  const SMALL = {};
+  for (const k in SF) SMALL[k] = SF[k].split('/');
+  for (const k in SAME) SMALL[k] = SMALL[SAME[k]];
 
-  function textWidth(s) {
+  function textWidth(s, small) {
+    const FT = small ? SMALL : FONT;
     let w = 0, n = 0;
-    for (const c of s) { const g = FONT[c]; if (!g) continue; w += g[0].length; n++; }
+    for (const c of s) { const g = FT[c]; if (!g) continue; w += g[0].length; n++; }
     return w + Math.max(0, n - 1);
   }
   // dy(i): vertical offset of glyph i (for the wave); returns the lit cells too, for halo and shatter
-  function drawText(b, s, x0, y0, v, dy, n) {
+  function drawText(b, s, x0, y0, v, dy, n, small) {
     let x = x0, i = 0;
     for (const c of s) {
-      const g = FONT[c]; if (!g) continue;
+      const g = (small ? SMALL : FONT)[c]; if (!g) continue;
       if (n !== undefined && i >= n) break;
       const oy = dy ? dy(i) : 0;
-      for (let r = 0; r < 7; r++) for (let k = 0; k < g[r].length; k++) if (g[r][k] === '#') put(b, x + k, y0 + r + oy, v);
+      for (let r = 0; r < g.length; r++) for (let k = 0; k < g[r].length; k++) if (g[r][k] === '#') put(b, x + k, y0 + r + oy, v);
       x += g[0].length + 1; i++;
     }
   }
@@ -139,23 +162,30 @@
     const cuts = []; for (let j = n; j > 0; j = best[j].prev) cuts.unshift([best[j].prev, j]);
     return cuts.map(([i, j]) => { const piece = s.slice(i, j).trim(); return j < n && !piece.endsWith('-') ? piece + '-' : piece; });
   }
-  function twoLines(s) {
+  // two lines fit 21 LEDs of the big font (the disc narrows at rows 5 and 19), 23 of the small one (rows 7..17)
+  function twoLines(s, small) {
+    const maxW = small ? 23 : 21;
     let best = null;
     const spaces = [...s].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0);
     const cands = spaces.length ? spaces : breaks(s);
     for (const p of cands) {
       const a = s.slice(0, p).trim(), b = s.slice(p).trim();
-      const wa = textWidth(a), wb = textWidth(b);
+      const wa = textWidth(a, small), wb = textWidth(b, small);
       const pen = spaces.length ? 0 : breakPen(s, p);
       if (a.replace(/-/g, '').length < 2 || b.replace(/-/g, '').length < 2 || pen > 1) continue; // no "A / ROUND", no "THRO / UGH"
-      if (wa <= 21 && wb <= 21) { const sc = Math.abs(wa - wb) + pen * 10; if (!best || sc < best.sc) best = { a, b, sc }; }
+      if (wa <= maxW && wb <= maxW) { const sc = Math.abs(wa - wb) + pen * 10; if (!best || sc < best.sc) best = { a, b, sc }; }
     }
     return best;
   }
   // frames of one item: [{lines:[..] | marquee, f: share of time}]
   function layout(text, mode) {
     if (textWidth(text) <= 25) return [{ lines: [text], f: 1 }];
-    if (mode === 'two' || mode === 'mix') { const t = twoLines(text); if (t) return [{ lines: [t.a, t.b], f: 1 }]; }
+    // the small font on one line beats any split or scroll ("ХОЧЕШЬ" whole); two big lines beat two small ones
+    if (textWidth(text, true) <= 25) return [{ lines: [text], f: 1, small: true }];
+    if (mode === 'two' || mode === 'mix') {
+      const t = twoLines(text); if (t) return [{ lines: [t.a, t.b], f: 1 }];
+      const u = twoLines(text, true); if (u) return [{ lines: [u.a, u.b], f: 1, small: true }];
+    }
     if (mode === 'mix') return [{ marquee: text, f: 1 }];
     if (mode === 'marquee') return [{ marquee: text, f: 1 }];
     const parts = chunk(text, 25);
@@ -226,6 +256,7 @@
     const f = it.frames;
     if (f.length > 1) return f.length * 260;
     if (f[0].marquee) return 450 + (textWidth(f[0].marquee) - 25) * 22;
+    if (f[0].small) return f[0].lines.length === 2 ? 520 : 250;
     if (f[0].lines.length === 2) return 420;
     return 0;
   }
@@ -891,6 +922,7 @@
     if (fx && it.ex && tau < 350) dx = [1, -1, 1, -1, 1, -1, 0][Math.floor(tau / 50)] || 0;
     if (fx && it.acc === 'boom' && tau < D - 450) dx = Math.round((hash(Math.floor(t / 60)) - 0.5) * 2);
     const one = !fr.marquee && fr.lines.length === 1;
+    const sm = !!fr.small; // the small font: rows 10..14 alone, 7..11 and 13..17 on two lines
     const bounce = fx && (it.wave || it.acc === 'smile');
     const vib = fx && it.held && one && tau > 300;
     const v = (!styled && tau < 60 && !inv ? 0.55 : 1) * (it.adlib ? 0.45 : 1);
@@ -901,10 +933,10 @@
       const w = textWidth(fr.marquee), p = clamp((ft / fD - 0.15) / 0.7, 0, 1);
       drawText(tmp, fr.marquee, Math.round((25 - w) * p) + dx, 9 + oy, v, dyFor(fr.marquee), nMax);
     } else if (one) {
-      const w = textWidth(fr.lines[0]); drawText(tmp, fr.lines[0], Math.floor((25 - w) / 2) + dx, 9 + oy, v, dyFor(fr.lines[0]), nMax);
+      const w = textWidth(fr.lines[0], sm); drawText(tmp, fr.lines[0], Math.floor((25 - w) / 2) + dx, (sm ? 10 : 9) + oy, v, dyFor(fr.lines[0]), nMax, sm);
     } else {
       const n0 = count(fr.lines[0]);
-      fr.lines.forEach((s, j) => drawText(tmp, s, Math.floor((25 - textWidth(s)) / 2) + dx, (j ? 13 : 5) + oy, v, dyFor(s), j ? Math.max(0, nMax - n0) : Math.min(nMax, n0)));
+      fr.lines.forEach((s, j) => drawText(tmp, s, Math.floor((25 - textWidth(s, sm)) / 2) + dx, (j ? 13 : sm ? 7 : 5) + oy, v, dyFor(s), j ? Math.max(0, nMax - n0) : Math.min(nMax, n0), sm));
     }
     if (style === 'dissolve') for (let i = 0; i < 625; i++) if (hash(i * 7 + it.s) > k) tmp[i] = 0;
     // explosion: the word flies apart in its last 450 ms
@@ -925,10 +957,10 @@
       if (!inv && (fr.marquee || one)) deco(it.acc, dec, tau);
     }
     if (it.acc === 'blood' && one && !inv) {
-      const cols = []; for (let x = 0; x < 25; x++) if (tmp[15 * 25 + x] > 0) cols.push(x);
+      const bot = sm ? 14 : 15, cols = []; for (let x = 0; x < 25; x++) if (tmp[bot * 25 + x] > 0) cols.push(x);
       if (cols.length) [cols[Math.floor(cols.length / 3)], cols[Math.floor(cols.length * 2 / 3)]].forEach((x, j) => {
         const L = Math.floor(Math.min(7, (tau / D) * (9 - j * 3)));
-        for (let q = 0; q < L; q++) put(text, x, 16 + q, q === L - 1 ? 0.9 : 0.6);
+        for (let q = 0; q < L; q++) put(text, x, bot + 1 + q, q === L - 1 ? 0.9 : 0.6);
       });
     }
     if (bounce) tags.push(it.acc === 'smile' ? 'смех: буквы прыгают' : 'волна: ла-ла, оу, yeah');
@@ -938,12 +970,12 @@
       tags.push('рифма: черта над словом');
       const tt = tau - E; // after the word has landed, so the sweep never touches a moving word
       if (one && !inv && tt >= 0 && tt < 450) {
-        const w = textWidth(fr.lines[0]), x0 = Math.floor((25 - w) / 2) + dx, L = Math.round(w * clamp(tt / 250, 0, 1)), fade = tt < 250 ? 1 : 1 - (tt - 250) / 200;
-        for (let x = x0; x < x0 + L; x++) put(dec, x, 7, 0.85 * fade);
+        const w = textWidth(fr.lines[0], sm), x0 = Math.floor((25 - w) / 2) + dx, L = Math.round(w * clamp(tt / 250, 0, 1)), fade = tt < 250 ? 1 : 1 - (tt - 250) / 200;
+        for (let x = x0; x < x0 + L; x++) put(dec, x, sm ? 8 : 7, 0.85 * fade);
       }
     }
     if (it.held && !it.acc && !inv) {
-      const L = Math.round(11 * clamp(tau / D, 0, 1)), y = one ? 17 : 21;
+      const L = Math.round(11 * clamp(tau / D, 0, 1)), y = one ? 17 : sm ? 20 : 21;
       for (let x = 12 - L; x <= 12 + L; x++) put(dec, x, y, 0.55);
       tags.push(one ? 'тянется: полоса и вибрато последней буквы' : 'тянется: полоса растёт');
     }
@@ -959,6 +991,6 @@
     return inv;
   }
 
-  const api = { buildSong, frameAt, textWidth, drawText, layout, display, accentOf, FONT, VIS, ROWS, buf, put, pict, inter, KIND_RU, INTER_RU };
+  const api = { buildSong, frameAt, textWidth, drawText, layout, display, accentOf, FONT, SMALL, VIS, ROWS, buf, put, pict, inter, KIND_RU, INTER_RU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GM = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -32,7 +32,7 @@ const VARIANTS = [
 for (const [name, opt] of VARIANTS) {
   const song = GM.buildSong(SONG, opt);
   for (const it of song.items) out.push(['item', name, it.text, it.s, it.e, it.acc || '-', it.wave ? 1 : 0, it.style, it.inv ? 1 : 0, it.rhyme ? 1 : 0, it.held ? 1 : 0, it.adlib ? 1 : 0,
-    it.frames.map(f => f.marquee ? '~' + f.marquee : f.lines.join('/') + '@' + f.f.toFixed(4)).join('+')].join('|'));
+    it.frames.map(f => f.marquee ? '~' + f.marquee : (f.small ? '_' : '') + f.lines.join('/') + '@' + f.f.toFixed(4)).join('+')].join('|'));
   for (const f of song.fx) out.push(['fx', name, f.type, f.kind || '-', f.s, f.e].join('|'));
   for (let t = 0; t < song.end; t += 131) out.push(['frame', name, t, enc(GM.frameAt(song, t))].join('|'));
 }

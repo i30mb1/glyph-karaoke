@@ -7,6 +7,8 @@ const fBlock = src.slice(src.indexOf('const F = {'), src.indexOf('};', src.index
 const F = eval('(' + fBlock.replace('const F = ', '').replace(/;$/, '') + ')');
 const sBlock = src.slice(src.indexOf('const SAME = {'), src.indexOf('};', src.indexOf('const SAME = {')) + 2);
 const SAME = eval('(' + sBlock.replace('const SAME = ', '').replace(/;$/, '') + ')');
+const smBlock = src.slice(src.indexOf('const SF = {'), src.indexOf('};', src.indexOf('const SF = {')) + 2);
+const SF = eval('(' + smBlock.replace('const SF = ', '').replace(/;$/, '') + ')');
 // accents
 const aStart = src.indexOf('const ACC = ['), aEnd = src.indexOf('];', aStart) + 2;
 const ACC = eval(src.slice(aStart, aEnd).replace('const ACC = ', '').replace(/;$/, ''));
@@ -19,6 +21,11 @@ let out = `package n7.glyphkaraoke.game
 /** Glyphs of the 7-row font, rows top to bottom, '#' lit. */
 internal val FONT_SRC: Map<Char, String> = mapOf(
 ${Object.entries(F).map(([k, v]) => `    '${k === "'" ? "\\'" : k}' to ${kstr(v)},`).join('\n')}
+)
+
+/** Glyphs of the 5-row font for words the big one cannot fit on one line; the same look-alikes as the big one. */
+internal val SMALL_SRC: Map<Char, String> = mapOf(
+${Object.entries(SF).map(([k, v]) => `    '${k === "'" ? "\\'" : k}' to ${kstr(v)},`).join('\n')}
 )
 
 /** Characters drawn with another glyph (Ё as Е, Latin twins of Cyrillic letters, 0 as О, 3 as З). */
