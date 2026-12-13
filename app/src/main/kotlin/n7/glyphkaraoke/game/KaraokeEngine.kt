@@ -172,8 +172,8 @@ class KaraokeEngine(
 
     private fun drawSong(s: Song): FloatArray {
         val t = pos - offsetMs
-        // before the song or past its end (the player runs on a little): the breathing dots, never a dark matrix
-        if (t < 0 || t >= s.end) return Buf().also { rest(it, 1000.0, 1e12, t / 500, lone = true) }.a
+        // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
+        if (t < 0 || t >= s.end) return drawIdle()
         val out = s.frameAt(t, beatAt(t))
         val end = s.items.lastOrNull()?.e ?: return out
         if (supporter && t >= end && t < end + THANKS_MS) {

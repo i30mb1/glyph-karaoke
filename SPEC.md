@@ -134,11 +134,13 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   rain, wireframe cube, wave): a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it, then the 1.5 s countdown before the
   words. Nothing runs over the words (owner, 13.12.2026: the 20 s inserts and the rim comet interrupted the song). Never over an
   accent picture.
-- **Never dark while a song plays** (owner, 13.12.2026). The word just sung crumbles away dot by dot (450 ms, or all of a gap shorter
-  than 0.9 s); a gap of 0.9-3 s gets three dots breathing in the beat in the middle ("..."), also with effects off; before the song and
-  past its end the same dots. Hand-overs overlap: an interlude fades into the next one, into the countdown and into the words (200 ms);
-  a picture or flash fades out over what follows (150 ms) or runs to the words when less than 0.3 s would be left; the title scrolls off
-  while the interlude fades in. Mode changes (loading → words, pause, next track, a seek) cross-fade over 350 ms.
+- **Never dark while a song plays** (owner, 13.12.2026). A pause between lines under 3 s holds the last word: it dims to half over
+  1.5 s and crumbles away dot by dot in the last 450 ms before the next words, also with effects off (the breathing "..." dots tried
+  first looked like a needless extra, owner). A picture or flash runs on to the next words unless an interlude follows; before an
+  interlude the word crumbles away under it (450 ms). Before the first line, when no title fits, a music note; before the song and past
+  its end the breathing note of the idle toy. Hand-overs overlap: an interlude fades into the next one, into the countdown and into the
+  words (200 ms); the title scrolls off while the interlude fades in. Mode changes (loading → words, pause, next track, a seek)
+  cross-fade over 350 ms.
 - Brightness: words 100 %; decorations 40-80 %, so the word always leads.
 
 ## 5a. Supporter

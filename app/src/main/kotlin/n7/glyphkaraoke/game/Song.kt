@@ -74,8 +74,8 @@ internal class Item(
 
 internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, REST }
 
-/** [lone] (REST): no word just before it, so its dots do not wait for one to crumble away. */
-internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = null, val inter: Inter? = null, val long: Boolean = false, val lone: Boolean = false)
+/** REST: [after] is the word that stays through the pause; [lone] when there is none just before it (a note waits instead). */
+internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = null, val inter: Inter? = null, val long: Boolean = false, val lone: Boolean = false, val after: Item? = null)
 
 /** A song ready to draw: every word with its time and look, and the effects in the pauses. Build once per track. */
 class Song internal constructor(
@@ -99,8 +99,6 @@ class Song internal constructor(
         const val XF = 200L
         /** How long the word just sung takes to crumble away. */
         const val GLOW = 450L
-        /** A gap between lines at least this long gets the breathing dots; a shorter one is filled by the crumbling word. */
-        const val REST_DOTS = 900L
 
         fun build(src: SongSource, opt: SongOptions): Song = SongBuilder(src, opt).build()
     }
@@ -249,9 +247,9 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             prevLast = li.last()
         }
         gaps += Gap(prevEnd, song.end, prevLast, null, song.lineItems.isEmpty())
-        // words only: just the breathing dots between lines
+        // words only: the last word stays between lines
         if (!opt.fx) {
-            for (g in gaps) if (g.b > g.a) fx += Fx(FxType.REST, g.a, g.b, lone = g.after == null)
+            for (g in gaps) if (g.b > g.a) fx += Fx(FxType.REST, g.a, g.b, lone = g.after == null, after = g.after)
             return fx
         }
         // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
@@ -262,10 +260,10 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             var a = g.a
             val b = g.b
             val l = g.after
-            // a picture or a flash: to the next words when little is left after it, else fading out over what comes next
+            // a picture or a flash: on to the next words when no animation would follow it, else fading out over the animation
             fun shot(type: FxType, pic: Pic?, max: Long) {
                 var d = min(b - a, max)
-                if (b - a - d < 300) d = b - a
+                if (opt.noInterlude || b - a - d < Song.PAUSE_MIN) d = b - a
                 fx += Fx(type, a, a + d, pic = pic)
                 a = if (a + d < b) a + d - 150 else b
             }
@@ -285,7 +283,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 val e = b - cd
                 val n = maxOf(1L, (e - a + Song.PAUSE_MAX - 1) / Song.PAUSE_MAX)
                 for (k in 0 until n) fx += Fx(FxType.INTER, a + (e - a) * k / n, a + (e - a) * (k + 1) / n + Song.XF, inter = pick(), long = true)
-            } else if (len > 0) fx += Fx(FxType.REST, a, b, lone = a != g.a || l == null)
+            } else if (len > 0) fx += Fx(FxType.REST, a, b, lone = a != g.a || l == null, after = l)
             if (cd > 0) fx += Fx(FxType.COUNT, b - cd, b)
         }
         return fx.sortedBy { it.s }
@@ -319,13 +317,11 @@ fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
     val it = items.firstOrNull { t >= it.s && t < it.e }
     val inv = if (it != null) drawItem(this, it, t, text, dec) else false
     if (it == null) {
-        // the word just sung crumbles away; a gap too short for the dots it fills all through
+        // before a picture or an animation the word just sung crumbles away under it (a short pause holds the word: REST)
         var p: Item? = null
-        var nx: Item? = null
-        for (i in items) { if (i.e <= t) p = i else if (i.s > t) { nx = i; break } }
-        val gap = (nx?.s ?: end) - (p?.e ?: 0L)
-        val g = if (gap < Song.REST_DOTS) gap else Song.GLOW
-        if (p != null && t - p.e < g) glow(this, p, (t - p.e) / g, dec)
+        for (i in items) { if (i.e <= t) p = i else break }
+        val held = fx.any { it.type == FxType.REST && !it.lone && t >= it.s && t < it.e }
+        if (p != null && !held && t - p.e < Song.GLOW) glow(this, p, (t - p.e) / Song.GLOW, dec, 1.0)
     }
     for (f in fx) {
         if (t < f.s || t >= f.e) continue
@@ -345,7 +341,7 @@ fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
                 val lit = 3 - floor(3 * tau / d).toInt()
                 for (k in 0 until lit) dec.sprite(SQUARE3, 5 + k * 6, 11, 0.8 * clamp(tau / Song.XF, 0.0, 1.0))
             }
-            FxType.REST -> rest(dec, tau, d, beat?.count(t) ?: (t / 500), f.lone)
+            FxType.REST -> rest(this, f, tau, d, dec)
             FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
         }
     }
@@ -377,24 +373,24 @@ fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
 
 private val SQUARE3 = listOf("###", "###", "###")
 
-/** Three dots that breathe in the beat while nobody sings ("..." in a chat); only in a gap long enough to notice. */
-internal fun rest(b: Buf, tau: Double, d: Double, beat: Double, lone: Boolean) {
-    if (d < (if (lone) 400 else Song.REST_DOTS).toDouble()) return
-    val f = clamp(min((tau - (if (lone) 0 else 150)) / 250, (d - tau) / 150), 0.0, 1.0)
-    if (f <= 0) return
-    for (k in 0 until 3) {
-        val p = ((beat - k / 3.0) % 1 + 1) % 1
-        val v = (0.3 + 0.6 * exp(-p * 4)) * f
-        b.plus(8 + 4 * k, 12 - (if (p < 0.25) 1 else 0), v)
-    }
+/**
+ * A short pause between lines (under 3 s): the last word stays, dimming to half, and crumbles away just before the next
+ * words (owner, 13.12.2026: the breathing dots looked like a needless extra). With no word just before it ([Fx.lone]: the
+ * start of a song, after the title) a music note waits instead.
+ */
+private fun rest(song: Song, f: Fx, tau: Double, d: Double, dec: Buf) {
+    val p = f.after
+    if (f.lone || p == null) { if (d >= 300) pict(Pic.NOTE, dec, tau, d); return }
+    val x = min(Song.GLOW.toDouble(), d / 2)
+    glow(song, p, clamp((tau - (d - x)) / x, 0.0, 1.0), dec, 1 - 0.5 * clamp(tau / 1500, 0.0, 1.0))
 }
 
-/** The word [p], as it last looked, crumbling away dot by dot ([q] 0..1) into whatever comes next. */
-private fun glow(song: Song, p: Item, q: Double, dec: Buf) {
+/** The word [p], as it last looked, at brightness [dim], crumbling away dot by dot ([q] 0..1) into whatever comes next. */
+private fun glow(song: Song, p: Item, q: Double, dec: Buf, dim: Double) {
     val tmp = Buf()
     if (drawItem(song, p, p.e - 1.0, tmp, Buf())) for (i in tmp.a.indices) tmp.a[i] = if (Grid.VIS[i] && !(tmp.a[i] > 0)) 0.32f else 0f
     for (i in tmp.a.indices) {
-        if (tmp.a[i] > 0 && hash(i * 7.0 + p.s) >= q * 0.9) dec.a[i] = max(dec.a[i], (tmp.a[i] * (1 - q * 0.6)).toFloat())
+        if (tmp.a[i] > 0 && hash(i * 7.0 + p.s) >= q * 0.9) dec.a[i] = max(dec.a[i], (tmp.a[i] * dim * (1 - q * 0.6)).toFloat())
     }
 }
 private val SHAKE = intArrayOf(1, -1, 1, -1, 1, -1, 0)
