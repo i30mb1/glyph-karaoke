@@ -49,7 +49,7 @@ class ScenesTest {
         val s = Song.build(SongSource("T", "A", 60_000, emptyList()), SongOptions(scenes = true, noTitle = true))
         val inters = s.fx.filter { it.type == FxType.INTER }
         assertTrue(inters.size >= 5)
-        assertTrue(inters.all { it.e - it.s <= Song.PAUSE_MAX })
+        assertTrue(inters.all { it.e - it.s <= Song.PAUSE_MAX + Song.XF })
         val f = s.frameAt(30_000.0, BeatGrid(480.0, 10.0))
         assertTrue(f.any { it > 0.2f })
     }

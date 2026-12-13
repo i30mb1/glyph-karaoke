@@ -128,8 +128,13 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   a repeated line (chorus) flashes the rim on its first word and sends rings in the pause after it.
 - **Pauses without words** (11 interludes in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
   rain, wireframe cube, wave): a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it, then the 1.5 s countdown before the
-  words. Nothing runs over the words, and short pauses between lines stay dark (owner, 13.12.2026: the 20 s inserts and the rim comet
-  interrupted the song). Never over an accent picture.
+  words. Nothing runs over the words (owner, 13.12.2026: the 20 s inserts and the rim comet interrupted the song). Never over an
+  accent picture.
+- **Never dark while a song plays** (owner, 13.12.2026). The word just sung crumbles away dot by dot (450 ms, or all of a gap shorter
+  than 0.9 s); a gap of 0.9-3 s gets three dots breathing in the beat in the middle ("..."), also with effects off; before the song and
+  past its end the same dots. Hand-overs overlap: an interlude fades into the next one, into the countdown and into the words (200 ms);
+  a picture or flash fades out over what follows (150 ms) or runs to the words when less than 0.3 s would be left; the title scrolls off
+  while the interlude fades in. Mode changes (loading → words, pause, next track, a seek) cross-fade over 350 ms.
 - Brightness: words 100 %; decorations 40-80 %, so the word always leads.
 
 ## 5a. Supporter

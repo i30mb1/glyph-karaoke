@@ -319,15 +319,20 @@
   const titleDur = song => Math.round((textWidth(titleText(song)) + 25) / 16 * 1000);
   const PAUSE_MIN = 3000, PAUSE_MAX = 12000;
 
+  // The matrix is never dark while a song plays: every gap between lines gets something, and one thing hands over to the next
+  // with an overlap (XF): the old one fades out while the new one fades in.
+  const XF = 200, GLOW = 450, REST_DOTS = 900;
+
   function buildFx(song, opt) {
     const fx = [];
-    if (!opt.fx) return fx;
     const gaps = []; let prevEnd = 0, prevLast = null;
     song.lineItems.forEach((li, k) => {
       gaps.push({ a: prevEnd, b: li[0].s, after: prevLast, before: li[0], intro: k === 0 });
       prevEnd = li[li.length - 1].e; prevLast = li[li.length - 1];
     });
     gaps.push({ a: prevEnd, b: song.end, after: prevLast, before: null, intro: !song.lineItems.length });
+    // words only: just the breathing dots between lines
+    if (!opt.fx) { for (const g of gaps) if (g.b > g.a) fx.push({ type: 'rest', s: g.a, e: g.b, lone: !g.after }); return fx; }
     // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
     let rot = 0; const title = song.title || '';
     for (let i = 0; i < title.length; i++) rot += title.charCodeAt(i);
@@ -335,17 +340,24 @@
     for (const g of gaps) {
       let a = g.a; const b = g.b;
       const L = g.after;
-      if (L && L.acc && PICT.has(L.acc) && b - a >= 600) { const d = Math.min(b - a - 60, 1700); fx.push({ type: 'pict', kind: L.acc, s: a, e: a + d }); a += d; }
-      else if (L && L.chorus && b - a >= 600) { const d = Math.min(b - a - 60, 700); fx.push({ type: 'burst', s: a, e: a + d }); a += d; }
-      if (g.intro && song.title && !opt.noTitle) { const td = titleDur(song); if (b - a >= td + 800) { fx.push({ type: 'title', s: a, e: a + td }); a += td + 200; } }
-      if (opt.noInterlude) continue;
+      // a picture or a flash: to the next words when little is left after it, else fading out over what comes next
+      const shot = (type, kind, max) => {
+        let d = Math.min(b - a, max); if (b - a - d < 300) d = b - a;
+        fx.push(kind ? { type, kind, s: a, e: a + d } : { type, s: a, e: a + d });
+        a = a + d < b ? a + d - 150 : b;
+      };
+      if (L && L.acc && PICT.has(L.acc) && b - a >= 600) shot('pict', L.acc, 1700);
+      else if (L && L.chorus && b - a >= 600) shot('burst', null, 700);
+      // the title runs off to the left while what follows fades in under its tail
+      if (g.intro && song.title && !opt.noTitle) { const td = titleDur(song); if (b - a >= td + 800) { fx.push({ type: 'title', s: a, e: a + td }); a += td - 300; } }
       // an animation only where nobody sings (intro, solo, outro): one for the whole pause, never over the words
-      const len = b - a, cd = g.before && len >= 4000 ? 1500 : 0;
-      if (len >= PAUSE_MIN) {
-        // a long pause (or a song without words) changes the animation every 12 s at most
-        const e = b - (cd || 100), n = Math.max(1, Math.ceil((e - a) / PAUSE_MAX));
-        for (let k = 0; k < n; k++) fx.push({ type: 'inter', kind: pick(), long: true, s: a + Math.floor((e - a) * k / n), e: a + Math.floor((e - a) * (k + 1) / n) });
-      }
+      const len = b - a, cd = g.before && len >= 4000 && !opt.noInterlude ? 1500 : 0;
+      if (len >= PAUSE_MIN && !opt.noInterlude) {
+        // a long pause (or a song without words) changes the animation every 12 s at most; each one fades into the next,
+        // the last into the countdown or the next words
+        const e = b - cd, n = Math.max(1, Math.ceil((e - a) / PAUSE_MAX));
+        for (let k = 0; k < n; k++) fx.push({ type: 'inter', kind: pick(), long: true, s: a + Math.floor((e - a) * k / n), e: a + Math.floor((e - a) * (k + 1) / n) + XF });
+      } else if (len > 0) fx.push({ type: 'rest', s: a, e: b, lone: a !== g.a || !L });
       if (cd) fx.push({ type: 'count', s: b - cd, e: b });
     }
     fx.sort((p, q) => p.s - q.s);
@@ -784,21 +796,48 @@
   }
 
   // ---------- one frame
+  // three dots that breathe in the beat while nobody sings ("..." in a chat); only in a gap long enough to notice
+  // [lone]: no word just before (the start of a song, after a picture), so there is no crumbling word to wait for
+  function rest(b, tau, D, beat, lone) {
+    if (D < (lone ? 400 : REST_DOTS)) return;
+    const f = clamp(Math.min((tau - (lone ? 0 : 150)) / 250, (D - tau) / 150), 0, 1);
+    if (f <= 0) return;
+    for (let k = 0; k < 3; k++) {
+      const p = ((beat - k / 3) % 1 + 1) % 1;
+      const v = (0.3 + 0.6 * Math.exp(-p * 4)) * f, y = 12 - (p < 0.25 ? 1 : 0);
+      plus(b, 8 + 4 * k, y, v);
+    }
+  }
+
+  // the word that was just sung, crumbling away dot by dot into whatever comes next
+  function glow(song, p, q, dec) {
+    const tmp = buf(), junk = buf();
+    if (drawItem(song, p, p.e - 1, tmp, junk, [])) for (let i = 0; i < 625; i++) tmp[i] = VIS[i] && !(tmp[i] > 0) ? 0.32 : 0;
+    for (let i = 0; i < 625; i++) if (tmp[i] > 0 && hash(i * 7 + p.s) >= q * 0.9) dec[i] = Math.max(dec[i], tmp[i] * (1 - q * 0.6));
+  }
+
   function frameAt(song, t, info) {
     const text = buf(), dec = buf();
     const opt = song.opt;
     const it = song.items.find(i => t >= i.s && t < i.e);
     const labels = [];
     const inv = it ? drawItem(song, it, t, text, dec, labels) : false;
+    if (!it) {
+      // a gap too short for the dots: the word crumbles all through it
+      let p = null, nx = null; for (const i of song.items) { if (i.e <= t) p = i; else if (i.s > t) { nx = i; break; } }
+      const gap = (nx ? nx.s : song.end) - (p ? p.e : 0), G = gap < REST_DOTS ? gap : GLOW;
+      if (p && t - p.e < G) { glow(song, p, (t - p.e) / G, dec); labels.push('слово рассыпается'); }
+    }
     for (const f of song.fx) {
       if (t < f.s || t >= f.e) continue;
       const tau = t - f.s, D = f.e - f.s;
       if (f.type === 'pict') { pict(f.kind, dec, tau, D); labels.push('картинка в паузе: ' + KIND_RU[f.kind]); }
       if (f.type === 'burst') { inter('ripple', dec, tau * 1.6, D * 1.6); labels.push('конец строки припева: вспышка'); }
       if (f.type === 'inter') { inter(f.kind, dec, tau, D); labels.push('пауза без слов: ' + INTER_RU[f.kind]); }
+      if (f.type === 'rest') { rest(dec, tau, D, t / 500, f.lone); if (D >= REST_DOTS) labels.push('пауза между строками: точки'); }
       if (f.type === 'count') {
         const lit = 3 - Math.floor(3 * tau / D);
-        for (let k = 0; k < lit; k++) sprite(dec, ['###', '###', '###'], 5 + k * 6, 11, 0.8);
+        for (let k = 0; k < lit; k++) sprite(dec, ['###', '###', '###'], 5 + k * 6, 11, 0.8 * clamp(tau / XF, 0, 1));
         labels.push('отсчёт до строки');
       }
       if (f.type === 'title') {

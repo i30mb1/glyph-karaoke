@@ -1,6 +1,9 @@
 package n7.glyphkaraoke.game
 
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import n7.glyph.ui.toy.ToyEngine
@@ -74,6 +77,8 @@ class KaraokeEngine(
 
     fun sync(state: PlayerState) {
         if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key }
+        // a jump in the song (seek, the next verse) cross-fades like any other change
+        if (abs(state.positionMs - pos) > 1500) crossFade()
         player = state
         pos = state.positionMs
         updateMode()
@@ -129,7 +134,32 @@ class KaraokeEngine(
 
     override fun still(): IntArray = toInts(draw())
 
+    // What was on the matrix: when the mode or the song changes, it fades out under the new picture instead of a cut.
+    private var last = FloatArray(625)
+    private var fadeFrom: FloatArray? = null
+    private var fadeAt = 0.0
+    private var shown: Any? = null
+
+    private fun crossFade() {
+        fadeFrom = last.copyOf()
+        fadeAt = clock
+    }
+
     private fun draw(): FloatArray {
+        val now = Pair(mode, song)
+        if (now != shown) { if (shown != null) crossFade(); shown = now }
+        val out = drawMode()
+        val from = fadeFrom
+        if (from != null) {
+            val k = (clock - fadeAt) / FADE_MS
+            if (k >= 1 || k < 0) fadeFrom = null
+            else for (i in out.indices) out[i] = max(out[i] * min(1.0, k * 1.5).toFloat(), from[i] * (1 - k).toFloat())
+        }
+        last = out
+        return out
+    }
+
+    private fun drawMode(): FloatArray {
         val s = song
         return when (mode) {
             ToyMode.NO_ACCESS -> drawNoAccess()
@@ -142,6 +172,8 @@ class KaraokeEngine(
 
     private fun drawSong(s: Song): FloatArray {
         val t = pos - offsetMs
+        // before the song or past its end (the player runs on a little): the breathing dots, never a dark matrix
+        if (t < 0 || t >= s.end) return Buf().also { rest(it, 1000.0, 1e12, t / 500, lone = true) }.a
         val out = s.frameAt(t, beatAt(t))
         val end = s.items.lastOrNull()?.e ?: return out
         if (supporter && t >= end && t < end + THANKS_MS) {
@@ -185,6 +217,7 @@ class KaraokeEngine(
     companion object {
         const val MAX = 4095
         private const val THANKS_MS = 1700.0
+        private const val FADE_MS = 350.0
 
         private val NOTE = listOf(
             "....###",
