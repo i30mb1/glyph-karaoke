@@ -55,8 +55,8 @@ class StoreFramesTest {
         // The accent pictures for the grid shot, each at the moment it looks most like itself (the coin shows its $ at 600 ms).
         p.name.lowercase() to Buf().also { pict(p, it, t, 1700.0) }.a.map { v -> Math.round(v * MatrixCanvas.MAX) }.toIntArray()
     } + mapOf(
-        // The pause scenes for the "to the beat" shot, each mid-move: the cow halfway up the beam, the dancer in a pose.
-        Inter.UFO to 3.4, Inter.DANCER to 1.0, Inter.BUNNIES to 0.3, Inter.SPEAKERS to 0.05, Inter.DISCO to 2.2, Inter.VINYL to 2.0,
+        // The pause animations for the "to the beat" shot, each just after a beat: the cow halfway up the beam, a rocket bursting.
+        Inter.UFO to 3.4, Inter.FLAME to 4.05, Inter.FIREWORKS to 5.3, Inter.EQ to 6.05, Inter.VINYL to 2.0, Inter.RIPPLE to 3.3,
     ).entries.associate { (k, beat) ->
         "scene_" + k.name.lowercase() to Buf().also { inter(k, it, 3000.0, 8000.0, beat) }.a.map { v -> Math.round(v * MatrixCanvas.MAX) }.toIntArray()
     } + linkedMapOf(

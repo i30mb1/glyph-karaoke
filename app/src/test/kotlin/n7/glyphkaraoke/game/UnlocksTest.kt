@@ -2,7 +2,6 @@ package n7.glyphkaraoke.game
 
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,11 +9,9 @@ import org.junit.Test
 class UnlocksTest {
 
     @Test
-    fun `every animation is on the board once and the family three are only a gift`() {
+    fun `every animation is on the board once`() {
         assertEquals(Unlocks.DAILY.size, Unlocks.DAILY.toSet().size)
-        assertEquals((Inter.BASIC + Inter.SCENES).toSet(), Unlocks.DAILY.toSet())
-        assertEquals(Inter.entries.toSet(), (Unlocks.DAILY + Unlocks.GIFT).toSet())
-        assertTrue(Unlocks.GIFT.none { it in Unlocks.DAILY })
+        assertEquals(Inter.entries.toSet(), Unlocks.DAILY.toSet())
     }
 
     @Test
@@ -47,7 +44,6 @@ class UnlocksTest {
         assertEquals(1, Unlocks.daysLeft(Inter.UFO, 0))
         assertEquals(0, Unlocks.daysLeft(Inter.UFO, 1))
         assertEquals(Unlocks.ORDER.size - 3, Unlocks.daysLeft(Inter.KALEIDO, 3))
-        assertNull(Unlocks.daysLeft(Inter.FISH, 5))
     }
 
     @Test
@@ -55,15 +51,14 @@ class UnlocksTest {
         val src = SongSource("Song", "Band", 300_000, emptyList())
         for (d in listOf(0, 1, 7, Unlocks.ORDER.size)) {
             val open = Unlocks.open(d, supporter = false)
-            val pool = Inter.pool(scenes = true, supporter = false, open = open)
+            val pool = Inter.pool(own = true, open = open)
             assertEquals(open, pool.toSet())
             val used = Song.build(src, SongOptions(scenes = true, noTitle = true, open = open)).fx.mapNotNull { it.inter }.toSet()
             assertTrue("day $d: $used", used.isNotEmpty() && open.containsAll(used))
         }
         // an empty or foreign set never leaves the pauses without an animation
-        assertEquals(Unlocks.START.toSet(), Inter.pool(scenes = true, supporter = false, open = emptySet()).toSet())
-        assertEquals(Inter.pool(true, false), Inter.pool(scenes = true, supporter = false, open = null))
-        assertTrue(Inter.pool(scenes = true, supporter = true, open = null).containsAll(Unlocks.GIFT))
+        assertEquals(Unlocks.START.toSet(), Inter.pool(own = true, open = emptySet()).toSet())
+        assertEquals(Inter.pool(true), Inter.pool(own = true, open = null))
     }
 
     @Test
@@ -73,13 +68,16 @@ class UnlocksTest {
             dump.append(name).append('\n')
             for (y in 0 until 25) { for (x in 0 until 25) { val v = f[y * 25 + x]; dump.append(if (v > 0.6f) '#' else if (v > 0.25f) '+' else if (v > 0f) '.' else ' ') }; dump.append('\n') }
         }
-        for (k in Unlocks.DAILY + Unlocks.GIFT) {
+        for (k in Unlocks.DAILY) {
             val f = Unlocks.still(k)
             assertTrue("$k: a thin still", f.count { it > 0.2f } >= 10)
             draw("$k", f)
-            // the loop on the tile is never dark in its middle
+            // the loop on the tile is dark in its middle for a moment at most (the fireworks between two bursts)
             var t = 400.0
-            while (t < Unlocks.LOOP_MS - 400) { assertTrue("$k dark at $t", Unlocks.frame(k, t).count { it > 0.1f } >= 4); t += 137 }
+            var dark = 0
+            var all = 0
+            while (t < Unlocks.LOOP_MS - 400) { all++; if (Unlocks.frame(k, t).count { it > 0.1f } < 3) dark++; t += 137 }
+            assertTrue("$k dark $dark of $all", dark * 10 <= all)
         }
         val q = Unlocks.locked()
         assertTrue(q.count { it > 0f } >= 20 && q.all { it <= 0.5f })

@@ -51,17 +51,14 @@
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
-    <string name="supporter_perk">Все анимации в паузах открыты сразу, и ещё три из других приложений n7: пламя, песочные часы и рыба. И сердце в конце песни</string>
+    <string name="supporter_perk">Все анимации в паузах открыты сразу. И сердце в конце песни</string>
     <!-- The board of the pause animations -->
     <string name="board_title">Анимации в паузах</string>
     <string name="board_count">%1$d / %2$d</string>
     <string name="board_play">Включи песню — и откроется новая. По одной за каждый день с музыкой.</string>
     <string name="board_opened_today">Сегодня открылась: %1$s. Следующая — в следующий день с музыкой.</string>
-    <string name="board_all_free">Все открыты. Ещё три — за «Угостить кофе».</string>
+    <string name="board_all_free">Все открыты.</string>
     <string name="board_all_supporter">Все открыты. Спасибо за кофе!</string>
-    <string name="board_gift_title">За «Угостить кофе»</string>
-    <string name="board_gift">кофе</string>
-    <string name="board_gift_hint">Пламя, часы и рыбка — из других приложений n7: спасибо за кофе.</string>
     <string name="board_next">дальше</string>
     <string name="board_locked">Анимация ещё не открыта</string>
     <string name="board_open_all">Открыть все сразу</string>
@@ -93,11 +90,5 @@
     <string name="inter_tunnel">Тоннель</string>
     <string name="inter_kaleido">Мозаика</string>
     <string name="inter_flame">Пламя</string>
-    <string name="inter_hourglass">Часы</string>
-    <string name="inter_fish">Рыбка</string>
     <string name="inter_ufo">НЛО</string>
-    <string name="inter_dancer">Танцор</string>
-    <string name="inter_bunnies">Зайцы</string>
-    <string name="inter_speakers">Колонки</string>
-    <string name="inter_disco">Диско</string>
 </resources>

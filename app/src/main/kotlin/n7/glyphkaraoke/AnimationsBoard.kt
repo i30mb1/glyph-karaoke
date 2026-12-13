@@ -69,7 +69,7 @@ internal fun AnimationsBoard(supporter: Supporter, perks: List<String>, modifier
     val days = remember(changes) { store.days }
     val fresh = remember(changes, today) { store.openedOn(today) }
     val open = remember(days, owned) { Unlocks.open(days, owned) }
-    val all = Unlocks.DAILY + Unlocks.GIFT
+    val all = Unlocks.DAILY
 
     val stills = remember { all.associateWith { cells(Unlocks.still(it)) } }
     val unknown = remember { cells(Unlocks.locked()) }
@@ -98,7 +98,6 @@ internal fun AnimationsBoard(supporter: Supporter, perks: List<String>, modifier
         }
         val askedKind = all.firstOrNull { it.name == asked && it !in open }
         val status = when {
-            askedKind != null && askedKind in Unlocks.GIFT -> stringResource(R.string.board_gift_hint)
             askedKind != null -> (Unlocks.daysLeft(askedKind, days) ?: 0).let { pluralStringResource(R.plurals.board_wait, it, it) }
             owned -> stringResource(R.string.board_all_supporter)
             days >= Unlocks.ORDER.size -> stringResource(R.string.board_all_free)
@@ -117,7 +116,6 @@ internal fun AnimationsBoard(supporter: Supporter, perks: List<String>, modifier
                             val label = stringResource(name(kind))
                             val caption = when {
                                 isOpen -> label
-                                kind in Unlocks.GIFT -> stringResource(R.string.board_gift)
                                 kind == Unlocks.ORDER.getOrNull(days) -> stringResource(R.string.board_next)
                                 else -> null
                             }
@@ -138,8 +136,6 @@ internal fun AnimationsBoard(supporter: Supporter, perks: List<String>, modifier
                     }
                 }
                 rows(Unlocks.DAILY)
-                SectionLabel(stringResource(R.string.board_gift_title), Modifier.padding(top = 8.dp))
-                rows(Unlocks.GIFT)
             }
         }
         if (!owned) {
@@ -232,13 +228,7 @@ private fun name(kind: Inter): Int = when (kind) {
     Inter.TUNNEL -> R.string.inter_tunnel
     Inter.KALEIDO -> R.string.inter_kaleido
     Inter.FLAME -> R.string.inter_flame
-    Inter.HOURGLASS -> R.string.inter_hourglass
-    Inter.FISH -> R.string.inter_fish
     Inter.UFO -> R.string.inter_ufo
-    Inter.DANCER -> R.string.inter_dancer
-    Inter.BUNNIES -> R.string.inter_bunnies
-    Inter.SPEAKERS -> R.string.inter_speakers
-    Inter.DISCO -> R.string.inter_disco
 }
 
 private fun Context.findActivity(): Activity? {

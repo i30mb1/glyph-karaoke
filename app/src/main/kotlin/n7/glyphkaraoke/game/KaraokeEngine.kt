@@ -2,6 +2,8 @@ package n7.glyphkaraoke.game
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -43,7 +45,7 @@ class KaraokeEngine(
     /** Taken off the player position before drawing: positive shows the words later (the sound is late over Bluetooth). */
     var offsetMs = 0.0
 
-    /** Bought Supporter: a heart fills the matrix when the words of a song are over, and every pause animation is open, the family three too. */
+    /** Bought Supporter: a heart fills the matrix when the words of a song are over, and every pause animation is open at once. */
     var supporter = false
         set(v) {
             if (v == field) return
@@ -54,17 +56,22 @@ class KaraokeEngine(
     var mode = ToyMode.NO_ACCESS
         private set
 
-    private var beatPeriod = 0.0
-    private var beatAnchorClock = 0.0
+    // The beat: a count of beats that runs on by itself at about [beatPeriod] and is pulled onto every beat heard ([kick]).
+    private var beatCount = 0.0
+    private var beatPeriod = 500.0
+    private var lastKick = Double.NEGATIVE_INFINITY
+    private val dueKicks = ArrayDeque<Double>()
+
+    /** How loud the music is, 0..1: the pause animations are dimmer when it is quiet. */
+    var beatLevel = 1.0
 
     /**
-     * The beat heard right now: one every [periodMs], the last one [msSinceBeat] ago; null when there is none (the pause
-     * animations then run as drawn and the scenes keep 120 BPM).
+     * A beat was heard; its sound reaches the ear in [delayMs] (it can be negative: already late). [periodMs]: the time
+     * between beats lately, for the count to run on until the next one.
      */
-    fun setBeat(periodMs: Double?, msSinceBeat: Double = 0.0) {
-        beatPeriod = periodMs ?: 0.0
-        beatAnchorClock = clock - msSinceBeat
-        regrid()
+    fun kick(delayMs: Double, periodMs: Double) {
+        beatPeriod = periodMs.coerceIn(250.0, 1200.0)
+        dueKicks.addLast(clock + delayMs)
     }
 
     /** The beat the words of the current song were laid on (lines without word times); null: by syllables. */
@@ -73,12 +80,14 @@ class KaraokeEngine(
 
     /**
      * A song whose lines have no word times is built again on the beat once one is heard, and again when the tempo moves
-     * by more than 4 % or the beat by more than an eighth of it; at most every 4 s. A beat lost keeps the last one.
+     * by more than 4 % or the beat by more than an eighth of it; at most every 4 s. A beat lost keeps the last one. The
+     * grid is the beat count's own, in song time: its last beat was [BeatNow.phase] of a period ago.
      */
     private fun regrid() {
         val l = lyrics as? Lyrics.Synced ?: return
         if (l.wordSync && options.wordSync) return
-        val g = beatAt(pos - offsetMs) ?: return
+        val b = beatNow() ?: return
+        val g = BeatGrid(b.periodMs, pos - offsetMs - b.phase * b.periodMs)
         val old = wordGrid
         if (old != null) {
             val dp = abs(g.periodMs / old.periodMs - 1)
@@ -91,9 +100,29 @@ class KaraokeEngine(
         rebuild() // a new song: draw() cross-fades to it
     }
 
-    /** The beat in the time of the song at [t]: the engine clock and the song move together while it plays. */
-    private fun beatAt(t: Double): BeatGrid? =
-        if (beatPeriod > 0 && player.playing) BeatGrid(beatPeriod, t - (clock - beatAnchorClock)) else null
+    private fun beatOn() = clock - lastKick < BEAT_LOST_MS
+
+    private fun stepBeat(dtMs: Long) {
+        if (beatOn()) beatCount += dtMs / beatPeriod
+        while (dueKicks.isNotEmpty() && dueKicks.first() <= clock) {
+            val at = dueKicks.removeFirst()
+            val since = (clock - at) / beatPeriod
+            val atKick = beatCount - since
+            // on the beat: a little forward when it came late in the beat, back to the start of the same one when early;
+            // the whole count never goes down, so a dancer's pose never flicks back
+            val snapped = when {
+                !beatOn() -> floor(beatCount) + 1
+                atKick - floor(atKick) > 0.5 -> ceil(atKick)
+                else -> floor(atKick)
+            }
+            beatCount = snapped + since
+            lastKick = at
+        }
+    }
+
+    /** The beat at the frame drawn now; null when none was heard lately (the scenes then keep 120 BPM). */
+    internal fun beatNow(): BeatNow? =
+        if (player.playing && beatOn()) BeatNow(beatCount, beatPeriod, beatLevel) else null
 
     private var player = PlayerState(access = false, track = null, playing = false, positionMs = 0.0)
     private var pos = 0.0
@@ -121,7 +150,7 @@ class KaraokeEngine(
     fun setLyrics(track: TrackInfo, lyrics: Lyrics?) {
         if (track.key != player.track?.key) return
         // the job reads only what is captured here: it may run on another thread
-        val options = options.copy(supporter = supporter, open = if (supporter) null else options.open)
+        val options = options.copy(open = if (supporter) null else options.open)
         val grid = wordGrid
         val end = songEnd(track, lyrics as? Lyrics.Synced)
         val gen = ++buildGen
@@ -177,6 +206,8 @@ class KaraokeEngine(
     override fun frame(dtMs: Long): IntArray {
         clock += dtMs
         if (player.playing) pos += dtMs * (if (player.speed > 0f) player.speed else 1f)
+        stepBeat(dtMs)
+        regrid()
         return toInts(draw())
     }
 
@@ -222,7 +253,7 @@ class KaraokeEngine(
         val t = pos - offsetMs
         // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
         if (t < 0 || t >= s.end) return drawIdle()
-        val out = s.frameAt(t, beatAt(t))
+        val out = s.frameAt(t, beatNow())
         val end = s.items.lastOrNull()?.e ?: return out
         // the song's own picture or flash after its last word is covered by the heart past its end (the heart fades out into
         // what comes next), so it never peeps out after it
@@ -273,6 +304,9 @@ class KaraokeEngine(
         const val MAX = 4095
         private const val THANKS_MS = 1700.0
         private const val FADE_MS = 350.0
+
+        /** No beat heard this long (a break, a quiet song, the switch off): the pauses run as drawn again. */
+        const val BEAT_LOST_MS = 2500.0
 
         private val NOTE = listOf(
             "....###",

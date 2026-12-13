@@ -5,7 +5,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** The pictures, the decorations round a word and the interludes draw exactly what the prototype draws (fixture from docs/design/lyrics/fixtures.js). */
+/**
+ * The pictures, the decorations round a word and the groove draw exactly what the prototype draws (fixture from
+ * docs/design/lyrics/fixtures.js). The pause animations hit on the beat since 14.12.2026 and are the app's own, so their cases
+ * are skipped; how they look is in the atlas.
+ */
 class PicturesParityTest {
 
     private class Case(val type: String, val kind: String, val t: Double, val d: Double, val cells: FloatArray)
@@ -14,7 +18,7 @@ class PicturesParityTest {
         val stream = javaClass.classLoader!!.getResourceAsStream("parity.txt") ?: error("parity.txt not found")
         return stream.bufferedReader().readLines().mapNotNull { line ->
             val p = line.split('|')
-            if (p.size < 5 || p[0] !in setOf("pict", "inter", "deco", "groove")) return@mapNotNull null
+            if (p.size < 5 || p[0] !in setOf("pict", "deco", "groove")) return@mapNotNull null
             val cells = FloatArray(Grid.N * Grid.N)
             if (p[4].isNotEmpty()) for (c in p[4].split(',')) {
                 val (i, v) = c.split(':')
@@ -34,7 +38,7 @@ class PicturesParityTest {
             "deco" -> deco(Pic.valueOf(pic), b, c.t, pv)
             // the groove: kind is the way (0..4, "s" for the small font), t is the step through two beats
             "groove" -> { val q = c.t.toInt(); groove(c.kind.take(1).toInt(), b, (q % 6) / 6.0, (q / 6) * 3 - 1, c.kind.endsWith("s")) }
-            else -> inter(Inter.valueOf(c.kind.uppercase()), b, c.t, c.d)
+            else -> error(c.type)
         }
         return b
     }

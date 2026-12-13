@@ -73,6 +73,12 @@ is selected):
 - Cache: one file per track (`artist|title|duration` hash), last 200 tracks, plus "not found" entries for 7 days.
 - A small hand-written parser for the `lyricsfile` subset (no YAML dependency); a test feeds it the real records from the prototype.
 
+- **Fallback** (owner, 14.12.2026) when LRCLIB has no timed words and the music folder has none either (`MoreLyrics`): NetEase Cloud
+  Music (`api/cloudsearch/pc`, then `api/song/lyric/v1`: word times from YRC, else LRC; Chinese credit lines dropped). Unofficial,
+  no account, only artist + title are sent. A result counts only with the same artist (either alphabet) and length ±3 s, else the
+  same title. Own cache `filesDir/lyrics_more/`, "not found" for 7 days. Probe 14.12.2026 on 12 popular songs: it adds little over
+  LRCLIB. Not used: YouTube Music (worked, but YouTube's terms forbid automated access and Play may pull the app — a strike risks
+  every n7 app), Musixmatch (without an account answers a decoy), Yandex (not reachable to test, lyrics need a user token).
 **Text cleanup.** Upper case; Ё → Е; inside a Cyrillic word Latin look-alikes become Cyrillic (LRCLIB has «умиpай», «пeсни»);
 keep letters, digits, `-`, the apostrophe inside a word (I'VE); `?` and `!` become flags of the word. Words inside parentheses
 (backing vocals: «(oh)», «(Hey, hey, hey)») are drawn at 45 % brightness.
@@ -216,10 +222,13 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   stays a word.
 - **Repeats**: the same word several times in a row within a line («hey, hey, hey») goes from half brightness up to full; the last
   one flashes the rim.
-- **Pauses without words** (21 interludes in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
-  rain, wireframe cube, wave; since 13.12.2026 also tennis (a ball between two rackets), wire globe, radar, digital rain — the pause
-  pictures of game, world, search and code for a whole pause — and DNA helix, lava lamp (three blobs merge and part), snake (crawls
-  to an apple, eats it, the next one appears), Newton's cradle, tunnel of turning square frames, kaleidoscope): a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it (a new one every 8 s at most), then the 1.5 s countdown before the
+- **Pauses without words** (23 animations in turn: ripple, vinyl record, equaliser, warp through stars, comet round a sun, fireworks,
+  galaxy, heart monitor, storm, wireframe cube, wave — since 14.12.2026 each of these eleven hits on the beat in its own way, the beats
+  heard or 120 BPM, so they no longer match the prototype frame for frame; the atlas shows them — then tennis (a ball between two
+  rackets), wire globe, radar, digital rain — the pause pictures of game, world, search and code for a whole pause — DNA helix, lava
+  lamp (three blobs merge and part), snake (crawls to an apple, eats it, the next one appears), Newton's cradle, tunnel of turning
+  square frames, kaleidoscope, still as the prototype draws them; plus the app's own flying saucer and flame between them): a pause
+  ≥ 3 s (intro, solo, outro) gets one interlude for all of it (a new one every 8 s at most), then the 1.5 s countdown before the
   words. The countdowns take turns (`COUNTS`): three squares go out, the digits 3-2-1, the rim runs out round the clock with a
   blinking centre. Every interlude leaves its own way in its last 0.5 s (`EXIT`: shrinks to a point, flies apart, sinks, floats up,
   slides off to the right, squashes into a line, splits in two, an iris closes, a sweep wipes it, it crumbles), moving off slowly and
@@ -239,33 +248,30 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
 
 Owner-approved (13.12.2026): the family coffee and sparkles (from the kit), plus a big heart after the last word of every song (it
 takes the whole matrix, cross-fading in and out, and covers the song's own picture after that word to its end: laid over it, it made
-a blob of both, owner 14.12.2026), plus
-three interludes after the other n7 apps in the rotation: flame (Glyph Flame), hourglass (Glyph Timer), fish (Glyph Fishing). They are
-Kotlin-only (`FamilyInterludes.kt`), not in the prototype, so the parity tests do not cover them; `SupporterTest` checks range and
-rotation. Since the pause animations open by days (5b), Supporter also opens all of them at once.
+a blob of both, owner 14.12.2026), plus every pause animation open at once (5b). The three supporter interludes (flame, hourglass,
+fish) went on 14.12.2026: the flame joined everybody's rotation, the other two were too plain.
 
 ## 5b. Pause animations open by days, and their board
 
 Owner, 13.12.2026: «каждый день открывалась новая, если пользовался, и табло прям как в Glyph Pet»; «за донат бы сразу открылись все».
 
-- **Rule** (`game/Unlocks.kt`, pure; `UnlocksTest`): 29 pause animations. Five are open from the first start: ripple, equaliser, comet,
+- **Rule** (`game/Unlocks.kt`, pure; `UnlocksTest`): 23 pause animations. Five are open from the first start: ripple, equaliser, comet,
   rain, wave. Every day on which a song plays while the app shows it (the toy on the matrix, the widget or the app screen: wherever
-  an `EngineFeeder` runs) opens one more, in a fixed order that spreads the scenes between the calm ones: UFO, vinyl, tennis, dancer,
-  fireworks, globe, snake, bunnies, spiral, DNA, speakers, cube, lava, warp, disco, radar, heartbeat, cradle, digital rain, tunnel,
-  kaleidoscope. The first day of music counts too, so the first song already opens the UFO; 21 days of music open all 26. A day counts
-  once; days without music open nothing and take nothing away; a clock set back does not count. The three family animations (flame,
-  hourglass, fish) never open by days.
-- **Supporter** opens all 29 at once, the moment the purchase is known (the song on the matrix is rebuilt).
+  an `EngineFeeder` runs) opens one more, in a fixed order that spreads the big pictures between the calm ones: UFO, vinyl, tennis, flame,
+  fireworks, globe, snake, galaxy, DNA, cube, lava, warp, radar, heart monitor, cradle, digital rain, tunnel, kaleidoscope. The
+  first day of music counts too, so the first song already opens the UFO; 18 days of music open all 23. A day counts
+  once; days without music open nothing and take nothing away; a clock set back does not count.
+- **Supporter** opens all 23 at once, the moment the purchase is known (the song on the matrix is rebuilt).
 - **Where it lives**: `UnlockStore` (preferences file `unlocks`: days, the last day counted, the day the last one opened), read by
-  `Settings.options()` into `SongOptions.open`; `Inter.pool(scenes, supporter, open)` keeps only the open ones and never returns an
+  `Settings.options()` into `SongOptions.open`; `Inter.pool(own, open)` keeps only the open ones and never returns an
   empty rotation. `open = null` is everything: the prototype, the parity tests, a supporter. A day counted in the middle of a song
   changes the songs after it, not the one playing.
 - **Board** (`AnimationsBoard.kt`, on the app screen under «Now playing»; on a wide window across both columns): after the Nursery of
-  Glyph Pet. A header with «open / 29», one line of status (play a song and a new one opens / opened today: its name / all open), then
+  Glyph Pet. A header with «open / 23», one line of status (play a song and a new one opens / opened today: its name / all open), then
   a tile per animation in the order they open, four to a row on a phone and up to eight on a wide window. An open tile shows a still
   of the animation and its name; a tap plays it on the tile for 6 s. A tile not opened yet is a dim question mark with no name (the
   next one says «next»); a tap frames it and the status line tells how many more days of music it needs, or all at once for a coffee.
-  The one opened today is framed. Under them «For supporters»: the family three. A button «Open them all at once» opens the Supporter
+  The one opened today is framed. A button «Open them all at once» opens the Supporter
   dialog; it is gone once bought. Debug builds have «+1 day» and «day 0» buttons.
 
 ## 6. Always-on
@@ -298,7 +304,7 @@ Adaptive per the global rules: no `screenOrientation`, state in `rememberSaveabl
 ## 9. Permissions, privacy, Play
 
 - `INTERNET`; `BIND_NOTIFICATION_LISTENER_SERVICE` on the listener; `com.nothing.ketchum.permission.ENABLE`. Nothing else.
-- Leaves the phone: track title, artist, album, duration → lrclib.net. Nothing else, no account, no analytics.
+- Leaves the phone: track title, artist, album, duration → lrclib.net; when it has nothing, artist + title → music.163.com. Nothing else, no account, no analytics.
   Data safety: "App activity → Other actions", not linked to the user, not shared, used for app functionality.
 - Policy page `i30mb1.github.io/glyph-karaoke/policy/`.
 - Lyrics belong to their rights holders; LRCLIB is community data with no licence for the texts. The app shows them transiently and
@@ -335,5 +341,4 @@ reported for static frames); how often `getActiveSessions` needs re-subscribing 
 
 ## 13. Not in version 1
 
-Background mode without the toy (`todo.md`), swear-word censor (`todo.md`), album-art intro (25×25 dithered cover), word timing from
-other sources, Phone (4a) Pro 13×13, real audio-reactive visualizer (needs RECORD_AUDIO).
+Background mode without the toy (`todo.md`), swear-word censor (`todo.md`), album-art intro (25×25 dithered cover), Phone (4a) Pro 13×13, real audio-reactive visualizer (needs RECORD_AUDIO).

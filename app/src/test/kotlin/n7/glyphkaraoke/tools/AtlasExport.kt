@@ -4,6 +4,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import n7.glyphkaraoke.game.BeatGrid
+import n7.glyphkaraoke.game.FxType
 import n7.glyphkaraoke.game.Buf
 import n7.glyphkaraoke.game.Entry
 import n7.glyphkaraoke.game.Grid
@@ -58,9 +59,7 @@ class AtlasExport {
         Section("trick", "Фокусы на словах", "Слово само делает то, что значит: падает, трескается, шепчет, мерцает. Вместе с картинкой, если она у слова тоже есть."),
         Section("pict", "Картинки на словах", "Слово остаётся ярким, картинка идёт над и под ним; если в строке было слово с картинкой и дальше пауза — большая картинка на всю матрицу до следующих слов (одна и та же — не чаще раза в 10 с). У пяти самых частых по три вида, песня показывает их по очереди."),
         Section("pause", "Паузы между строками", "Пока песня играет, матрица не гаснет: короткая пауза держит последнее слово, длинная — анимация с отсчётом перед словами; отсчёты и вспышки сменяют друг друга."),
-        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 8 с), по очереди; в такт, если слышен ритм. Каждая уходит по-своему, следующая проявляется поверх."),
-        Section("scene", "Сценки в такт", "Встают между анимациями, когда в настройках включён «Танец под ритм»; двигаются на каждую долю (здесь — 120 BPM)."),
-        Section("family", "Для поддержавших", "Ещё три анимации по мотивам других приложений n7 — после покупки «Угостить кофе»."),
+        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 8 с), по очереди. Первые одиннадцать бьют в такт: здесь 120 BPM, с «В такт музыке» — доли играющей песни. Каждая уходит по-своему, следующая проявляется поверх."),
     )
 
     // ---------- the clips
@@ -73,9 +72,8 @@ class AtlasExport {
         addAll(tricks())
         addAll(pictures())
         addAll(pauses())
-        for (k in Inter.BASIC) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), leaves(k), draw(4200) { b, t -> inter(k, b, t, 4200.0) }))
-        for (k in Inter.SCENES) add(Clip("scene_" + k.name.lowercase(), "scene", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
-        for (k in Inter.FAMILY) add(Clip("family_" + k.name.lowercase(), "family", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0) }))
+        // in the order they take turns in the app
+        for (k in Inter.pool(own = true)) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
     }
 
     private fun leaves(k: Inter) = "Уходит: " + EXIT_RU.getValue(EXIT.getValue(k)) + "."
@@ -188,7 +186,7 @@ class AtlasExport {
     }
 
     /** The song's frames from [from] to [to]. */
-    private fun window(s: Song, from: Long, to: Long): List<FloatArray> = (from until to step STEP).map { s.frameAt(it.toDouble(), BeatGrid(500.0, 0.0)) }
+    private fun window(s: Song, from: Long, to: Long): List<FloatArray> = (from until to step STEP).map { s.frameAt(it.toDouble(), BeatGrid(500.0, 0.0).at(it.toDouble())) }
 
     private fun pauses(): List<Clip> {
         val withFx = SongOptions(noTitle = true)
@@ -239,7 +237,7 @@ class AtlasExport {
      */
     private fun frames(s: Song, beat: BeatGrid? = BeatGrid(500.0, 0.0), lead: Boolean = false): List<FloatArray> {
         val from = if (lead) 0L else s.items.firstOrNull()?.s?.toLong() ?: 0L
-        return (from until s.end - TAIL step STEP).map { s.frameAt(it.toDouble(), beat) }
+        return (from until s.end - TAIL step STEP).map { s.frameAt(it.toDouble(), beat?.at(it.toDouble())) }
     }
 
     private fun draw(len: Long, f: (Buf, Double) -> Unit): List<FloatArray> =
@@ -337,12 +335,11 @@ class AtlasExport {
 
         val INTER_RU = mapOf(
             Inter.RIPPLE to "Круги", Inter.VINYL to "Пластинка", Inter.EQ to "Эквалайзер", Inter.WARP to "Полёт сквозь звёзды",
-            Inter.COMET to "Комета", Inter.FIREWORKS to "Салют", Inter.SPIRAL to "Спираль", Inter.ECG to "Кардиограмма",
-            Inter.RAIN to "Ливень", Inter.CUBE to "Куб", Inter.WAVE to "Волна",
+            Inter.COMET to "Комета", Inter.FIREWORKS to "Салют", Inter.SPIRAL to "Галактика", Inter.ECG to "Кардиограмма",
+            Inter.RAIN to "Гроза", Inter.CUBE to "Куб", Inter.WAVE to "Волна",
             Inter.TENNIS to "Теннис", Inter.GLOBE to "Глобус", Inter.RADAR to "Радар", Inter.MATRIX to "Цифровой дождь", Inter.DNA to "Спираль ДНК",
             Inter.LAVA to "Лава-лампа", Inter.SNAKE to "Змейка", Inter.CRADLE to "Маятник Ньютона", Inter.TUNNEL to "Тоннель", Inter.KALEIDO to "Калейдоскоп",
-            Inter.FLAME to "Пламя", Inter.HOURGLASS to "Песочные часы", Inter.FISH to "Рыбка",
-            Inter.UFO to "Тарелка", Inter.DANCER to "Танцор", Inter.BUNNIES to "Зайцы", Inter.SPEAKERS to "Колонки", Inter.DISCO to "Диско-шар",
+            Inter.UFO to "Тарелка", Inter.FLAME to "Пламя",
         )
 
         val EXIT_RU = mapOf(

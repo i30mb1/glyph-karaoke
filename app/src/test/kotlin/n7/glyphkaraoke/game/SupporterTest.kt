@@ -1,41 +1,34 @@
 package n7.glyphkaraoke.game
 
-import java.io.File
-import org.junit.Assert.assertEquals
+import n7.glyphkaraoke.lyrics.Lyrics
+import n7.glyphkaraoke.lyrics.TrackInfo
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SupporterTest {
 
-    private val song = SongSource("Song", "Band", 120_000, listOf(
-        LyricLine(40_000, 42_000, "one two", listOf("one" to 40_000L, "two" to 41_000L)),
-        LyricLine(90_000, 92_000, "three four", listOf("three" to 90_000L, "four" to 91_000L)),
-    ))
+    private val lines = listOf(
+        LyricLine(4_000, 6_000, "one two", listOf("one" to 4_000L, "two" to 5_000L)),
+    )
 
-    @Test
-    fun `supporters get the family interludes, everybody else the prototype rotation`() {
-        // one interlude per wordless pause, the rotation starting from the title: over a few songs every one comes up
-        val titles = (0 until 24).map { "Song ${'a' + it}" } // the rotation is 24 long for a supporter: a song for every place to start it
-        val plain = titles.flatMap { t -> Song.build(SongSource(t, song.artist, song.end, song.lines), SongOptions()).fx.mapNotNull { it.inter } }
-        val sup = titles.flatMap { t -> Song.build(SongSource(t, song.artist, song.end, song.lines), SongOptions(supporter = true)).fx.mapNotNull { it.inter } }
-        assertTrue(plain.isNotEmpty() && plain.none { it !in Inter.BASIC })
-        assertTrue(sup.containsAll(listOf(Inter.FLAME, Inter.HOURGLASS, Inter.FISH)))
+    private fun engine(supporter: Boolean) = KaraokeEngine(SongOptions(scenes = true)).also { e ->
+        val track = TrackInfo("Song", "Band", "", 12_000)
+        e.supporter = supporter
+        e.sync(PlayerState(access = true, track = track, playing = true, positionMs = 6_500.0))
+        e.setLyrics(track, Lyrics.Synced(lines, wordSync = true))
     }
 
     @Test
-    fun `family interludes stay in range and visible, and are drawn`() {
-        val dump = StringBuilder()
-        for (k in listOf(Inter.FLAME, Inter.HOURGLASS, Inter.FISH)) for (t in listOf(300.0, 1500.0, 2900.0)) {
-            val b = Buf()
-            inter(k, b, t, 4200.0)
-            assertTrue("$k empty at $t", b.a.any { it > 0f })
-            for (i in b.a.indices) {
-                assertTrue(b.a[i] in 0f..1f)
-                if (!Grid.VIS[i]) assertEquals(0f, b.a[i])
-            }
-            dump.append("$k t=$t\n")
-            for (y in 0 until 25) { for (x in 0 until 25) { val v = b.a[y * 25 + x]; dump.append(if (v > 0.6f) '#' else if (v > 0.25f) '+' else if (v > 0f) '.' else ' ') }; dump.append('\n') }
+    fun `supporters see a heart when the words are over, and the same pauses as everybody`() {
+        // 14.12.2026: the pause animations are the same for all; the heart after the last word stays the supporter's
+        val sup = engine(true)
+        val plain = engine(false)
+        var heart = 0
+        repeat(40) {
+            val a = sup.frame(40)
+            val b = plain.frame(40)
+            if (!a.contentEquals(b)) heart++
         }
-        File("build/family.txt").writeText(dump.toString())
+        assertTrue("no heart for the supporter", heart > 10)
     }
 }

@@ -9,7 +9,7 @@ class ScenesTest {
     @Test
     fun `scenes stay in range and visible, are drawn, and move with the beat`() {
         val dump = StringBuilder()
-        for (k in Inter.SCENES) {
+        for (k in Inter.entries) {
             var prev: FloatArray? = null
             var changed = 0
             for (step in 0 until 24) {
@@ -34,14 +34,35 @@ class ScenesTest {
     }
 
     @Test
-    fun `the beat warp keeps the average speed and the pool mixes scenes in`() {
-        val g = BeatGrid(500.0, 120.0)
-        for (n in 0..10) assertEquals(120.0 + n * 500, g.warp(120.0 + n * 500), 1e-6)
-        assertTrue(g.warp(120.0 + 100) > 220.0) // a lurch just after the beat
-        val pool = Inter.pool(scenes = true, supporter = false)
+    fun `every animation hits on the beat`() {
+        // the same moment of the pause, once just after a beat and once just before the next: the picture differs, and
+        // more cells are lit or brighter just after the beat than the lurch alone would give
+        for (k in Inter.entries) {
+            var differ = 0
+            for (n in 3..9) {
+                val on = Buf().also { inter(k, it, 3000.0, 8000.0, beat = n + 0.05) }.a
+                val off = Buf().also { inter(k, it, 3000.0, 8000.0, beat = n + 0.85) }.a
+                if (!on.contentEquals(off)) differ++
+            }
+            assertEquals("$k does not change with the beat", 7, differ)
+        }
+    }
+
+    @Test
+    fun `the lurch jumps after the beat and never runs back`() {
+        for (n in 0..5) assertEquals(n.toDouble(), lurch(n.toDouble()), 1e-9)
+        assertTrue(lurch(0.2) > 0.45)
+        var last = Double.NEGATIVE_INFINITY
+        for (i in 0..3000) { val l = lurch(i / 500.0); assertTrue(l >= last - 1e-12); last = l }
+    }
+
+    @Test
+    fun `the app's own animations take turns with the prototype's`() {
+        val pool = Inter.pool(own = true)
         assertEquals(Inter.UFO, pool[0])
-        assertTrue(pool.containsAll(Inter.SCENES) && pool.containsAll(Inter.BASIC) && Inter.FAMILY.none { it in pool })
-        assertEquals(Inter.BASIC, Inter.pool(scenes = false, supporter = false))
+        assertEquals(Inter.FLAME, pool[2])
+        assertEquals(Inter.entries.toSet(), pool.toSet())
+        assertEquals(Inter.BASIC, Inter.pool(own = false))
     }
 
     @Test
@@ -50,7 +71,7 @@ class ScenesTest {
         val inters = s.fx.filter { it.type == FxType.INTER }
         assertTrue(inters.size >= 5)
         assertTrue(inters.all { it.e - it.s <= Song.PAUSE_MAX + Song.XF })
-        val f = s.frameAt(30_000.0, BeatGrid(480.0, 10.0))
+        val f = s.frameAt(30_000.0, BeatGrid(480.0, 10.0).at(30_000.0))
         assertTrue(f.any { it > 0.2f })
     }
 }

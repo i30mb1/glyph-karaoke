@@ -27,9 +27,7 @@ data class SongOptions(
     val fx: Boolean = true,
     val noTitle: Boolean = false,
     val noInterlude: Boolean = false,
-    /** Bought Supporter: three more interludes after the other n7 apps join the rotation. */
-    val supporter: Boolean = false,
-    /** The scenes that dance on the beat join the rotation (the app; the prototype has none). */
+    /** The app's own pause animations ([Inter.OWN]) join the prototype's rotation (the app; the prototype has none). */
     val scenes: Boolean = false,
     /** The pause animations the player has opened so far ([Unlocks]); null is all of them (the prototype, a supporter). */
     val open: Set<Inter>? = null,
@@ -37,25 +35,24 @@ data class SongOptions(
     val grid: BeatGrid? = null,
 )
 
-/** The beat in song time: a beat every [periodMs], one of them at [anchorMs]. */
+/**
+ * The beat at the moment drawn: [count] beats so far with the fraction (the whole part goes up by one on every beat heard),
+ * one about every [periodMs]; [level] how loud the music is, 0..1.
+ */
+data class BeatNow(val count: Double, val periodMs: Double, val level: Double = 1.0) {
+    /** 0 on the beat, rising to 1 just before the next. */
+    val phase: Double get() = count - floor(count)
+
+    /** Brightness of the pause animations: dimmer when the music is quiet. */
+    fun brightness(): Double = 0.6 + 0.4 * level.coerceIn(0.0, 1.0)
+}
+
+/** An even beat in song time (the atlas and tests): a beat every [periodMs], one of them at [anchorMs]. */
 data class BeatGrid(val periodMs: Double, val anchorMs: Double) {
     /** Beats since the anchor, with the fraction. */
     fun count(t: Double) = (t - anchorMs) / periodMs
 
-    /** Song time to animation time: a lurch forward on every beat, slowing to the next; the same speed on average. */
-    fun warp(t: Double): Double {
-        val x = count(t)
-        val n = floor(x)
-        val ph = x - n
-        val e = 1 - ph
-        return anchorMs + periodMs * (n + 1 - e * e * e)
-    }
-
-    /** Brightness of the pause animations: full on the beat, a quarter lower just before the next. */
-    fun pulse(t: Double): Double {
-        val x = count(t)
-        return 0.75 + 0.25 * exp(-(x - floor(x)) * 4)
-    }
+    fun at(t: Double, level: Double = 1.0) = BeatNow(count(t), periodMs, level)
 }
 
 /** How the words of a line come in. */
@@ -363,7 +360,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         }
         // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
         var rot = song.title.sumOf { it.code }
-        val pool = Inter.pool(opt.scenes, opt.supporter, opt.open)
+        val pool = Inter.pool(opt.scenes, opt.open)
         val pick = { pool[(rot++) % pool.size] }
         var nb = rot
         var nc = rot
@@ -485,7 +482,7 @@ internal fun titleText(song: Song) = Words.display("${song.artist} - ${song.titl
 internal fun titleDur(song: Song): Long = rnd((Font.width(titleText(song)) + 25) / 16.0 * 1000).toLong()
 
 /** Draws the song at [t] ms: 625 values 0..1. Pure: the same song and time always give the same frame. */
-fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
+fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
     val text = Buf()
     val dec = Buf()
     val moving = Buf()
@@ -504,21 +501,20 @@ fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
         val d = (f.e - f.s).toDouble()
         when (f.type) {
             FxType.PICT -> pict(f.pic!!, dec, tau, d, f.pv)
-            FxType.BURST -> inter(f.inter!!, dec, tau * 1.6, d * 1.6)
+            FxType.BURST -> if (f.inter == Inter.RIPPLE) ripple(dec, tau * 1.6, d * 1.6) else inter(f.inter!!, dec, tau * 1.6, d * 1.6)
             FxType.INTER -> {
                 val k = f.inter!!
-                val bc = beat?.count(t) ?: (t / 500)
-                // on the beat: scenes dance to the beat count, the rest step in time; without one they run as drawn
-                if (beat == null || k in Inter.SCENES) inter(k, moving, tau, d, bc)
-                else inter(k, moving, beat.warp(t) - beat.warp(f.s.toDouble()), beat.warp(f.e.toDouble()) - beat.warp(f.s.toDouble()), bc)
+                val bc = beat?.count ?: (t / 500)
+                // each one hits on the beat: the beats heard, or 120 BPM when none are
+                inter(k, moving, tau, d, bc)
             }
             FxType.COUNT -> count(f.count, dec, tau, d)
             FxType.REST -> rest(this, f, tau, d, dec)
             FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
         }
     }
-    val pulse = beat?.pulse(t)?.toFloat() ?: 1f
-    for (i in dec.a.indices) { val v = moving.a[i] * pulse; if (v > dec.a[i]) dec.a[i] = v }
+    val bright = beat?.brightness()?.toFloat() ?: 1f
+    for (i in dec.a.indices) { val v = moving.a[i] * bright; if (v > dec.a[i]) dec.a[i] = v }
     val out = FloatArray(Grid.N * Grid.N)
     val tx = text.a
     if (inv) {

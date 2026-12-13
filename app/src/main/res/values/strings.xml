@@ -54,17 +54,14 @@
 
 
     <string name="glyph_toys">Glyph Toys</string>
-    <string name="supporter_perk">Every pause animation open at once, with three from other n7 apps: a flame, an hourglass and a fish. And a heart when a song ends</string>
+    <string name="supporter_perk">Every pause animation open at once. And a heart when a song ends</string>
     <!-- The board of the pause animations -->
     <string name="board_title">Pause animations</string>
     <string name="board_count">%1$d / %2$d</string>
     <string name="board_play">Play a song and a new one opens. One for every day with music.</string>
     <string name="board_opened_today">Opened today: %1$s. The next one comes on your next day with music.</string>
-    <string name="board_all_free">All open. Three more come with a coffee for the developer.</string>
+    <string name="board_all_free">All open.</string>
     <string name="board_all_supporter">All open. Thank you for the coffee!</string>
-    <string name="board_gift_title">For supporters</string>
-    <string name="board_gift">coffee</string>
-    <string name="board_gift_hint">Flame, timer and fish come from other n7 apps: a thank-you for buying a coffee.</string>
     <string name="board_next">next</string>
     <string name="board_locked">Animation not opened yet</string>
     <string name="board_open_all">Open them all at once</string>
@@ -94,11 +91,5 @@
     <string name="inter_tunnel">Tunnel</string>
     <string name="inter_kaleido">Mosaic</string>
     <string name="inter_flame">Flame</string>
-    <string name="inter_hourglass">Timer</string>
-    <string name="inter_fish">Fish</string>
     <string name="inter_ufo">UFO</string>
-    <string name="inter_dancer">Dancer</string>
-    <string name="inter_bunnies">Bunnies</string>
-    <string name="inter_speakers">Speakers</string>
-    <string name="inter_disco">Disco</string>
 </resources>
