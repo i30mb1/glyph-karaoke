@@ -127,14 +127,8 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
 
     /** No word times: spread the line's words by syllables. */
     private fun estimateWords(l: LyricLine, nextS: Long): Pair<List<Word>, Long> {
-        val toks = l.text.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val wts = toks.map { Words.syllables(it) + 0.6 }
-        val sum = wts.sum()
-        val total = min((nextS - l.s - 150).toDouble(), max(1200.0, toks.sumOf { Words.syllables(it) } * 230.0 + 300))
-        var s = l.s.toDouble()
-        val out = ArrayList<Word>()
-        toks.forEachIndexed { i, t -> out += Word(t, rnd(s).toLong()); s += total * wts[i] / sum }
-        return out to rnd(s).toLong()
+        val (times, end) = estimateWordTimes(l, nextS)
+        return times.map { Word(it.first, it.second) } to end
     }
 
     fun build(): Song {
@@ -296,6 +290,21 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         }
         return fx.sortedBy { it.s }
     }
+}
+
+/**
+ * Word times for a line that has none, spread by syllables up to [nextS] (the next line); also the end of the last word.
+ * The widget's text uses the same times, so its sung part keeps pace with the matrix.
+ */
+internal fun estimateWordTimes(l: LyricLine, nextS: Long): Pair<List<Pair<String, Long>>, Long> {
+    val toks = l.text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val wts = toks.map { Words.syllables(it) + 0.6 }
+    val sum = wts.sum()
+    val total = min((nextS - l.s - 150).toDouble(), max(1200.0, toks.sumOf { Words.syllables(it) } * 230.0 + 300))
+    var s = l.s.toDouble()
+    val out = ArrayList<Pair<String, Long>>()
+    toks.forEachIndexed { i, t -> out += t to rnd(s).toLong(); s += total * wts[i] / sum }
+    return out to rnd(s).toLong()
 }
 
 internal fun titleText(song: Song) = Words.display("${song.artist} - ${song.title}").s

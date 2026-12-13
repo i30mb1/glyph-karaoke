@@ -56,7 +56,7 @@
     <string name="setting_fx">Pictures and animations</string>
     <string name="setting_bt">Bluetooth delay (+200 ms)</string>
     <string name="setting_long">Long words</string>
-    <string name="long_mix">Two lines or a marquee</string>
+    <string name="long_mix">Smaller font or two lines</string>
     <string name="long_marquee">Marquee</string>
     <string name="long_chunks">By syllables</string>
 

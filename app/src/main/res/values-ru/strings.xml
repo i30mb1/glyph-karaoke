@@ -53,7 +53,7 @@
     <string name="setting_fx">Картинки и анимации</string>
     <string name="setting_bt">Задержка Bluetooth (+200 мс)</string>
     <string name="setting_long">Длинные слова</string>
-    <string name="long_mix">Две строки или бегущая</string>
+    <string name="long_mix">Мельче или в две строки</string>
     <string name="long_marquee">Бегущая строка</string>
     <string name="long_chunks">По слогам</string>
 
