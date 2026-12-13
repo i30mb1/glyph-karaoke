@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyph Karaoke — атлас</title>
+<link rel="stylesheet" href="../../../../n7-glyph-ui/store/ds/tokens.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground, #000); color: var(--ink, #fff); font: 15px/1.45 var(--font-sans, system-ui, sans-serif); }
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font: 700 44px/1 var(--font-display, monospace); letter-spacing: 2px; margin: 0; }
+  h1 i { color: var(--signal, #d71921); font-style: normal; }
+  .tag { color: var(--ink-muted, #a3a3a3); margin: 12px 0 0; max-width: 820px; }
+  h2 { font: 600 13px/1 var(--font-mono, monospace); text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink-subtle, #8c8c8c); margin: 44px 0 6px; }
+  .lead { color: var(--ink-muted, #a3a3a3); margin: 0 0 16px; max-width: 820px; }
+  .bar { position: sticky; top: 0; z-index: 2; background: rgba(0,0,0,.92); backdrop-filter: blur(6px); padding: 14px 0; margin-top: 18px;
+         display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid var(--hairline, #2a2a2a); }
+  .bar a { font: 12px var(--font-mono, monospace); color: var(--ink-muted, #a3a3a3); text-decoration: none; padding: 6px 10px; border-radius: 999px; }
+  .bar a:hover, .bar a:focus-visible { color: #fff; background: var(--surface-raised, #1c1c1c); outline: none; }
+  .bar .sp { flex: 1; }
+  button { font: 600 14px var(--font-sans, sans-serif); background: transparent; color: var(--ink, #fff); border: 1px solid var(--control-border, #737373);
+           border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: #fff; }
+  button[aria-pressed="true"] { background: var(--primary, #fff); color: var(--on-primary, #000); border-color: #fff; }
+  button:focus-visible, .tile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }
+  .tile { background: var(--surface, #111); border-radius: 22px; padding: 14px; cursor: pointer; position: relative; border: 1px solid transparent; }
+  .tile:hover { border-color: var(--hairline, #2a2a2a); }
+  .tile canvas { width: 100%; aspect-ratio: 1; display: block; }
+  .tile h3 { font: 600 15px var(--font-sans, sans-serif); margin: 10px 0 2px; }
+  .tile p { font-size: 12.5px; color: var(--ink-muted, #a3a3a3); margin: 0; }
+  .tile .new { position: absolute; top: 12px; right: 12px; font: 11px var(--font-mono, monospace); color: #fff; background: var(--signal, #d71921);
+               border-radius: 999px; padding: 2px 8px; }
+  .hide { display: none !important; }
+  dialog { background: var(--surface, #111); color: #fff; border: 1px solid var(--hairline, #2a2a2a); border-radius: 28px; padding: 24px;
+           width: min(560px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.8); }
+  dialog canvas { width: 100%; aspect-ratio: 1; display: block; }
+  dialog h3 { font: 600 20px var(--font-sans, sans-serif); margin: 14px 0 4px; }
+  dialog p { color: var(--ink-muted, #a3a3a3); margin: 0 0 14px; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ctl input[type=range] { flex: 1; min-width: 160px; accent-color: #fff; }
+  .ctl .t { font: 12px var(--font-mono, monospace); color: var(--ink-subtle, #8c8c8c); min-width: 92px; text-align: right; }
+  .sig { margin-top: 56px; font: 12px var(--font-mono, monospace); color: var(--ink-subtle, #8c8c8c); letter-spacing: 1px; }
+  .sig i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--signal, #d71921); margin-left: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GLYPH KARAOKE<i>.</i> АТЛАС</h1>
+  <p class="tag">Всё, что умеет матрица, нарисованное самим приложением: тест <code>AtlasExport</code> гоняет движок и сохраняет кадры,
+    так что здесь ровно то, что будет на телефоне. Песни выдуманные. Нажми на плитку — откроется крупно, с паузой и покадровой перемоткой.</p>
+  <nav class="bar" id="bar" aria-label="Разделы"></nav>
+  <div id="secs"></div>
+  <p class="tag" id="stamp"></p>
+  <div class="sig">N7 · GLYPH KARAOKE<i></i></div>
+</main>
+
+<dialog id="big" aria-label="Плитка крупно">
+  <canvas id="bigCv"></canvas>
+  <h3 id="bigTitle"></h3>
+  <p id="bigText"></p>
+  <div class="ctl">
+    <button id="bigPlay" aria-pressed="true">Пауза</button>
+    <button data-speed="1" aria-pressed="true">1×</button>
+    <button data-speed="0.25" aria-pressed="false">0,25×</button>
+    <input type="range" id="bigPos" min="0" value="0" aria-label="Кадр">
+    <span class="t" id="bigT"></span>
+    <button id="bigClose">Закрыть</button>
+  </div>
+</dialog>
+
+<script src="atlas.js"></script>
+<script>
+'use strict';
+const A = window.ATLAS, N = 625, DPR = Math.min(2, window.devicePixelRatio || 1);
+const MASK = [...A.mask].map(c => c === '1');
+const clips = A.clips.map(c => ({ ...c, n: c.f.length / N }));
+const latest = clips.reduce((m, c) => c.upd > m ? c.upd : m, '');
+// a date badge only on what changed last; on the first export everything is new, so nothing is marked
+const marked = c => c.upd === latest && clips.some(o => o.upd !== latest);
+const ru = d => d.split('-').reverse().join('.');
+
+function drawMatrix(cv, f, k) {
+  const css = cv.clientWidth || 160, W = Math.round(css * DPR);
+  if (cv.width !== W) { cv.width = W; cv.height = W; }
+  const ctx = cv.getContext('2d'), c = W / 25, glow = css > 260, o = k * N;
+  ctx.clearRect(0, 0, W, W);
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2 - 1, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a0a0a'; ctx.fill();
+  ctx.lineWidth = Math.max(1, W / 220); ctx.strokeStyle = '#464646'; ctx.stroke();
+  for (let i = 0; i < N; i++) {
+    if (!MASK[i]) continue;
+    const v = parseInt(f[o + i], 16) / 15, x = i % 25, y = (i / 25) | 0;
+    const cx = (x + 0.5) * c * 0.92 + W * 0.04, cy = (y + 0.5) * c * 0.92 + W * 0.04;
+    ctx.beginPath(); ctx.arc(cx, cy, c * 0.36, 0, Math.PI * 2);
+    if (v < 0.02) { ctx.fillStyle = '#1e1e1e'; ctx.shadowBlur = 0; }
+    else {
+      const g = Math.round(46 + 209 * Math.pow(v, 0.75));
+      ctx.fillStyle = `rgb(${g},${g},${g})`;
+      if (glow && v > 0.5) { ctx.shadowColor = `rgba(255,255,255,${0.55 * v})`; ctx.shadowBlur = c * 0.7 * v; } else ctx.shadowBlur = 0;
+    }
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+// ---------- sections and tiles
+const bar = document.getElementById('bar'), host = document.getElementById('secs'), tiles = [];
+for (const s of A.sections) {
+  const list = clips.filter(c => c.sec === s.id);
+  const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = `${s.title} · ${list.length}`; bar.appendChild(a);
+  const sec = document.createElement('section'); sec.id = s.id;
+  sec.innerHTML = `<h2>${s.title}</h2><p class="lead">${s.text}</p><div class="grid"></div>`;
+  const grid = sec.querySelector('.grid');
+  for (const c of list) {
+    const d = document.createElement('div'); d.className = 'tile'; d.tabIndex = 0; d.setAttribute('role', 'button');
+    d.innerHTML = `<canvas></canvas>${marked(c) ? `<span class="new">${ru(c.upd)}</span>` : ''}<h3></h3><p></p>`;
+    d.querySelector('h3').textContent = c.title; d.querySelector('p').textContent = c.text;
+    d.onclick = () => open(c);
+    d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(c); } };
+    grid.appendChild(d);
+    tiles.push({ c, el: d, cv: d.querySelector('canvas'), sec });
+  }
+  host.appendChild(sec);
+}
+const sp = document.createElement('span'); sp.className = 'sp'; bar.appendChild(sp);
+const onlyNew = document.createElement('button'); onlyNew.setAttribute('aria-pressed', 'false');
+const nNew = clips.filter(c => c.upd === latest).length;
+onlyNew.textContent = `Изменено ${ru(latest)} · ${nNew}`;
+onlyNew.onclick = () => {
+  const on = onlyNew.getAttribute('aria-pressed') !== 'true';
+  onlyNew.setAttribute('aria-pressed', on);
+  for (const t of tiles) t.el.classList.toggle('hide', on && t.c.upd !== latest);
+  for (const sec of host.children) sec.classList.toggle('hide', on && !tiles.some(t => t.sec === sec && t.c.upd === latest));
+};
+if (nNew < clips.length) bar.appendChild(onlyNew);
+document.getElementById('stamp').textContent = `${clips.length} роликов, кадр ${A.frameMs} мс (на телефоне чаще). Последние изменения: ${ru(latest)}.`;
+
+// only the tiles on screen are drawn
+const seen = new Set();
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+tiles.forEach(t => io.observe(t.el));
+
+// ---------- the big view
+const dlg = document.getElementById('big'), bigCv = document.getElementById('bigCv'), pos = document.getElementById('bigPos'),
+  playBtn = document.getElementById('bigPlay'), tEl = document.getElementById('bigT');
+const big = { c: null, t: 0, playing: true, speed: 1 };
+function open(c) {
+  big.c = c; big.t = 0; setPlaying(true);
+  document.getElementById('bigTitle').textContent = c.title; document.getElementById('bigText').textContent = c.text;
+  pos.max = c.n - 1; dlg.showModal();
+}
+function setPlaying(p) { big.playing = p; playBtn.textContent = p ? 'Пауза' : 'Играть'; playBtn.setAttribute('aria-pressed', p); }
+playBtn.onclick = () => setPlaying(!big.playing);
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  big.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+pos.oninput = () => { setPlaying(false); big.t = +pos.value * A.frameMs; };
+document.getElementById('bigClose').onclick = () => dlg.close();
+dlg.addEventListener('keydown', e => {
+  if (!big.c) return;
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!big.playing); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault(); setPlaying(false);
+    const k = Math.floor(big.t / A.frameMs) + (e.key === 'ArrowRight' ? 1 : -1);
+    big.t = ((k % big.c.n) + big.c.n) % big.c.n * A.frameMs;
+  }
+});
+
+// ---------- loop
+let prev = performance.now(), t0 = prev;
+function loop(now) {
+  const g = now - t0, dt = Math.min(100, now - prev); prev = now;
+  for (const t of tiles) if (seen.has(t.el)) drawMatrix(t.cv, t.c.f, Math.floor(g / A.frameMs) % t.c.n);
+  if (dlg.open && big.c) {
+    if (big.playing) big.t = (big.t + dt * big.speed) % (big.c.n * A.frameMs);
+    const k = Math.floor(big.t / A.frameMs);
+    drawMatrix(bigCv, big.c.f, k);
+    pos.value = k; tEl.textContent = `${(big.t / 1000).toFixed(2)} с · ${k + 1}/${big.c.n}`;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
