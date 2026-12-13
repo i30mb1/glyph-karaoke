@@ -2,6 +2,7 @@ package n7.glyphkaraoke.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaMetadata
@@ -90,9 +91,17 @@ object NowPlaying {
     /** True when the sound goes to Bluetooth, which adds about 200 ms of delay. */
     fun bluetoothOutput(context: Context): Boolean {
         val am = context.getSystemService(AudioManager::class.java) ?: return false
-        return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
-            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+        // where music goes now, not just what is connected: headphones in the case do not delay the speaker
+        val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        val bt = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER, AudioDeviceInfo.TYPE_BLE_BROADCAST,
+        )
+        val devices = try {
+            am.getAudioDevicesForAttributes(media)
+        } catch (_: Exception) {
+            am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
         }
+        return devices.any { it.type in bt }
     }
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> main.post { follow(list.orEmpty()) } }

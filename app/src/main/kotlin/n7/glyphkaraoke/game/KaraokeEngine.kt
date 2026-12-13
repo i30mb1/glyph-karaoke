@@ -32,7 +32,7 @@ class KaraokeEngine(
 
     override val sensors: ToySensors get() = ToySensors.NONE
 
-    /** Added to the player position before drawing: positive shows the words later (Bluetooth delay). */
+    /** Taken off the player position before drawing: positive shows the words later (the sound is late over Bluetooth). */
     var offsetMs = 0.0
 
     /** Bought Supporter: a heart fills the matrix when the words of a song are over, and three more interludes. */
@@ -125,7 +125,7 @@ class KaraokeEngine(
     }
 
     private fun drawSong(s: Song): FloatArray {
-        val t = pos + offsetMs
+        val t = pos - offsetMs
         val out = s.frameAt(t)
         val end = s.items.lastOrNull()?.e ?: return out
         if (supporter && t >= end && t < end + THANKS_MS) {
@@ -154,7 +154,7 @@ class KaraokeEngine(
     }
 
     private fun drawPaused(s: Song?): FloatArray {
-        val out = s?.frameAt(pos + offsetMs) ?: FloatArray(625)
+        val out = s?.frameAt(pos - offsetMs) ?: FloatArray(625)
         for (i in out.indices) out[i] *= 0.3f
         if ((clock % 1000) < 600) {
             val b = Buf()
