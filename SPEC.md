@@ -58,7 +58,8 @@ reads notification content, same pattern as Glyph Pet's listener). Pick the sess
 From `MediaMetadata`: title, artist, album, duration. Position:
 `pos = state.position + (elapsedRealtime() - state.lastPositionUpdateTime) * speed` while PLAYING; ignore `lastPositionUpdateTime <= 0`;
 speed 0 while PLAYING counts as 1; re-read on every `onPlaybackStateChanged` / `onMetadataChanged` (Spotify reports only on start,
-pause and seek). Offset = per-track offset + 200 ms when the output is Bluetooth (A2DP/LE); both tunable on the app screen.
+pause and seek). Offset = 200 ms when the output is Bluetooth (A2DP/LE), else 0; nothing to tune on the app screen (the per-song stepper and the
+Bluetooth switch were removed 13.12.2026 to lighten the screen).
 
 **Lyrics.** lrclib.net, one request per track, from the listener as soon as the track changes (so the words are ready before the toy
 is selected):
@@ -71,13 +72,13 @@ is selected):
   `Retry-After` + 0-2 s jitter; no retry loop on 404. Register an `Lrclib-App-Id` (free) before release.
 - Cache: one file per track (`artist|title|duration` hash), last 200 tracks, plus "not found" entries for 7 days.
 - A small hand-written parser for the `lyricsfile` subset (no YAML dependency); a test feeds it the real records from the prototype.
-
 - **Fallback** (owner, 14.12.2026) when LRCLIB has no timed words and the music folder has none either (`MoreLyrics`): NetEase Cloud
   Music (`api/cloudsearch/pc`, then `api/song/lyric/v1`: word times from YRC, else LRC; Chinese credit lines dropped). Unofficial,
   no account, only artist + title are sent. A result counts only with the same artist (either alphabet) and length ±3 s, else the
   same title. Own cache `filesDir/lyrics_more/`, "not found" for 7 days. Probe 14.12.2026 on 12 popular songs: it adds little over
   LRCLIB. Not used: YouTube Music (worked, but YouTube's terms forbid automated access and Play may pull the app — a strike risks
   every n7 app), Musixmatch (without an account answers a decoy), Yandex (not reachable to test, lyrics need a user token).
+
 **Text cleanup.** Upper case; Ё → Е; inside a Cyrillic word Latin look-alikes become Cyrillic (LRCLIB has «умиpай», «пeсни»);
 keep letters, digits, `-`, the apostrophe inside a word (I'VE); `?` and `!` become flags of the word. Words inside parentheses
 (backing vocals: «(oh)», «(Hey, hey, hey)») are drawn at 45 % brightness.
@@ -163,15 +164,13 @@ No. Lyrics need a live frame rate; one frame a minute shows nothing useful. `aod
 
 ## 7. Saved data
 
-`offset_global_ms` (Int, 0), `offset_<trackKey>` (Int, 0), `fx_on` (Bool, true), `long_mode` (String, owner's pick),
-`bt_offset_ms` (Int, 200). Lyrics cache in `filesDir/lyrics/` (≤ 200 files).
+`fx_on` (Bool, true), `long_mode` (String, owner's pick), `beat_sync` (Bool, false). Lyrics cache in `filesDir/lyrics/` (≤ 200 files).
 
 ## 8. App screen
 
 House order: headline, tagline; **setup card** (1. «Дай доступ к уведомлениям — так приложение видит, что играет. Текст уведомлений
 не читается.» button → `ACTION_NOTIFICATION_LISTENER_SETTINGS`; 2. add the toy → Toys manager); **live stage** (`ToyStage` with the same
-engine on the current song); **Now playing** card: title, artist, `Текст найден / по строкам / не найден`, offset stepper ±50 ms
-(−2…+2 s) for this song, "Bluetooth +200 ms" switch; **Effects** switch; How it works (3 steps); MoreFromN7; signature.
+engine on the current song); **Now playing** card: title, artist, `Текст найден / по строкам / не найден`; **Effects** switch; How it works (3 steps); MoreFromN7; signature.
 Adaptive per the global rules: no `screenOrientation`, state in `rememberSaveable`/ViewModel, two columns on a wide window.
 
 ## 9. Permissions, privacy, Play

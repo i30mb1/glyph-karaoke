@@ -44,14 +44,9 @@
     <string name="folder_choose">Выбрать</string>
     <string name="folder_hint">Для песен без слов в сети: файлы .lrc рядом с песнями и слова внутри MP3 и FLAC</string>
     <string name="lyrics_none">Слов со временем нет: вместо них название и анимации</string>
-    <string name="offset_label">Слова раньше / позже</string>
-    <string name="offset_value">%1$+d мс</string>
-    <string name="offset_earlier">Раньше</string>
-    <string name="offset_later">Позже</string>
 
     <string name="settings_title">Настройки</string>
     <string name="setting_fx">Картинки и анимации</string>
-    <string name="setting_bt">Задержка Bluetooth (+200 мс)</string>
     <string name="setting_long">Длинные слова</string>
     <string name="long_mix">Мельче или в две строки</string>
     <string name="long_marquee">Бегущая строка</string>

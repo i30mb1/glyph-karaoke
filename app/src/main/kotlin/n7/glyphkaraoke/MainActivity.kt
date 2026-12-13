@@ -41,7 +41,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,7 +61,6 @@ import n7.glyph.ui.components.N7Button
 import n7.glyph.ui.components.N7ButtonVariant
 import n7.glyph.ui.components.N7Card
 import n7.glyph.ui.components.N7Divider
-import n7.glyph.ui.components.N7Stepper
 import n7.glyph.ui.components.SectionLabel
 import n7.glyph.ui.components.SignatureLabel
 import n7.glyph.ui.family.MoreFromN7
@@ -203,7 +201,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             contentDescription = stringResource(R.string.stage_description),
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        NowPlayingCard(access, settings, onOffsetChanged = feeder::reloadSettings)
+                        NowPlayingCard(access)
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
                         SettingsCard(settings, onChanged = feeder::reloadSettings)
@@ -247,7 +245,7 @@ private fun SetupCard(title: Int, text: Int, button: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NowPlayingCard(access: Boolean, settings: Settings, onOffsetChanged: () -> Unit) {
+private fun NowPlayingCard(access: Boolean) {
     val state by Karaoke.state.collectAsState()
     val track = state.playback?.track
     N7Card(Modifier.fillMaxWidth()) {
@@ -269,16 +267,6 @@ private fun NowPlayingCard(access: Boolean, settings: Settings, onOffsetChanged:
                         else -> R.string.lyrics_none
                     }
                     Text(stringResource(status), style = N7Type.Caption, color = N7Colors.InkSubtle)
-                    var offset by remember(track.key) { mutableIntStateOf(settings.offset(track.key)) }
-                    N7Divider()
-                    N7Stepper(
-                        label = stringResource(R.string.offset_label),
-                        value = stringResource(R.string.offset_value, offset),
-                        onDecrease = { offset -= 50; settings.setOffset(track.key, offset); onOffsetChanged() },
-                        onIncrease = { offset += 50; settings.setOffset(track.key, offset); onOffsetChanged() },
-                        canDecrease = offset > -2000,
-                        canIncrease = offset < 2000,
-                    )
                 }
             }
         }
@@ -288,7 +276,6 @@ private fun NowPlayingCard(access: Boolean, settings: Settings, onOffsetChanged:
 @Composable
 private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
     var fx by rememberSaveable { mutableStateOf(settings.fx) }
-    var bt by rememberSaveable { mutableStateOf(settings.bluetoothDelay) }
     var long by rememberSaveable { mutableStateOf(settings.longWords) }
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
@@ -296,8 +283,6 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
             SwitchRow(stringResource(R.string.setting_fx), fx) { fx = it; settings.fx = it; onChanged() }
             N7Divider()
             BeatRow(settings, onChanged)
-            N7Divider()
-            SwitchRow(stringResource(R.string.setting_bt), bt) { bt = it; settings.bluetoothDelay = it; onChanged() }
             N7Divider()
             val order = listOf(LongWords.MIX, LongWords.MARQUEE, LongWords.CHUNKS)
             val name = when (long) {

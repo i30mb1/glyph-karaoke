@@ -94,9 +94,11 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
                 lyricsKey = key
                 engine.setLyrics(track, st.lyrics)
             }
-            engine.offsetMs = settings.totalOffset(track.key, NowPlaying.bluetoothOutput(app))
         }
-        bluetoothNow = NowPlaying.bluetoothOutput(app)
+        // over Bluetooth the sound is late, so the words wait for it
+        val bluetooth = NowPlaying.bluetoothOutput(app)
+        engine.offsetMs = if (bluetooth) Settings.BT_DELAY_MS else 0.0
+        bluetoothNow = bluetooth
         // the beat, heard only while music plays and the owner turned it on
         BeatListener.hold(app, this, settings.beatSync && p?.playing == true)
     }

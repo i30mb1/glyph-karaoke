@@ -47,14 +47,9 @@
     <string name="folder_choose">Choose</string>
     <string name="folder_hint">For songs without words online: .lrc files next to the songs and words inside MP3 and FLAC</string>
     <string name="lyrics_none">No timed words for this song: the title and animations instead</string>
-    <string name="offset_label">Words earlier / later</string>
-    <string name="offset_value">%1$+d ms</string>
-    <string name="offset_earlier">Earlier</string>
-    <string name="offset_later">Later</string>
 
     <string name="settings_title">Settings</string>
     <string name="setting_fx">Pictures and animations</string>
-    <string name="setting_bt">Bluetooth delay (+200 ms)</string>
     <string name="setting_long">Long words</string>
     <string name="long_mix">Smaller font or two lines</string>
     <string name="long_marquee">Marquee</string>
