@@ -49,9 +49,9 @@ internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t /
             if (v > 0.1) b.put(x, y, v * f)
         }
         Inter.COMET -> comet(b, t, f)
-        Inter.EQ -> for (i in 0 until 7) {
+        Inter.EQ -> for (i in 0 until 6) {
             val h = 2 + flr(10 * abs(sin(t * 0.0037 * (1 + i * 0.31) + i * 1.3)) * (0.6 + 0.4 * abs(sin(t * 0.0011 + i))))
-            for (k in 0 until h) for (w in 0 until 2) b.put(2 + i * 3 + w, 19 - k, (if (k == h - 1) 1.0 else 0.7) * f)
+            for (k in 0 until h) for (w in 0 until 2) b.put(4 + i * 3 + w, 18 - k, (if (k == h - 1) 1.0 else 0.7) * f)
         }
         Inter.SPIRAL -> Grid.each { x, y ->
             val dist = hypot(x - 12.0, y - 12.0)

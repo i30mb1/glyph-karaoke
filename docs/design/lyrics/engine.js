@@ -477,7 +477,7 @@
       case 'heart': {
         const big = (t % 700) < 160 || (t % 700 > 260 && t % 700 < 380);
         const s = big ? 7.4 : 6.4;
-        each((x, y) => { const X = (x - 12) / s, Y = -(y - 11.5) / s; if (Math.pow(X * X + Y * Y - 1, 3) - X * X * Y * Y * Y <= 0) put(b, x, y, V(0.95)); });
+        each((x, y) => { const X = (x - 12) / s, Y = -(y - 12.75) / s; if (Math.pow(X * X + Y * Y - 1, 3) - X * X * Y * Y * Y <= 0) put(b, x, y, V(0.95)); });
         break;
       }
       case 'star': {
@@ -626,12 +626,12 @@
       }
       case 'crown': {
         each((x, y) => {
-          const band = x >= 4 && x <= 20 && y >= 15 && y <= 19 && !(y === 17 && (x === 8 || x === 12 || x === 16));
+          const band = x >= 4 && x <= 20 && y >= 16 && y <= 20 && !(y === 18 && (x === 8 || x === 12 || x === 16));
           let spike = false;
-          for (const [tx, ty] of [[5, 6], [12, 3], [19, 6]]) if (y >= ty && y < 15 && Math.abs(x - tx) <= (y - ty) / (15 - ty) * 4 + 0.5) spike = true;
+          for (const [tx, ty] of [[5, 7], [12, 4], [19, 7]]) if (y >= ty && y < 16 && Math.abs(x - tx) <= (y - ty) / (16 - ty) * 4 + 0.5) spike = true;
           if (band || spike) put(b, x, y, V(0.9));
         });
-        const tip = [[5, 6], [12, 3], [19, 6]][Math.floor(t / 250) % 3];
+        const tip = [[5, 7], [12, 4], [19, 7]][Math.floor(t / 250) % 3];
         plus(b, tip[0], tip[1] - 2, V(1));
         break;
       }
@@ -704,9 +704,9 @@
         break;
       case 'comet': comet(b, t, f); break;
       case 'eq':
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < 6; i++) {
           const h = 2 + Math.floor(10 * Math.abs(Math.sin(t * 0.0037 * (1 + i * 0.31) + i * 1.3)) * (0.6 + 0.4 * Math.abs(Math.sin(t * 0.0011 + i))));
-          for (let k = 0; k < h; k++) for (let w = 0; w < 2; w++) put(b, 2 + i * 3 + w, 19 - k, (k === h - 1 ? 1 : 0.7) * f);
+          for (let k = 0; k < h; k++) for (let w = 0; w < 2; w++) put(b, 4 + i * 3 + w, 18 - k, (k === h - 1 ? 1 : 0.7) * f);
         }
         break;
       case 'spiral':

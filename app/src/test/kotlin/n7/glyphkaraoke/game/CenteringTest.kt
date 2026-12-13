@@ -1,0 +1,40 @@
+package n7.glyphkaraoke.game
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Pictures that stand alone sit in the middle of the round matrix: the owner saw the heart a row and a half too high. */
+class CenteringTest {
+    /** Middle of the box of everything lit over [d] ms, as offsets from the centre cell (12, 12). */
+    private fun middle(d: Double, draw: (Buf, Double) -> Unit): Pair<Double, Double> {
+        var x0 = 99; var y0 = 99; var x1 = -1; var y1 = -1
+        var t = 0.0
+        while (t < d) {
+            val b = Buf(); draw(b, t)
+            for (i in 0 until 625) if (b.a[i] > 0.05f) {
+                val x = i % 25; val y = i / 25
+                x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y)
+            }
+            t += 37.0
+        }
+        return (x0 + x1) / 2.0 - 12 to (y0 + y1) / 2.0 - 12
+    }
+
+    private fun check(name: String, m: Pair<Double, Double>, vertical: Boolean) {
+        assertTrue("$name is ${m.first} cells off sideways", kotlin.math.abs(m.first) <= 0.5)
+        if (vertical) assertTrue("$name is ${m.second} cells off up or down", kotlin.math.abs(m.second) <= 0.5)
+    }
+
+    @Test
+    fun `pictures and interludes are centred`() {
+        // Fire, sea, car, sky, flower and rain stand on the ground or hang from the sky; blood and crown sparkle above the shape.
+        val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE)
+        for (p in Pic.entries) check("$p", middle(1700.0) { b, t -> pict(p, b, t, 1700.0) }, p !in upright)
+        // The equalizer, flame and the scenes stand on a floor; the comet, fireworks and the saucer fly in from outside.
+        val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.DISCO, Inter.FISH, Inter.SPEAKERS, Inter.BUNNIES, Inter.COMET, Inter.WARP)
+        for (k in Inter.entries) check("$k", middle(8000.0) { b, t -> inter(k, b, t, 8000.0, beat = t / 500) }, k !in grounded)
+        // Bunnies hop over the middle, not along the bottom edge.
+        val (_, by) = middle(8000.0) { b, t -> inter(Inter.BUNNIES, b, t, 8000.0, beat = t / 500) }
+        assertTrue("bunnies sit $by low", by <= 1.0)
+    }
+}

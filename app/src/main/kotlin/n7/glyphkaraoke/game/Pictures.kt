@@ -129,7 +129,7 @@ private val BOLT_PTS = arrayOf(
     doubleArrayOf(15.0, 0.0), doubleArrayOf(7.0, 13.0), doubleArrayOf(12.0, 13.0), doubleArrayOf(9.0, 25.0),
     doubleArrayOf(19.0, 9.0), doubleArrayOf(13.0, 9.0), doubleArrayOf(17.0, 0.0),
 )
-private val CROWN_TIPS = arrayOf(5 to 6, 12 to 3, 19 to 6)
+private val CROWN_TIPS = arrayOf(5 to 7, 12 to 4, 19 to 7)
 
 /** A full-matrix picture in the pause after an accent word that ends a line; [d] is the pause length, ms. */
 internal fun pict(pic: Pic, b: Buf, t: Double, d: Double) {
@@ -142,7 +142,7 @@ internal fun pict(pic: Pic, b: Buf, t: Double, d: Double) {
             val s = if (big) 7.4 else 6.4
             Grid.each { x, y ->
                 val px = (x - 12) / s
-                val py = -(y - 11.5) / s
+                val py = -(y - 12.75) / s
                 if ((px * px + py * py - 1).pow(3) - px * px * py * py * py <= 0) b.put(x, y, dim(0.95))
             }
         }
@@ -321,10 +321,10 @@ internal fun pict(pic: Pic, b: Buf, t: Double, d: Double) {
         }
         Pic.CROWN -> {
             Grid.each { x, y ->
-                val band = x >= 4 && x <= 20 && y >= 15 && y <= 19 && !(y == 17 && (x == 8 || x == 12 || x == 16))
+                val band = x >= 4 && x <= 20 && y >= 16 && y <= 20 && !(y == 18 && (x == 8 || x == 12 || x == 16))
                 var spike = false
                 for ((tx, ty) in CROWN_TIPS) {
-                    if (y >= ty && y < 15 && abs(x - tx) <= (y - ty).toDouble() / (15 - ty) * 4 + 0.5) spike = true
+                    if (y >= ty && y < 16 && abs(x - tx) <= (y - ty).toDouble() / (16 - ty) * 4 + 0.5) spike = true
                 }
                 if (band || spike) b.put(x, y, dim(0.9))
             }

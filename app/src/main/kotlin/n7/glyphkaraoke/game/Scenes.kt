@@ -149,10 +149,10 @@ private fun bunnies(b: Buf, beat: Double, f: Double) {
         val ph = phase(local)
         val h = 4 * sin(PI * ph) // one hop per beat
         val x = 2 + i * 8
-        val y = 12 - rnd(h)
+        val y = 10 - rnd(h)
         b.sprite(if (ph > 0.85 || ph < 0.1) BUN_DOWN else BUN, x, y, 0.9 * f)
     }
-    for (x in 0 until 25) b.put(x, 21, 0.25 * f)
+    for (x in 0 until 25) b.put(x, 19, 0.25 * f)
 }
 
 // --- two speakers pump --------------------------------------------------------------------------------------------------------
