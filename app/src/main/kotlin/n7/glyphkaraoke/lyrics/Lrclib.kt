@@ -39,8 +39,7 @@ class Lrclib(private val dir: File, private val userAgent: String) {
     }
 
     private suspend fun fetch(track: TrackInfo): LrclibRecord? {
-        val title = LyricsFormats.cleanTitle(track.title)
-        val artist = LyricsFormats.cleanArtist(track.artist)
+        val (artist, title) = LyricsFormats.query(track.title, track.artist)
         val q = buildMap {
             put("track_name", title)
             put("artist_name", artist)
@@ -48,13 +47,18 @@ class Lrclib(private val dir: File, private val userAgent: String) {
             if (track.durationMs > 0) put("duration", ((track.durationMs + 500) / 1000).toString())
         }
         get("/api/get", q)?.let { body -> return parse(JSONObject(body)) }
-        val found = get("/api/search", mapOf("track_name" to title, "artist_name" to artist)) ?: return null
-        val arr = JSONArray(found)
-        val all = (0 until arr.length()).map { parse(arr.getJSONObject(it)) }
-        val timed = all.filter { !it.syncedLyrics.isNullOrBlank() || it.instrumental }
         val sec = track.durationMs / 1000.0
-        return if (track.durationMs > 0) timed.filter { abs(it.durationSec - sec) <= 3 }.minByOrNull { abs(it.durationSec - sec) }
-        else timed.firstOrNull()
+        fun pick(body: String?, sameArtist: Boolean): LrclibRecord? {
+            val arr = JSONArray(body ?: return null)
+            val timed = (0 until arr.length()).map { parse(arr.getJSONObject(it)) }.filter { !it.syncedLyrics.isNullOrBlank() || it.instrumental }
+                .filter { !sameArtist || LyricsFormats.sameArtist(it.artistName, artist) }
+            return if (track.durationMs > 0) timed.filter { abs(it.durationSec - sec) <= (if (sameArtist) 2 else 3) }.minByOrNull { abs(it.durationSec - sec) }
+            else timed.firstOrNull()
+        }
+        pick(get("/api/search", mapOf("track_name" to title, "artist_name" to artist)), sameArtist = false)?.let { return it }
+        // the player spells the artist differently (Latin / Cyrillic, "feat.", "&"): search by the title alone and keep only the
+        // same artist and length, so a song of the same name by somebody else never comes up
+        return pick(get("/api/search", mapOf("track_name" to title)), sameArtist = true)
     }
 
     /** Body of a 200 answer, null on 404; throws IOException on anything else so it is not cached. */
@@ -104,7 +108,8 @@ class Lrclib(private val dir: File, private val userAgent: String) {
         return try {
             val o = JSONObject(f.readText())
             if (o.optBoolean("notFound")) {
-                if (System.currentTimeMillis() - f.lastModified() > NOT_FOUND_TTL_MS) { f.delete(); null } else Lyrics.NotFound
+                val stale = System.currentTimeMillis() - f.lastModified() > NOT_FOUND_TTL_MS || o.optInt("search") != SEARCH_VERSION
+                if (stale) { f.delete(); null } else Lyrics.NotFound
             } else {
                 f.setLastModified(System.currentTimeMillis())
                 parse(o).toLyrics()
@@ -117,7 +122,7 @@ class Lrclib(private val dir: File, private val userAgent: String) {
 
     private fun writeCache(track: TrackInfo, record: LrclibRecord?) {
         dir.mkdirs()
-        val o = if (record == null) JSONObject().put("notFound", true) else JSONObject()
+        val o = if (record == null) JSONObject().put("notFound", true).put("search", SEARCH_VERSION) else JSONObject()
             .put("id", record.id).put("trackName", record.trackName).put("artistName", record.artistName)
             .put("duration", record.durationSec).put("instrumental", record.instrumental)
             .put("syncedLyrics", record.syncedLyrics ?: JSONObject.NULL).put("lyricsfile", record.lyricsfile ?: JSONObject.NULL)
@@ -131,5 +136,8 @@ class Lrclib(private val dir: File, private val userAgent: String) {
     companion object {
         const val MAX_FILES = 500
         const val NOT_FOUND_TTL_MS = 7L * 24 * 3600 * 1000
+
+        /** Raise when the search finds more: every "not found" made by an older search is asked again. */
+        const val SEARCH_VERSION = 2
     }
 }

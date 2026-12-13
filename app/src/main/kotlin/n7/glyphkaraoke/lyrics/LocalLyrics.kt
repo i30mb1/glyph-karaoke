@@ -52,9 +52,10 @@ class LocalLyrics(context: Context) {
         val root = folder ?: return@withContext null
         if (resolver.persistedUriPermissions.none { it.uri == root && it.isReadPermission }) return@withContext null
         val files = try { files(root) } catch (e: Exception) { return@withContext null }
-        val title = norm(LyricsFormats.cleanTitle(track.title))
+        val (qa, qt) = LyricsFormats.query(track.title, track.artist)
+        val title = norm(qt)
         if (title.length < 2) return@withContext null
-        val artist = norm(LyricsFormats.cleanArtist(track.artist))
+        val artist = norm(qa)
         // the title must be in the file name; the artist in the name or a folder above lifts it
         val candidates = files.filter { title in norm(it.name) }
             .sortedByDescending { (if (artist.isNotEmpty() && artist in norm(it.path)) 2 else 0) + (if (it.ext == "lrc") 1 else 0) }

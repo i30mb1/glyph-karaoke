@@ -107,9 +107,55 @@ object LyricsFormats {
         return s.trim().ifEmpty { title.trim() }
     }
 
+    private val CYR_LAT = mapOf(
+        'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "e", 'ж' to "zh", 'з' to "z", 'и' to "i",
+        'й' to "i", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n", 'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t",
+        'у' to "u", 'ф' to "f", 'х' to "h", 'ц' to "c", 'ч' to "ch", 'ш' to "sh", 'щ' to "sh", 'ъ' to "", 'ы' to "i", 'ь' to "",
+        'э' to "e", 'ю' to "u", 'я' to "a",
+    )
+
+    /** A rough sound key of a name in either alphabet: "Dawg" and "Дог", "Скриптонит" and "Skryptonite" come close. */
+    fun soundKey(name: String): String {
+        val lat = buildString { for (c in name.lowercase()) append(CYR_LAT[c] ?: c.toString()) }
+        return lat.replace("ph", "f").replace("ck", "k").replace("aw", "o").replace("ou", "u").replace("ee", "i")
+            .map { c -> when (c) { 'w' -> 'v'; 'c', 'q' -> 'k'; 'y', 'j' -> 'i'; 'x' -> 'k'; else -> c } }
+            .filter { it in 'a'..'z' || it in '0'..'9' }
+            .joinToString("").replace(Regex("[aeiou]+"), "a").replace(Regex("(.)\\1+"), "$1").trimEnd('a')
+    }
+
+    /** True when two artist names are the same act: one holds the other after cleaning, by spelling or by sound. */
+    fun sameArtist(a: String, b: String): Boolean {
+        fun parts(s: String) = s.split(Regex("(?i)\\s*(,|&|\\bfeat\\.?|\\bft\\.?|\\bx\\b|;)\\s*")).map { it.trim() }.filter { it.isNotEmpty() }
+        for (x in parts(a)) for (y in parts(b)) {
+            val nx = x.lowercase().filter { it.isLetterOrDigit() }
+            val ny = y.lowercase().filter { it.isLetterOrDigit() }
+            if (nx.isNotEmpty() && nx == ny) return true
+            val kx = soundKey(x)
+            val ky = soundKey(y)
+            if (kx.length >= 3 && kx == ky) return true
+        }
+        return false
+    }
+
+    /**
+     * Artist and title to look for. Videos (YouTube, VK) put both into the title, "Lil Uzi Vert - What You Saying [Official
+     * Music Video]", with the channel as the artist: then the part before the dash is the artist when it is the channel's act,
+     * or when the channel is a label or VEVO.
+     */
+    fun query(title: String, artist: String): Pair<String, String> {
+        val t = cleanTitle(title)
+        val a = cleanArtist(artist)
+        val m = Regex("""^(.+?)\s+[-–—]\s+(.+)$""").find(t) ?: return a to t
+        val left = m.groupValues[1].trim()
+        val right = cleanTitle(m.groupValues[2]).trim().trimEnd('-', ' ')
+        val channel = a.isEmpty() || Regex("""(?i)vevo|records|music|official|label|channel|tv$""").containsMatchIn(artist)
+        return if (right.isNotEmpty() && (channel || sameArtist(left, a))) left to right else a to t
+    }
+
     /** YouTube Music gives "Artist - Topic"; several artists come as "A, B" or "A & B": LRCLIB knows the first one. */
     fun cleanArtist(artist: String): String {
-        val s = artist.replace(Regex("""\s+-\s+Topic$""", RegexOption.IGNORE_CASE), "").trim()
+        val s = artist.replace(Regex("""\s+-\s+Topic$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s*(VEVO|Official)$""", RegexOption.IGNORE_CASE), "").trim()
         return s.ifEmpty { artist.trim() }
     }
 }

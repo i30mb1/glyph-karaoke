@@ -113,3 +113,24 @@ class LyricsFormatsTest {
         assertTrue(LocalLyrics.norm("Ёлка") in LocalLyrics.norm("елка (remix)"))
     }
 }
+
+class ArtistMatchTest {
+    @Test
+    fun `same act across alphabets and features, other acts not`() {
+        assertTrue(LyricsFormats.sameArtist("Скриптонит", "Skryptonite"))
+        assertTrue(LyricsFormats.sameArtist("Земфира feat. Кто-то", "Земфира"))
+        assertTrue(LyricsFormats.sameArtist("Artur", "ARTUR"))
+        assertTrue(!LyricsFormats.sameArtist("Нурминский", "Artur"))
+        assertTrue(!LyricsFormats.sameArtist("ARCHI", "Арсен Шахунц"))
+    }
+
+    @Test
+    fun `videos carry the artist in the title`() {
+        assertEquals("Lil Uzi Vert" to "What You Saying", LyricsFormats.query("Lil Uzi Vert - What You Saying [Official Music Video]", "Lil Uzi Vert"))
+        assertEquals("Lil Uzi Vert" to "What You Saying", LyricsFormats.query("Lil Uzi Vert - What You Saying (Official Video)", "LilUziVertVEVO"))
+        assertEquals("Земфира" to "Хочешь?", LyricsFormats.query("Земфира — Хочешь?", "Some Label Records"))
+        // an ordinary title with a dash stays whole
+        assertEquals("Queen" to "Love Of My Life", LyricsFormats.query("Love Of My Life - Remastered 2011", "Queen"))
+        assertEquals("Band" to "Part One - Part Two", LyricsFormats.query("Part One - Part Two", "Band"))
+    }
+}
