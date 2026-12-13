@@ -15,7 +15,7 @@ class SupporterTest {
     @Test
     fun `supporters get the family interludes, everybody else the prototype rotation`() {
         // one interlude per wordless pause, the rotation starting from the title: over a few songs every one comes up
-        val titles = (0 until 14).map { "Song $it" }
+        val titles = (0 until 24).map { "Song ${'a' + it}" } // the rotation is 24 long for a supporter: a song for every place to start it
         val plain = titles.flatMap { t -> Song.build(SongSource(t, song.artist, song.end, song.lines), SongOptions()).fx.mapNotNull { it.inter } }
         val sup = titles.flatMap { t -> Song.build(SongSource(t, song.artist, song.end, song.lines), SongOptions(supporter = true)).fx.mapNotNull { it.inter } }
         assertTrue(plain.isNotEmpty() && plain.none { it !in Inter.BASIC })

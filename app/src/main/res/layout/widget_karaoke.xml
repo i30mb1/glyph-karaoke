@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The karaoke widget, 4x2: the matrix on the left, the line being sung on the right. -->
+<!-- The karaoke widget, 4x2: the matrix on the left; on the right the line being sung and, under it, back, play/pause, next. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -21,7 +21,7 @@
 
     <LinearLayout
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
@@ -37,29 +37,76 @@
             android:textColor="#8A8A8A"
             android:textSize="11sp" />
 
-        <TextView
-            android:id="@+id/widget_line"
+        <!-- the line takes whatever height the buttons leave; it always holds two lines and starts at the top, so a
+             short line and a long one stand in the same place and nothing jumps -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/geist"
-            android:maxLines="3"
-            android:text="@string/widget_preview_line"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:layout_height="0dp"
+            android:layout_marginTop="4dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/widget_next"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/geist"
-            android:maxLines="1"
-            android:text="@string/widget_preview_next"
-            android:textColor="#6B6B6B"
-            android:textSize="13sp" />
+            <TextView
+                android:id="@+id/widget_line"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/geist"
+                android:lines="2"
+                android:text="@string/widget_preview_line"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_next"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/geist"
+                android:maxLines="1"
+                android:text="@string/widget_preview_next"
+                android:textColor="#6B6B6B"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_prev"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/control_prev"
+                android:padding="8dp"
+                android:src="@drawable/ic_prev" />
+
+            <ImageView
+                android:id="@+id/widget_play"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/widget_play_bg"
+                android:contentDescription="@string/control_play"
+                android:padding="7dp"
+                android:src="@drawable/ic_play"
+                android:tint="#FF000000" />
+
+            <ImageView
+                android:id="@+id/widget_next_track"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/control_next"
+                android:padding="8dp"
+                android:src="@drawable/ic_next" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -17,6 +17,9 @@ import n7.glyphkaraoke.game.Song
 import n7.glyphkaraoke.game.SongOptions
 import n7.glyphkaraoke.game.SongSource
 import n7.glyphkaraoke.game.ToyMode
+import n7.glyphkaraoke.game.Trick
+import n7.glyphkaraoke.game.EXIT
+import n7.glyphkaraoke.game.PIC_LOOKS
 import n7.glyphkaraoke.game.WordFrame
 import n7.glyphkaraoke.game.frameAt
 import n7.glyphkaraoke.game.inter
@@ -51,10 +54,11 @@ class AtlasExport {
     private val sections = listOf(
         Section("toy", "Игрушка", "Что на матрице, пока песня не играет со словами. Смена состояния — плавная, 350 мс."),
         Section("words", "Слова и длинные слова", "Слово крупно в одну строку; не влезает — мелким шрифтом, потом крупно или мелко в две строки, и только потом бегущей строкой. Ниже — тот же набор слов во всех четырёх режимах настройки «Длинные слова»."),
-        Section("rhythm", "Подача и ритм", "Без словаря: время слов, знаки, повторы (припев) и рифмы."),
-        Section("pict", "Картинки на словах", "Слово остаётся ярким, картинка идёт над и под ним; если слово закрывает строку и дальше пауза — большая картинка на всю матрицу до следующих слов."),
-        Section("pause", "Паузы между строками", "Пока песня играет, матрица не гаснет: короткая пауза держит последнее слово, длинная — анимация с отсчётом перед словами."),
-        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 12 с), по очереди; в такт, если слышен ритм."),
+        Section("rhythm", "Подача и ритм", "Без словаря: время слов, знаки, повторы (припев), рифмы, счёт, заикание, крик капсом. Строка без времени слов идёт по долям, если слышен ритм. Слово без своей картинки и фокуса двигается в такт — по-своему в каждой строке."),
+        Section("trick", "Фокусы на словах", "Слово само делает то, что значит: падает, трескается, шепчет, мерцает. Вместе с картинкой, если она у слова тоже есть."),
+        Section("pict", "Картинки на словах", "Слово остаётся ярким, картинка идёт над и под ним; если в строке было слово с картинкой и дальше пауза — большая картинка на всю матрицу до следующих слов (одна и та же — не чаще раза в 10 с). У пяти самых частых по три вида, песня показывает их по очереди."),
+        Section("pause", "Паузы между строками", "Пока песня играет, матрица не гаснет: короткая пауза держит последнее слово, длинная — анимация с отсчётом перед словами; отсчёты и вспышки сменяют друг друга."),
+        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 8 с), по очереди; в такт, если слышен ритм. Каждая уходит по-своему, следующая проявляется поверх."),
         Section("scene", "Сценки в такт", "Встают между анимациями, когда в настройках включён «Танец под ритм»; двигаются на каждую долю (здесь — 120 BPM)."),
         Section("family", "Для поддержавших", "Ещё три анимации по мотивам других приложений n7 — после покупки «Угостить кофе»."),
     )
@@ -65,12 +69,16 @@ class AtlasExport {
         addAll(toy())
         addAll(words())
         addAll(rhythm())
+        addAll(grooves())
+        addAll(tricks())
         addAll(pictures())
         addAll(pauses())
-        for (k in Inter.BASIC) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), "", draw(4200) { b, t -> inter(k, b, t, 4200.0) }))
-        for (k in Inter.SCENES) add(Clip("scene_" + k.name.lowercase(), "scene", INTER_RU.getValue(k), "", draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
-        for (k in Inter.FAMILY) add(Clip("family_" + k.name.lowercase(), "family", INTER_RU.getValue(k), "", draw(6000) { b, t -> inter(k, b, t, 6000.0) }))
+        for (k in Inter.BASIC) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), leaves(k), draw(4200) { b, t -> inter(k, b, t, 4200.0) }))
+        for (k in Inter.SCENES) add(Clip("scene_" + k.name.lowercase(), "scene", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
+        for (k in Inter.FAMILY) add(Clip("family_" + k.name.lowercase(), "family", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0) }))
     }
+
+    private fun leaves(k: Inter) = "Уходит: " + EXIT_RU.getValue(EXIT.getValue(k)) + "."
 
     private fun toy(): List<Clip> {
         val track = TrackInfo("Sing Along", "The Dots", "", 30_000)
@@ -111,18 +119,37 @@ class AtlasExport {
     }
 
     private fun rhythm(): List<Clip> {
-        val entries = listOf("Тише", "Снизу", "Сверху", "Точки", "Буквы").mapIndexed { i, w -> line(300 + i * 1200L, 1300 + i * 1200L, w) }
-        val entrySong = song(entries, 6500)
+        val entries = listOf("Сразу", "Снизу", "Сверху", "Точки", "Буквы", "Слева", "Каскад", "Шторка").mapIndexed { i, w -> line(300 + i * 1200L, 1300 + i * 1200L, w) }
+        val entrySong = song(entries, 10_100)
         assertEquals("one line per entry style", Entry.entries.size, entries.size)
+        // a line without word times: by syllables, or on the beat heard (here 120 BPM)
+        val untimed = listOf(LyricLine(300, 3800, "Мы идём туда где нас нет", null), LyricLine(4300, 7800, "И никто не ждёт", null))
+        val est = SongOptions(wordSync = false, noTitle = true, noInterlude = true)
         return listOf(
-            Clip("entry", "rhythm", "Подача строки", "Каждая строка появляется по-своему: сразу, снизу, сверху, по точкам, по буквам.", frames(entrySong)),
+            Clip("entry", "rhythm", "Подача строки", "Каждая строка появляется по-своему: сразу, снизу, сверху, по точкам, по буквам, слева направо, буквы падают по очереди, половинки съезжаются.", frames(entrySong)),
+            Clip("untimed_syll", "rhythm", "Без времени слов: по слогам", "У строки есть только начало: слова делят её время по числу слогов.",
+                frames(song(untimed, 8400, est), null)),
+            Clip("untimed_beat", "rhythm", "Без времени слов: по долям", "Слышен ритм: слог — доля такта (восьмая или шестнадцатая, под темп песни), слова сменяются в такт музыке.",
+                frames(song(untimed, 8400, est.copy(grid = BeatGrid(500.0, 0.0))))),
+            Clip("repeat", "rhythm", "Повтор слова", "Одно слово подряд: каждое ярче прежнего, на последнем вспыхивает край.",
+                frames(song(listOf(line(300, 2400, "Эй", "эй" to 900, "эй" to 1500)), 3000))),
+            Clip("count", "rhythm", "Счёт", "Числа подряд — большие цифры на весь круг.", frames(song(listOf(line(300, 2600, "Раз", "два" to 1000, "три" to 1700)), 3200))),
+            Clip("dots", "rhythm", "Многоточие", "Слово с «...» гаснет, под ним по одной появляются точки.", frames(song(listOf(line(300, 2200, "Ну", "и..." to 800)), 2800))),
+            Clip("caps", "rhythm", "Капсом", "Слово капсом в обычной строке: жирно ударяется и подчёркнуто.",
+                frames(song(listOf(line(300, 2400, "Я", "СКАЗАЛ" to 700, "нет" to 1600)), 3000))),
+            Clip("stutter", "rhythm", "Заикание", "«м-м-мама»: слово целиком, первая буква мигает столько раз.", frames(song(listOf(line(300, 1900, "м-м-мама")), 2500))),
+            Clip("run", "rhythm", "Протяжная буква", "«Даааа»: тянущаяся буква идёт волной.", frames(song(listOf(line(300, 2300, "Даааа")), 2900))),
+            Clip("seq", "rhythm", "Скороговорка", "Пять–девять быстрых слов: точки внизу отсчитывают слова строки.",
+                frames(song(listOf(line(300, 2200, "Мы", "идём" to 580, "туда" to 860, "где" to 1140, "нас" to 1420, "нет" to 1700)), 2800))),
             Clip("wave", "rhythm", "Волна", "ла-ла, на-на, оу, эй, yeah: буквы прыгают волной.", frames(song(listOf(line(300, 2600, "Ла-ла", "оу" to 1400)), 3200))),
             Clip("exclaim", "rhythm", "Восклицание", "Слово с «!» трясётся.", frames(song(listOf(line(300, 1300, "Эй!")), 1900))),
             Clip("question", "rhythm", "Вопрос", "Слово с «?»: знак выезжает снизу.", frames(song(listOf(line(300, 1900, "Зачем?")), 2500))),
             Clip("held", "rhythm", "Тянется", "Слово дольше секунды: под ним растёт полоса, последняя буква дрожит.", frames(song(listOf(line(300, 2800, "Ты")), 3400))),
-            Clip("chorus", "rhythm", "Припев", "Повторённая строка горит инверсией: светится весь круг, буквы тёмные; в конце — круги.", frames(song(listOf(
-                line(300, 2500, "Пожелай", "мне" to 1200, "удачи" to 1700),
-                line(3400, 5600, "Пожелай", "мне" to 4300, "удачи" to 4800)), 6500))),
+            Clip("chorus", "rhythm", "Припев", "Повторённые строки — припев. Его первая строка горит инверсией (светится весь круг, буквы тёмные), дальше — как обычно, с картинками и фокусами; после каждой строки вспышка, всякий раз другая.",
+                frames(song(listOf(
+                    line(300, 2500, "Пожелай", "мне" to 1200, "удачи" to 1700),
+                    line(3400, 5600, "Пожелай", "мне" to 4300, "удачи" to 4800),
+                    line(6500, 8700, "Пожелай", "мне" to 7400, "удачи" to 7900)), 9600, SongOptions(noTitle = true, noInterlude = true)))),
             Clip("rhyme", "rhythm", "Рифма", "Последнее слово рифмуется с одной из трёх строк выше: над ним пробегает черта.", frames(song(listOf(
                 line(300, 1400, "Не", "умирай" to 700), line(2000, 3200, "Сразу", "в рай" to 2600)), 3800))),
             Clip("glued", "rhythm", "Быстрые слова", "Слово короче 0,24 с склеивается со следующим.", frames(song(listOf(
@@ -130,37 +157,74 @@ class AtlasExport {
         )
     }
 
-    private fun pictures(): List<Clip> = Pic.entries.map { p ->
+    private fun tricks(): List<Clip> = Trick.entries.map { k ->
+        val (word, list) = TRICK_RU.getValue(k)
+        val s = song(listOf(line(300, 2100, word)), 2700)
+        assertEquals("«$word» should bring $k", k, s.items.single().trick)
+        Clip("trick_" + k.name.lowercase(), "trick", word, list, frames(s))
+    }
+
+    private fun pictures(): List<Clip> = Pic.entries.flatMap { p ->
         val (word, list) = PIC_RU.getValue(p)
         val s = song(listOf(line(300, 1900, word)), 3900)
         assertEquals("«$word» should bring $p", p, s.items.single().pic)
-        Clip("pic_" + p.name.lowercase(), "pict", word, list, frames(s))
+        // its other looks: the same word every 11 s (one big picture in 10 s at most), the clip shows the k-th time
+        val n = PIC_LOOKS[p] ?: 1
+        val again = song((0 until n).map { k -> line(300 + k * 11_000L, 1900 + k * 11_000L, word) }, 3900 + (n - 1) * 11_000L)
+        listOf(Clip("pic_" + p.name.lowercase(), "pict", word, list, frames(s))) + (1 until n).map { v ->
+            assertEquals("the ${v + 1}th $p is its look $v", v, again.items[v].pv)
+            Clip("pic_" + p.name.lowercase() + "_" + (v + 1), "pict", "$word — вид ${v + 1}", LOOKS_RU.getValue(p)[v - 1],
+                window(again, 300 + v * 11_000L, 3900 + v * 11_000L))
+        }
     }
+
+    /** The groove: five plain lines (no picture, no trick), the way each goes is its number in the song; 120 BPM. */
+    private fun grooves(): List<Clip> {
+        val text = listOf(listOf("Мы", "шли", "вперёд"), listOf("Ты", "был", "там"), listOf("Он", "стоял", "тут"), listOf("Вот", "наш", "двор"), listOf("Там", "был", "мост"))
+        val lines = text.mapIndexed { k, w -> val a = 300 + k * 2400L; line(a, a + 1800, w[0], w[1] to a + 600, w[2] to a + 1200) }
+        val s = song(lines, 12_300, opt().copy(grid = BeatGrid(500.0, 300.0)))
+        assertTrue("plain words", s.items.all { it.pic == null && it.trick == null && !it.chorus })
+        return GROOVE_RU.mapIndexed { k, (name, list) -> Clip("groove_$k", "rhythm", "В такт: $name", list, window(s, 300 + k * 2400L, 2400 + k * 2400L)) }
+    }
+
+    /** The song's frames from [from] to [to]. */
+    private fun window(s: Song, from: Long, to: Long): List<FloatArray> = (from until to step STEP).map { s.frameAt(it.toDouble(), BeatGrid(500.0, 0.0)) }
 
     private fun pauses(): List<Clip> {
         val withFx = SongOptions(noTitle = true)
         return listOf(
             Clip("pause_short", "pause", "Короткая пауза", "До 3 с: последнее слово остаётся, тускнеет вдвое и рассыпается перед следующей строкой.",
                 frames(song(listOf(line(300, 1500, "Я", "иду" to 700), line(3600, 4800, "Ты", "ждёшь" to 4100)), 5400, withFx))),
-            Clip("pause_pict", "pause", "Картинка до слов", "После слова с картинкой она держится до следующей строки.",
+            Clip("pause_pict", "pause", "Картинка до слов", "После строки со словом-картинкой картинка держится до следующей строки.",
                 frames(song(listOf(line(300, 1500, "Моя", "любовь" to 800), line(4000, 5200, "Со", "мной" to 4500)), 5800, withFx))),
-            Clip("pause_burst", "pause", "Конец строки припева", "Вспышка кругами, потом последнее слово до следующей строки.",
+            Clip("pause_burst", "pause", "Конец строки припева", "Вспышка (по очереди: круги, салют, звёзды, калейдоскоп, спираль, тоннель), потом последнее слово до следующей строки.",
                 frames(song(listOf(line(300, 1500, "Пожелай", "удачи" to 900), line(2600, 3800, "Пожелай", "удачи" to 3200),
                     line(6000, 7200, "В", "бою" to 6500)), 7800, withFx))),
-            Clip("pause_long", "pause", "Длинная пауза", "От 3 с: слово рассыпается под анимацией, за 1,5 с до слов — отсчёт тремя точками.",
-                frames(song(listOf(line(300, 1300, "Проигрыш"), line(7300, 8500, "Снова", "мы" to 7900)), 9100, withFx))),
+            Clip("pause_long", "pause", "Длинная пауза", "От 3 с: слово рассыпается под анимацией, анимация уходит по-своему, за 1,5 с до слов — отсчёт: три квадрата гаснут.",
+                frames(longPause("c"))),
+            Clip("count_digits", "pause", "Отсчёт цифрами", "Следующая длинная пауза в песне отсчитывает 3-2-1.", frames(longPause("a"))),
+            Clip("count_ring", "pause", "Отсчёт кольцом", "Ещё следующая: край круга тает, в центре мигает точка.", frames(longPause("b"))),
             Clip("pause_title", "pause", "Название песни", "В начале песни, если до слов есть время: «исполнитель — название» бегущей строкой.",
-                frames(Song.build(SongSource("Sing Along", "The Dots", 13500, listOf(line(12000, 13000, "Поехали"))), SongOptions()))),
+                frames(Song.build(SongSource("Sing Along", "The Dots", 13500 + TAIL, listOf(line(12000, 13000, "Поехали"))), SongOptions()), lead = true)),
             Clip("pause_note", "pause", "До первой строки", "Название не влезает: нота ждёт первых слов.",
-                frames(song(listOf(line(1600, 2800, "Начали")), 3400, withFx))),
+                frames(song(listOf(line(1600, 2800, "Начали")), 3400, withFx), lead = true)),
         )
     }
+
+    /** A long pause before words; the title only turns the rotation ("c", "a", "b": the three countdowns). */
+    private fun longPause(title: String) = Song.build(SongSource(title, "", 9100 + TAIL, listOf(line(300, 1300, "Проигрыш"), line(7300, 8500, "Снова", "мы" to 7900))),
+        SongOptions(noTitle = true))
 
     // ---------- drawing
 
     private fun opt(mode: LongWords = LongWords.MIX) = SongOptions(mode = mode, noTitle = true, noInterlude = true)
 
-    private fun song(lines: List<LyricLine>, end: Long, o: SongOptions = opt()) = Song.build(SongSource("", "", end, lines), o)
+    /**
+     * A made-up song of [end] ms. It runs on for [TAIL] more, which the clip leaves out: a song's last 1.2 s close like an iris,
+     * once at the very end of a track, and in every clip it read as the way each thing ends; it only gets in the way of the effects
+     * (owner, 13.12.2026).
+     */
+    private fun song(lines: List<LyricLine>, end: Long, o: SongOptions = opt()) = Song.build(SongSource("", "", end + TAIL, lines), o)
 
     /** A line whose first word is [first] at [s]; more words as (word, ms). */
     private fun line(s: Long, e: Long, first: String, vararg more: Pair<String, Long>): LyricLine {
@@ -168,8 +232,15 @@ class AtlasExport {
         return LyricLine(s, e, w.joinToString(" ") { it.first }, w)
     }
 
-    private fun frames(s: Song, beat: BeatGrid? = BeatGrid(500.0, 0.0)): List<FloatArray> =
-        (0 until s.end step STEP).map { s.frameAt(it.toDouble(), beat) }
+    /**
+     * The song's frames from its first word up to its tail. Before the first words of a song without a title the matrix holds a
+     * music note; a clip starting there opened on that note every time (owner, 13.12.2026). [lead]: keep the time before the
+     * words, for the clips about it.
+     */
+    private fun frames(s: Song, beat: BeatGrid? = BeatGrid(500.0, 0.0), lead: Boolean = false): List<FloatArray> {
+        val from = if (lead) 0L else s.items.firstOrNull()?.s?.toLong() ?: 0L
+        return (from until s.end - TAIL step STEP).map { s.frameAt(it.toDouble(), beat) }
+    }
 
     private fun draw(len: Long, f: (Buf, Double) -> Unit): List<FloatArray> =
         (0 until len step STEP).map { t -> Buf().also { f(it, t.toDouble()) }.a }
@@ -260,14 +331,52 @@ class AtlasExport {
 
     private companion object {
         const val STEP = 50L
+        /** The end of a song (its closing iris), left out of the clips. */
+        val TAIL = Song.FINALE.toLong()
         const val HEX = "0123456789abcdef"
 
         val INTER_RU = mapOf(
             Inter.RIPPLE to "Круги", Inter.VINYL to "Пластинка", Inter.EQ to "Эквалайзер", Inter.WARP to "Полёт сквозь звёзды",
             Inter.COMET to "Комета", Inter.FIREWORKS to "Салют", Inter.SPIRAL to "Спираль", Inter.ECG to "Кардиограмма",
             Inter.RAIN to "Ливень", Inter.CUBE to "Куб", Inter.WAVE to "Волна",
+            Inter.TENNIS to "Теннис", Inter.GLOBE to "Глобус", Inter.RADAR to "Радар", Inter.MATRIX to "Цифровой дождь", Inter.DNA to "Спираль ДНК",
+            Inter.LAVA to "Лава-лампа", Inter.SNAKE to "Змейка", Inter.CRADLE to "Маятник Ньютона", Inter.TUNNEL to "Тоннель", Inter.KALEIDO to "Калейдоскоп",
             Inter.FLAME to "Пламя", Inter.HOURGLASS to "Песочные часы", Inter.FISH to "Рыбка",
             Inter.UFO to "Тарелка", Inter.DANCER to "Танцор", Inter.BUNNIES to "Зайцы", Inter.SPEAKERS to "Колонки", Inter.DISCO to "Диско-шар",
+        )
+
+        val EXIT_RU = mapOf(
+            "shrink" to "сжимается в точку", "expand" to "разлетается", "sink" to "тонет вниз", "rise" to "уплывает вверх",
+            "slide" to "уезжает вправо", "squash" to "сплющивается в линию", "split" to "половинки разъезжаются",
+            "iris" to "круг закрывается", "sweep" to "стирается по кругу", "dissolve" to "рассыпается",
+        )
+
+        /** A word that does each trick, and what else does it. */
+        val TRICK_RU = mapOf(
+            Trick.GLITCH to ("Сбой" to "глюк, ошибка, безумие; glitch, insane: строки дёргаются"),
+            Trick.CRACK to ("Разбил" to "сломал, осколки; broken: слово трескается"),
+            Trick.FALL to ("Падаю" to "упал, вниз; fall, down: буквы падают"),
+            Trick.RISE to ("Вверх" to "выше, подними; high, up: буквы взлетают"),
+            Trick.ECHO to ("Снова" to "опять, эхо; again: слово отзывается эхом"),
+            Trick.MIRROR to ("Зеркало" to "отражение; mirror: под словом отражение"),
+            Trick.WIND to ("Ветер" to "дует, исчез; wind, gone: буквы сдувает"),
+            Trick.FLIP to ("Кружит" to "вертится, крутится; spin: слово переворачивается"),
+            Trick.DRUNK to ("Пьяный" to "кайф; drunk: буквы шатаются"),
+            Trick.WHISPER to ("Тихо" to "тише, шёпот; whisper: слово тусклое"),
+            Trick.LOUD to ("Громко" to "крик, ору; loud, scream: слово кричит"),
+            Trick.FAST to ("Быстро" to "скорей, бегу; fast, run: слово проносится"),
+            Trick.WAIT to ("Жду" to "ждать, подожди; wait: три точки"),
+            Trick.JUMP to ("Прыгай" to "прыжок; jump: слово прыгает"),
+            Trick.GROW to ("Большой" to "огромный, расту; big: слово растёт"),
+            Trick.SHRINK to ("Мал" to "маленький, крошка; small: слово сжимается"),
+            Trick.SHIVER to ("Дрожу" to "дрожь, мурашки; shiver: буквы дрожат"),
+            Trick.MELT to ("Таю" to "растаял; melt: буквы тают"),
+            Trick.SLICE to ("Режу" to "нож, лезвие; cut: слово разрезано"),
+            Trick.JOIN to ("Вместе" to "вдвоём, рядом; together: половинки сходятся"),
+            Trick.PART to ("Прощай" to "расстались; goodbye: половинки расходятся"),
+            Trick.PULSE to ("Живу" to "жизнь, живой; alive: бьётся как сердце"),
+            Trick.FLICKER to ("Темно" to "тьма, тень, неон; dark: мерцает как неон"),
+            Trick.BACK to ("Назад" to "обратно, вернись; back: буквы задом наперёд"),
         )
 
         val MODE_RU = mapOf(
@@ -279,7 +388,7 @@ class AtlasExport {
 
         /** A word that brings each picture, and what else brings it. */
         val PIC_RU = mapOf(
-            Pic.HEART to ("Люблю" to "любовь, влюбилась, сердечко, целую; love, kiss"),
+            Pic.HEART to ("Люблю" to "любовь, влюбилась, сердечко, целую, детка, малыш; love, kiss, baby"),
             Pic.STAR to ("Звёзды" to "звезда, созвездие; star, starlight"),
             Pic.SUN to ("Солнце" to "солнечный, рассвет, закат; sun, summer"),
             Pic.MOON to ("Ночь" to "полночь, луна, сны, засыпай; night, sleep, dream"),
@@ -289,20 +398,67 @@ class AtlasExport {
             Pic.BOOM to ("Взрыв" to "взорву, бомба; boom, bomb: слово разлетается"),
             Pic.MONEY to ("Деньги" to "бабки, кэш, золото; money, cash, gold"),
             Pic.BLOOD to ("Кровь" to "кровавый; blood, bleed: с букв стекают капли"),
-            Pic.SNOW to ("Снег" to "зима, метель, лёд; snow, winter, cold"),
+            Pic.SNOW to ("Снег" to "зима, метель, лёд, холод; snow, winter, cold"),
             Pic.LIGHT to ("Свет" to "яркий, сияет; light, shine: две вспышки, не чаще 3 в секунду"),
-            Pic.EYES to ("Глаза" to "взгляд, смотри; eyes, look: моргают и косятся"),
+            Pic.EYES to ("Глаза" to "взгляд, смотри, видеть, лицо; eyes, look, see, face: моргают и косятся"),
             Pic.PHONE to ("Звони" to "звонок, телефон; call, phone: вибрирует"),
             Pic.CLOCK to ("Время" to "часы, минуты; time, clock: стрелки бегут"),
             Pic.CAR to ("Едем" to "машина, трасса; car, drive, road"),
             Pic.SKY to ("Небо" to "лечу, крылья, птицы; sky, fly, wings"),
-            Pic.SKULL to ("Смерть" to "умру, убью; die, dead: стучит челюстью"),
+            Pic.SKULL to ("Смерть" to "умру, убью, кладбище; die, dead: стучит челюстью"),
             Pic.CROWN to ("Король" to "королева, принцесса; king, queen: корона садится на слово"),
             Pic.BOLT to ("Гром" to "молния; thunder, lightning"),
-            Pic.SMILE to ("Смех" to "улыбка, ха-ха; smile, laugh: буквы смеются"),
+            Pic.SMILE to ("Смех" to "улыбка, ха-ха, хорошо, счастье; smile, laugh, happy: буквы смеются"),
             Pic.FLOWER to ("Розы" to "цветы, букет; flower, rose: распускается"),
-            Pic.HOME to ("Домой" to "дом, дома; home, house: в окнах загорается свет"),
-            Pic.NOTE to ("Песня" to "музыка, пою, гитара; music, song, sing"),
+            Pic.HOME to ("Домой" to "дом, дома, дверь; home, house, door: в окнах загорается свет"),
+            Pic.NOTE to ("Песня" to "музыка, пою, гитара, ла-ла-ла, пластинки, вечеринка; music, song, party"),
+            Pic.BROKEN to ("Боль" to "больно, разбил мне сердце; heartbreak, pain"),
+            Pic.ANGEL to ("Ангел" to "рай, святой, бог; angel, heaven"),
+            Pic.DEVIL to ("Дьявол" to "демон, чёрт, ад; devil, hell"),
+            Pic.CAT to ("Котик" to "кот, кошка; cat, kitty"),
+            Pic.GHOST to ("Призрак" to "привидение, вампир; ghost, haunted"),
+            Pic.ROCKET to ("Космос" to "ракета, галактика; space, rocket"),
+            Pic.GLOBE to ("Мир" to "земля, планета; world, earth"),
+            Pic.GAME to ("Игра" to "играть, сыграем; game, play"),
+            Pic.CODE to ("Код" to "хакер, компьютер, онлайн; code, online"),
+            Pic.TREE to ("Ёлка" to "новый год, рождество; christmas"),
+            Pic.GIFT to ("Подарок" to "праздник, сюрприз, торт; gift"),
+            Pic.RADAR to ("Ищу" to "искала, найди; find, search"),
+            Pic.SMOKE to ("Дым" to "курю, сигарета, туман; smoke"),
+            Pic.GLASS to ("Вино" to "бокал, виски, шампанское; drink, wine"),
+            Pic.DOG to ("Собака" to "пёс, щенок; dog, puppy"),
+            Pic.BFLY to ("Бабочки" to "мотылёк; butterfly"),
+            Pic.GEM to ("Алмаз" to "бриллиант, кристалл, жемчуг; diamond"),
+            Pic.LIPS to ("Губы" to "помада; lips, lipstick"),
+            Pic.PLANE to ("Самолёт" to "рейс, пилот; plane, flight"),
+            Pic.COFFEE to ("Кофе" to "чай, капучино, чашка; coffee, tea"),
+            Pic.CAMERA to ("Фото" to "камера, селфи, кадр; photo, camera"),
+            Pic.DICE to ("Удача" to "шанс, казино, карты; luck, chance"),
+            Pic.INF to ("Навсегда" to "вечно, навеки; forever"),
+            Pic.MAIL to ("Письмо" to "пишу, сообщение, смс; letter, message"),
+            Pic.WISH to ("Хочу" to "хотел, желание, мечта; want, wanna, wish: падает звезда"),
+            Pic.SAD to ("Грустно" to "грусть, печаль, тоска, скучаю; sad, blue: грустное лицо, катится слеза"),
+            Pic.ALONE to ("Одна" to "один, одинокий, одиночество; alone, lonely: человек под фонарём"),
+            Pic.EAR to ("Слушай" to "слышу, звук, наушники; listen, hear, sound"),
+            Pic.DISCO to ("Танцуй" to "танец, танцевать, клуб; dance, club: диско-шар, буквы пляшут"),
+        )
+
+        /** The second and third looks of the frequent pictures: round the word; on the whole disc. */
+        val LOOKS_RU = mapOf(
+            Pic.HEART to listOf("Сердечки по углам загораются крест-накрест; большое — наполняется снизу.", "Стрела Амура летит сквозь сердечко; большое — сердечки всплывают по всему кругу."),
+            Pic.NOTE to listOf("Нота качается над словом, под ним прыгает эквалайзер; большое — колонка пульсирует.", "Ноты бегут по нотному стану; большое — три большие ноты прыгают."),
+            Pic.MOON to listOf("Звёзды мерцают, одна падает; большое — полная луна с кратерами, по ней плывёт облако.", "Сон: над словом всплывают z; большое — спящий месяц, z-z-z."),
+            Pic.EYES to listOf("Большой глаз смотрит влево-вправо и моргает; большое — огромный глаз оглядывается.", "Вокруг слова открываются и закрываются глаза; большое — глаза вращаются, правый подмигивает."),
+            Pic.SMILE to listOf("Смайлики качаются над и под словом; большое — хохочет и трясётся.", "«ХА» по очереди над и под словом; большое — подмигивает и посылает сердечко."),
+        )
+
+        /** The groove, its five ways: a name and what it does. */
+        val GROOVE_RU = listOf(
+            "эквалайзер" to "Слово без своей картинки и фокуса: под ним на каждую долю прыгает эквалайзер, над ним его отблеск.",
+            "край вспыхивает" to "Край круга вспыхивает на каждую долю, на первой из четырёх ярче. Так же у слова в две строки.",
+            "искры" to "На каждую долю от слова вверх и вниз разлетаются искры.",
+            "бегущие огни" to "Два огонька бегут по краю: круг за четыре доли.",
+            "слово подпрыгивает" to "Слово подскакивает на долю, под ним сжимается черта.",
         )
     }
 }

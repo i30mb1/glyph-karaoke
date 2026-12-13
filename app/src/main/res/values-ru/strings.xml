@@ -10,15 +10,19 @@
     <string name="setup_text">Без этого игрушки не будет видно на задней панели. Добавь Glyph Karaoke в Glyph-игрушки.</string>
     <string name="setup_button">Включить</string>
 
-    <string name="stage_hold">Держи, как кнопку Glyph: пауза / играть</string>
     <string name="stage_description">Игрушка вживую</string>
 
+    <string name="control_prev">Предыдущая песня</string>
+    <string name="control_play">Играть</string>
+    <string name="control_pause">Пауза</string>
+    <string name="control_next">Следующая песня</string>
+    <string name="folder_link">Выбрать папку с MP3</string>
     <string name="now_title">Сейчас играет</string>
     <string name="now_nothing">Ничего не играет. Включи песню в любом плеере.</string>
     <string name="now_no_access">Дай доступ к уведомлениям, чтобы видеть песню.</string>
     <string name="lyrics_loading">Ищу слова…</string>
-    <string name="lyrics_words">Слова найдены, время каждого слова</string>
-    <string name="lyrics_lines">Слова найдены, время по строкам</string>
+    <string name="lyrics_words">Слова найдены, по словам</string>
+    <string name="lyrics_lines">Слова найдены, по строкам</string>
     <string name="widget_card_title">Караоке на рабочем столе</string>
     <string name="widget_card_text">Виджет с теми же словами и анимациями и строкой, которую сейчас поют</string>
     <string name="widget_card_button">Добавить виджет</string>
@@ -39,33 +43,61 @@
     <string name="beat_play">Включи музыку</string>
     <string name="beat_listening">Слушаю ритм…</string>
     <string name="beat_heard">Слышу ритм: %1$d BPM</string>
-    <string name="lyrics_file">Слова из твоего файла в папке с музыкой</string>
-    <string name="setting_folder">Папка с музыкой</string>
-    <string name="folder_choose">Выбрать</string>
-    <string name="folder_hint">Для песен без слов в сети: файлы .lrc рядом с песнями и слова внутри MP3 и FLAC</string>
-    <string name="lyrics_none">Слов со временем нет: вместо них название и анимации</string>
-    <string name="offset_label">Слова раньше / позже</string>
-    <string name="offset_value">%1$+d мс</string>
-    <string name="offset_earlier">Раньше</string>
-    <string name="offset_later">Позже</string>
+    <string name="lyrics_file">Слова из твоего файла</string>
+    <string name="lyrics_none">Слов не нашлось</string>
 
     <string name="settings_title">Настройки</string>
     <string name="setting_fx">Картинки и анимации</string>
-    <string name="setting_bt">Задержка Bluetooth (+200 мс)</string>
-    <string name="setting_long">Длинные слова</string>
-    <string name="long_mix">Мельче или в две строки</string>
-    <string name="long_marquee">Бегущая строка</string>
-    <string name="long_chunks">По слогам</string>
 
-    <string name="how_title">Как это работает</string>
-    <string name="how_1">Дай доступ к уведомлениям и включи Glyph Karaoke в Glyph-игрушках</string>
-    <string name="how_2">Включи песню в любом плеере: её слова загорятся на задней панели в такт</string>
-    <string name="how_3">Долгое нажатие на кнопку Glyph — пауза или играть</string>
-    <string name="how_widget_1">Дай доступ к уведомлениям и добавь виджет на рабочий стол</string>
-    <string name="how_widget_2">Включи песню в любом плеере: её слова загорятся на виджете в такт</string>
-    <string name="how_widget_3">Нажми на точки виджета — пауза или играть</string>
 
-    <string name="lyrics_credit">Слова из lrclib.net, открытой базы текстов песен. Они принадлежат авторам.</string>
     <string name="glyph_toys">Glyph-игрушки</string>
-    <string name="supporter_perk">Сердце в конце песни и три анимации из других приложений n7 в паузах: пламя, песочные часы и рыба</string>
+    <string name="supporter_perk">Все анимации в паузах открыты сразу, и ещё три из других приложений n7: пламя, песочные часы и рыба. И сердце в конце песни</string>
+    <!-- The board of the pause animations -->
+    <string name="board_title">Анимации в паузах</string>
+    <string name="board_count">%1$d / %2$d</string>
+    <string name="board_play">Включи песню — и откроется новая. По одной за каждый день с музыкой.</string>
+    <string name="board_opened_today">Сегодня открылась: %1$s. Следующая — в следующий день с музыкой.</string>
+    <string name="board_all_free">Все открыты. Ещё три — за «Угостить кофе».</string>
+    <string name="board_all_supporter">Все открыты. Спасибо за кофе!</string>
+    <string name="board_gift_title">За «Угостить кофе»</string>
+    <string name="board_gift">кофе</string>
+    <string name="board_gift_hint">Пламя, часы и рыбка — из других приложений n7: спасибо за кофе.</string>
+    <string name="board_next">дальше</string>
+    <string name="board_locked">Анимация ещё не открыта</string>
+    <string name="board_open_all">Открыть все сразу</string>
+    <plurals name="board_wait">
+        <item quantity="one">Нужен ещё %d день с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
+        <item quantity="few">Нужно ещё %d дня с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
+        <item quantity="many">Нужно ещё %d дней с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
+        <item quantity="other">Нужно ещё %d дня с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
+    </plurals>
+    <string name="inter_ripple">Круги</string>
+    <string name="inter_vinyl">Винил</string>
+    <string name="inter_eq">Спектр</string>
+    <string name="inter_warp">Звёзды</string>
+    <string name="inter_comet">Комета</string>
+    <string name="inter_fireworks">Салют</string>
+    <string name="inter_spiral">Спираль</string>
+    <string name="inter_ecg">Пульс</string>
+    <string name="inter_rain">Дождь</string>
+    <string name="inter_cube">Куб</string>
+    <string name="inter_wave">Волна</string>
+    <string name="inter_tennis">Теннис</string>
+    <string name="inter_globe">Глобус</string>
+    <string name="inter_radar">Радар</string>
+    <string name="inter_matrix">Код</string>
+    <string name="inter_dna">ДНК</string>
+    <string name="inter_lava">Лава</string>
+    <string name="inter_snake">Змейка</string>
+    <string name="inter_cradle">Маятник</string>
+    <string name="inter_tunnel">Тоннель</string>
+    <string name="inter_kaleido">Мозаика</string>
+    <string name="inter_flame">Пламя</string>
+    <string name="inter_hourglass">Часы</string>
+    <string name="inter_fish">Рыбка</string>
+    <string name="inter_ufo">НЛО</string>
+    <string name="inter_dancer">Танцор</string>
+    <string name="inter_bunnies">Зайцы</string>
+    <string name="inter_speakers">Колонки</string>
+    <string name="inter_disco">Диско</string>
 </resources>

@@ -12,7 +12,7 @@ class KaraokeToyService : GlyphToyService() {
 
     override fun createEngine(): ToyEngine {
         feeder?.stop()
-        val engine = KaraokeEngine(Settings(this).options(), onToggle = NowPlaying::togglePlayPause)
+        val engine = KaraokeEngine(Settings(this).options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background)
         feeder = EngineFeeder(this, engine).also { it.start() }
         return engine
     }

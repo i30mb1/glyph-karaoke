@@ -58,7 +58,8 @@ reads notification content, same pattern as Glyph Pet's listener). Pick the sess
 From `MediaMetadata`: title, artist, album, duration. Position:
 `pos = state.position + (elapsedRealtime() - state.lastPositionUpdateTime) * speed` while PLAYING; ignore `lastPositionUpdateTime <= 0`;
 speed 0 while PLAYING counts as 1; re-read on every `onPlaybackStateChanged` / `onMetadataChanged` (Spotify reports only on start,
-pause and seek). Offset = per-track offset + 200 ms when the output is Bluetooth (A2DP/LE); both tunable on the app screen.
+pause and seek). Offset = 200 ms when the output is Bluetooth (A2DP/LE), always; nothing to tune (owner, 14.12.2026: the
+per-song «раньше / позже» and the Bluetooth switch are not for an ordinary user).
 
 **Lyrics.** lrclib.net, one request per track, from the listener as soon as the track changes (so the words are ready before the toy
 is selected):
@@ -76,10 +77,26 @@ is selected):
 keep letters, digits, `-`, the apostrophe inside a word (I'VE); `?` and `!` become flags of the word. Words inside parentheses
 (backing vocals: «(oh)», «(Hey, hey, hey)») are drawn at 45 % brightness.
 
+**Other alphabets** (owner, 13.12.2026; `fold` in `engine.js`, `Fold.kt`). Before anything else a text becomes letters the font
+has: Latin letters lose their marks (corazón → CORAZON, Straße → STRASSE, Đà Nẵng → DA NANG); Ukrainian and Belarusian І Ї Є Ґ Ў
+have their own glyphs in both fonts (І is the Latin I); Kazakh, Serbian, Macedonian and Tajik Cyrillic letters are drawn with the
+nearest ones (Қ → К, Љ → ЛЬ); Korean is spelled in Latin letters (Revised Romanization, the last consonant moves over to a
+following vowel: 사랑해 → SARANGHAE, 좋아해요 → JOAHAEYO); Japanese kana in Hepburn (ありがとう → ARIGATOU). A word with Chinese
+characters (kanji too) cannot be read without a dictionary and is left out whole, so Japanese and Chinese songs mostly show
+animations. Other scripts (Greek, Arabic, Thai) are dropped as before. The widget shows the line as written. The accent dictionary
+is still Russian and English only. `fixtures.js` writes `fold|text|shown` rows; `FoldTest` checks them.
+
 **Timing rules** (prototype numbers, tune on the phone):
 - A word lasts until the next word of its line; the last word of a line lasts `max(lineEnd, start+700)`, at most 2.5 s, never past
   next line − 80 ms.
 - No word sync: a line gets `max(1.2 s, 230 ms × syllables + 300)`, capped by the next line; words share it by syllables + 0.6.
+  When a beat is heard (`SongOptions.grid`, the app only; the engine rebuilds the song once a beat is heard, again when the tempo moves
+  more than 4 % or the beat more than an eighth, at most every 4 s): a syllable a step, the step being the subdivision of the beat
+  (¼, ½, 1 or 2 beats) nearest the song's own pace (ms a syllable on its tighter lines: the fifth fastest, 140..420), halved while the
+  line does not fit; every word after the first on the beat's grid. Measured on the three prototype songs with real word times, any
+  guess from line starts is off by about 0.4 s (median); on the beat it is a little closer (24-26 % of words within 0.15 s against
+  21 %) and, what the owner noticed, the words change in time with the music. 13.12.2026: none of the 21 songs with words in the
+  owner's playlist had word times, only line times ("ритм привирает").
 - Shorter than 240 ms: glue to the next word if both fit one line («А Я НЕ»), else take the missing time from the next word.
 - Reading time: two lines need 420 ms, the small font 250 ms (two small lines 520 ms), a marquee 450 ms + 22 ms per LED that
   scrolls past (≤ ~45 LED/s). A word short of it takes the time from a long-held neighbour (the word after, else the word before).
@@ -108,7 +125,7 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
 - **Accent words**: one rule per picture. Russian: a root with any prefix and ending (люб → любовь, влюбилась, полюбил,
   нелюбовь; звезд → созвездие; ноч → полночь), short words as exact forms (сон, сны, спи), plus a "not" list for look-alikes
   (любой, любопытство, кровать, искренне, погнали, волнуюсь, лунка). English: each word with its forms (love, loves, loved, lover,
-  loving, lovin', lovely; dream, dreamin', dreamt). The prototype rules (`engine.js`, `ACC`) pass 464 forms and 51 look-alikes;
+  loving, lovin', lovely; dream, dreamin', dreamt). The prototype rules (`engine.js`, `ACC`) pass 820 forms and 67 look-alikes;
   the Kotlin port keeps the same table as a unit test and grows it with every miss found on real songs.
   Pictures: heart (love, kiss, hug), star, sun (also sunset, summer), moon (night, sleep, dream), fire (burn, flames, sparks), rain (tears,
   cry, storm), sea (waves, sail, ocean), boom (the word shakes, then flies apart in its last 450 ms), money (cash, gold, rich), blood (two
@@ -117,25 +134,100 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   звони), clock (hands race; time, время), car (road rushing at you; едем, drive), sky (a bird flaps across; небо, лечу, fly),
   skull (jaw chatters; смерть, умру, dead), crown (sits on top of the word; король, queen), bolt (молния, гром, thunder; not «громко»),
   smile (letters laugh, the face winks; смех, ха-ха, laugh), flower (opens; розы, цветы, bloom), home (windows light up; домой, home).
-  24 pictures in all. Dance words (танцуй, dance, party) make the wave.
-  During the word the decoration runs in the empty caps above and below; on a two-line word there is no room, so none. An accent word that
-  ends a line with ≥ 600 ms of pause after it: a full-disc picture for up to 1.7 s.
+  Added 13.12.2026 (owner: «больше приколов на слова», after Glyph Museum 2.x and 404+): angel (halo over the word; рай, бог, holy,
+  pray), devil (horns and a tail; ад, грех, hell, sin), cat (ears, a wagging tail; the face blinks), ghost, rocket (космос, space:
+  shakes on the pad, lifts off), globe (мир, земля, world: a wire globe turns), game (an invader marches over the word; pong in the
+  pause), code (digital rain; хакер, матрица, online), tree (ёлка, новогодний, christmas: garlands blink in turn), gift (confetti; the
+  lid jumps; праздник, торт, birthday), radar (ищу, найду, search, find: a beam sweeps, blips answer), smoke (дым, туман, cigarette),
+  glass (two glasses clink; вино, пью, drink, cheers), broken heart (heartbreak, heartbroken, or a heart word ending a line that has a
+  breaking word in it: «он разбил мне сердце»).
+  Our own second batch, 13.12.2026 (owner: «давай ещё сами сделаем новых»): dog (собака, пёс, щенок, woof: a bone over the word, paw prints
+  under it; a face that pants), butterfly (бабочка, мотылёк: the wings beat), gem (бриллиант, алмаз, кристалл, diamond: a shine slides
+  over the facets; «diamond» left the money rule), lips (губы, помада: they pucker for a kiss), plane (самолёт, аэропорт, рейс, flight:
+  seen from above, clouds slide past), coffee (кофе, чай, чашка, tea: steam curls), camera (фото, кадр, селфи, photo: the shutter
+  clicks, the flash pops once a second), dice (удача, повезёт, шанс, казино, luck, bet: rolls, lands on six; not «шансон»), infinity
+  (навсегда, вечно, forever, always: a light runs round the sign), mail (письмо, пишу, напиши, сообщение, letter, message, write: an
+  envelope with a new-message light). 14.12.2026, from the owner's playlist (words sung in many songs that brought nothing): wish
+  (хочу, хотел, желание, мечта, want, wanna, wish: a star falls), sad (грусть, тоска, скучаю, sad, blue: a sad face, a tear), alone
+  (один, одна, одинокий, alone, lonely: a figure under a street lamp), ear (слушай, слышу, звук, listen, hear, sound: headphones),
+  disco (танцуй, танец, клуб, dance, club: a mirror ball); and more forms for the old ones (видеть, лицо, see, face → eyes; детка,
+  малыш, baby → heart; дверь, door → home; тепло, warm → sun; момент → clock; лимузин, такси → car; кольцо, ring → gem; рад,
+  радость, весело → smile; бит, басы, dj → note; жить → pulse; держи, hold → join; тону, drown → fall; уходи, ушла, leave → wind).
+  53 pictures in all. Dance words (танцуй, dance, party) make the wave.
+  **Looks** (`VARS` in `engine.js`, `PIC_LOOKS` in Kotlin): heart, note, moon, eyes and smile were half of all the pictures on the
+  owner's playlist, each the same every time; they have three looks each, and a song shows them in turn (the first «люблю» the
+  beating heart, the second hearts lighting up in the corners and a heart filling up from the bottom, the third Cupid's arrow and
+  hearts floating up; note: equaliser / speaker, stave / three hopping notes; moon: falling star / full moon with a cloud, z's /
+  sleeping crescent; eyes: one big eye / eyes all round, rolling eyes and a wink; smile: bobbing smileys / laughing face, «ХА» /
+  wink and a kiss). The big picture in the pause takes the look of the word that brought it.
+  During the word the decoration runs in the empty caps above and below; on a two-line word there is no room, so none. A line with an
+  accent word anywhere in it (the last such word counts) and ≥ 600 ms of pause after it: a full-disc picture for up to 1.7 s; the same
+  picture twice running only 10 s apart (13.12.2026: before, only a line's last word could bring it, 3 pictures a song on the owner's
+  playlist; now about twice as many).
 - **Line entrances**: every line has its own entrance for its words, in turn: cut, slide up 5 LEDs, drop from above, dissolve
-  (cells appear in a fixed random order), typewriter (letter by letter); 150 ms; words shorter than 350 ms just cut in.
-- **Chorus inverted**: a line that occurs more than once is drawn as dark letters on a lit disc (field 32 %, the first word of the
-  line lands with a 60 % flash for 120 ms); no decorations on it; the pictures and rings in the pause after it stay normal.
+  (cells appear in a fixed random order), typewriter (letter by letter), wipe (uncovered from left to right), cascade (letters drop
+  in one after another), curtain (the halves slide in from the sides); 150 ms; words shorter than 350 ms just cut in. Dissolve starts
+  with a third of the cells lit and wipe at the word's own left edge (14.12.2026: on a quick line every word began with a dark frame).
+- **The groove** (14.12.2026; owner: «бедные на анимации»): on the owner's playlist a quarter of the song was a bare word on black.
+  A word with no picture, trick, held bar, patter dots, «...», «?», wave or stutter now moves with the beat, one way a line in turn
+  (the line's number): an equaliser jumps under it (its echo over it), the rim flashes (brighter on the first of four), sparks fly
+  off it, two lights run round the rim (a lap in four beats), it hops one LED with a line shrinking under it. Two-line words have no
+  room above and below: the rim instead of the equaliser and the sparks. The beat is the one heard (`SongOptions.grid`, at least
+  340 ms: a quicker one is doubled, so the rim never flashes more than 3 times a second), else twice the song's pace from its first
+  line (`Song.pulse`). Decorations 30-80 %, so the word still leads.
+- **What the spelling says** (13.12.2026): «...» after a word — it fades to 40 % over its last 40 % while three dots come up under
+  it one by one; a word in CAPITALS inside an ordinary line (≥ 2 letters; not in a line that is all capitals) lands double-struck for
+  300 ms and is underlined; a stutter («п-п-прощай», «b-b-baby») is taken off the word, and its first letter alone blinks once per
+  stutter (200 ms each, at most 45 % of the word's time) before the word comes; a letter held in the text (three or more the same,
+  «дааа», «nooo») rides a wave.
+- **Patter**: a line of five to nine words that come every 330 ms or faster gets a row of dots on row 21, one per word: sung ones
+  dim, the current one bright.
+- **The end of the song**: in its last 1.2 s the picture closes like an iris, a bright ring shrinking to the centre (with fx only).
+- **Chorus inverted, once**: a line that occurs more than once is the chorus. Only the first line of a chorus (a run of such lines)
+  is drawn as dark letters on a lit disc (field 32 %, the first word lands with a 60 % flash for 120 ms; no decorations, no tricks).
+  The lines after it are drawn as usual, with their pictures and tricks (owner, 13.12.2026, on his playlist: 60 % of the words were
+  chorus lines, so the disc was lit nearly all the time and the accents never showed).
 - **Rhyme**: the last word of a line whose ending (from the last vowel, or the letter before a final vowel) matches the last word of one
   of the three lines before (AA, ABAB, ABCABC; the same word does not count) gets a line sweeping left to right over it (row 7) once it
   has landed: «умирай / рай», «живи / любви», «тобою / головою».
 - **Rhythm**: `!` shakes the word 350 ms; `?` slides a question mark up under the word; a word held ≥ 1 s grows a bar under itself and its last letter trembles (vibrato);
   ла-ла / на-на / оу / yeah make the letters bounce (weak syllables like «на» only when repeated, it is also a preposition);
-  a repeated line (chorus) flashes the rim on its first word and sends rings in the pause after it.
-- **Pauses without words** (11 interludes in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
-  rain, wireframe cube, wave): a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it, then the 1.5 s countdown before the
-  words. Nothing runs over the words (owner, 13.12.2026: the 20 s inserts and the rim comet interrupted the song). Never over an
+  a repeated line (chorus) flashes the rim on its first word and sends a flash into the pause after it, a different one each time
+  (`BURSTS`: ripple, fireworks, warp, kaleidoscope, spiral, tunnel, sped up 1.6×).
+- **Tricks** (`TRICKS` in `engine.js`, `Trick` in Kotlin; 24 of them, 315 forms in the test): the meaning of a word moves its own letters. A word
+  can have a picture and a trick at once. Never in the inverted chorus, never on the exploding word. Glitch (глюк, сбой, безумие,
+  crazy: rows jump aside in bursts), crack (разбил, сломан, broken, break: the halves slip along a zigzag, shards fall), fall (падаю,
+  вниз, down) and rise (вверх, выше, high): letters go one by one, wind (ветер, исчез, gone, fade: blown off to the right) — these three
+  only in the last 45 % of the word (0.6 s at most), so it is read first; echo (снова, опять, again: fainter copies under and over),
+  mirror (зеркало, mirror: a rippling reflection under the word; such a word is never split in two lines, it scrolls), flip (кружит,
+  вокруг, spin, round: a turn about the middle row every 1.4 s), drunk (пьяный, dizzy: letters sway, stars circle), whisper (тихо,
+  шёпот, quiet: 40 % brightness), loud (кричу, громко, scream: shake, rim flash, sound rings), fast (беги, быстро, run: flies in
+  from the right leaning forward, speed lines), wait (жду, подожди, wait: three chat dots hop), jump (прыгай, jump: hops over its shadow).
+  Second batch, 13.12.2026: grow (большой, огромный, расту, big, huge; not «больше»: starts in the small font, grows to the big one,
+  double-struck for its last 40 %), shrink (маленький, мало, little, tiny: shrinks into the small font), shiver (дрожу, мурашки,
+  shiver, shake: every letter jitters on its own), melt (таю, тает, melt: drops run down from the letters in the last 45 %), slice
+  (нож, режу, острый, cut, knife: a blade crosses row 12, the top slides off the bottom), join (вместе, рядом, together: the halves
+  come in from the sides, a spark where they meet), part (прощай, расстались, goodbye, bye; not «прощаю»: the halves drift apart in
+  the last 45 %), pulse (живу, жизнь, дышу, alive, life: lub-dub brightness every 0.8 s, a heartbeat trace under the word), flicker
+  (темно, тьма, тень, неон, dark, shadow: dips to 25 % like a bad neon tube, 2 dips a second on average), back (назад, обратно,
+  вернись, back, return: mirrored for 280 ms under a rewind sign, then it snaps round). Grow and shrink only on a one-line word.
+- **Counting**: a number word («раз, два, три», «three, two, one», digits) next to another number that differs by one (same line or
+  the neighbour line) is drawn as a digit the size of the disc (the 7-row font ×3, ×2 for 10) with a rim flash; a lone «раз» or «one»
+  stays a word.
+- **Repeats**: the same word several times in a row within a line («hey, hey, hey») goes from half brightness up to full; the last
+  one flashes the rim.
+- **Pauses without words** (21 interludes in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
+  rain, wireframe cube, wave; since 13.12.2026 also tennis (a ball between two rackets), wire globe, radar, digital rain — the pause
+  pictures of game, world, search and code for a whole pause — and DNA helix, lava lamp (three blobs merge and part), snake (crawls
+  to an apple, eats it, the next one appears), Newton's cradle, tunnel of turning square frames, kaleidoscope): a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it (a new one every 8 s at most), then the 1.5 s countdown before the
+  words. The countdowns take turns (`COUNTS`): three squares go out, the digits 3-2-1, the rim runs out round the clock with a
+  blinking centre. Every interlude leaves its own way in its last 0.5 s (`EXIT`: shrinks to a point, flies apart, sinks, floats up,
+  slides off to the right, squashes into a line, splits in two, an iris closes, a sweep wipes it, it crumbles), moving off slowly and
+  then faster; the next interlude or the countdown comes in over it (`LEAVE` 500 ms). Owner, 13.12.2026: «даже анимации
+  заканчиваются однотипно, так нельзя». Nothing runs over the words (owner, 13.12.2026: the 20 s inserts and the rim comet interrupted the song). Never over an
   accent picture.
 - **Never dark while a song plays** (owner, 13.12.2026). A pause between lines under 3 s holds the last word: it dims to half over
-  1.5 s and crumbles away dot by dot in the last 450 ms before the next words, also with effects off (the breathing "..." dots tried
+  1.5 s (never under 20 %: a whispered word would vanish) and crumbles away dot by dot in the last 450 ms before the next words, also with effects off (the breathing "..." dots tried
   first looked like a needless extra, owner). A picture or flash runs on to the next words unless an interlude follows; before an
   interlude the word crumbles away under it (450 ms). Before the first line, when no title fits, a music note; before the song and past
   its end the breathing note of the idle toy. Hand-overs overlap: an interlude fades into the next one, into the countdown and into the
@@ -145,10 +237,36 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
 
 ## 5a. Supporter
 
-Owner-approved (13.12.2026): the family coffee and sparkles (from the kit), plus a big heart after the last word of every song, plus
+Owner-approved (13.12.2026): the family coffee and sparkles (from the kit), plus a big heart after the last word of every song (it
+takes the whole matrix, cross-fading in and out, and covers the song's own picture after that word to its end: laid over it, it made
+a blob of both, owner 14.12.2026), plus
 three interludes after the other n7 apps in the rotation: flame (Glyph Flame), hourglass (Glyph Timer), fish (Glyph Fishing). They are
 Kotlin-only (`FamilyInterludes.kt`), not in the prototype, so the parity tests do not cover them; `SupporterTest` checks range and
-rotation.
+rotation. Since the pause animations open by days (5b), Supporter also opens all of them at once.
+
+## 5b. Pause animations open by days, and their board
+
+Owner, 13.12.2026: «каждый день открывалась новая, если пользовался, и табло прям как в Glyph Pet»; «за донат бы сразу открылись все».
+
+- **Rule** (`game/Unlocks.kt`, pure; `UnlocksTest`): 29 pause animations. Five are open from the first start: ripple, equaliser, comet,
+  rain, wave. Every day on which a song plays while the app shows it (the toy on the matrix, the widget or the app screen: wherever
+  an `EngineFeeder` runs) opens one more, in a fixed order that spreads the scenes between the calm ones: UFO, vinyl, tennis, dancer,
+  fireworks, globe, snake, bunnies, spiral, DNA, speakers, cube, lava, warp, disco, radar, heartbeat, cradle, digital rain, tunnel,
+  kaleidoscope. The first day of music counts too, so the first song already opens the UFO; 21 days of music open all 26. A day counts
+  once; days without music open nothing and take nothing away; a clock set back does not count. The three family animations (flame,
+  hourglass, fish) never open by days.
+- **Supporter** opens all 29 at once, the moment the purchase is known (the song on the matrix is rebuilt).
+- **Where it lives**: `UnlockStore` (preferences file `unlocks`: days, the last day counted, the day the last one opened), read by
+  `Settings.options()` into `SongOptions.open`; `Inter.pool(scenes, supporter, open)` keeps only the open ones and never returns an
+  empty rotation. `open = null` is everything: the prototype, the parity tests, a supporter. A day counted in the middle of a song
+  changes the songs after it, not the one playing.
+- **Board** (`AnimationsBoard.kt`, on the app screen under «Now playing»; on a wide window across both columns): after the Nursery of
+  Glyph Pet. A header with «open / 29», one line of status (play a song and a new one opens / opened today: its name / all open), then
+  a tile per animation in the order they open, four to a row on a phone and up to eight on a wide window. An open tile shows a still
+  of the animation and its name; a tap plays it on the tile for 6 s. A tile not opened yet is a dim question mark with no name (the
+  next one says «next»); a tap frames it and the status line tells how many more days of music it needs, or all at once for a coffee.
+  The one opened today is framed. Under them «For supporters»: the family three. A button «Open them all at once» opens the Supporter
+  dialog; it is gone once bought. Debug builds have «+1 day» and «day 0» buttons.
 
 ## 6. Always-on
 
@@ -156,15 +274,25 @@ No. Lyrics need a live frame rate; one frame a minute shows nothing useful. `aod
 
 ## 7. Saved data
 
-`offset_global_ms` (Int, 0), `offset_<trackKey>` (Int, 0), `fx_on` (Bool, true), `long_mode` (String, owner's pick),
-`bt_offset_ms` (Int, 200). Lyrics cache in `filesDir/lyrics/` (≤ 200 files).
+`fx_on` (Bool, true), `beat_sync` (Bool, false), the music folder, the days of the pause animations. Lyrics cache in
+`filesDir/lyrics/` (≤ 200 files). Older keys (`offset_<trackKey>`, `bt_delay`, `long_mode`) are no longer read.
 
 ## 8. App screen
 
 House order: headline, tagline; **setup card** (1. «Дай доступ к уведомлениям — так приложение видит, что играет. Текст уведомлений
 не читается.» button → `ACTION_NOTIFICATION_LISTENER_SETTINGS`; 2. add the toy → Toys manager); **live stage** (`ToyStage` with the same
-engine on the current song); **Now playing** card: title, artist, `Текст найден / по строкам / не найден`, offset stepper ±50 ms
-(−2…+2 s) for this song, "Bluetooth +200 ms" switch; **Effects** switch; How it works (3 steps); MoreFromN7; signature.
+engine on the current song, no hold button: the player buttons do that); **Now playing** card: title and artist (one line each),
+the state of the words in one line (and «Выбрать папку с MP3» beside «Слов не нашлось» only), then back / play-pause / next for the
+player playing (`NowPlaying.previous/next`). The card keeps its height from song to song, and keeps the last song for 1.5 s when the
+player drops its session while switching; buffering or skipping counts as playing, so the button does not blink. **Settings**: effects,
+moving to the beat. No «Как это работает», no lrclib line (owner, 14.12.2026). MoreFromN7; signature.
+**Widget**: the matrix; the artist — title, the line in two lines always (top-aligned), the next line; back / play-pause / next
+under them. Nothing in it changes size or hides, so the words never jump; the buttons go invisible (not gone) with no player.
+**Smoothness** (14.12.2026: the screen stuttered): songs are built off the main thread (`KaraokeEngine(build = …)`, the old song
+stays until the new one is ready); the beat Visualizer and its fit run on their own thread (they took a quarter of the main thread);
+the widget does not draw while the app covers the home screen; the kit 0.5.2 draws the glass and the unlit LEDs once, the lit ones
+from a colour ramp, in a layer of its own (before, every matrix frame re-recorded every text on the screen). A build without
+debugging on the Phone (3): frames over the 120 Hz budget 79-88 % -> 4-16 %, on a song switch 46 % -> 1.5 %.
 Adaptive per the global rules: no `screenOrientation`, state in `rememberSaveable`/ViewModel, two columns on a wide window.
 
 ## 9. Permissions, privacy, Play
@@ -189,11 +317,12 @@ head is the one red element.
 - Hyphenation points: ХО|ЧЕШЬ, ЗВЕЗ|ДЫ, ТОЛЬ|КО, ГРУП|ПА, never ХОЧ|ЕШЬ or ТО|ЛЬКО.
 - Timing on the three prototype records (Земфира «Хочешь?», Кино «Группа крови», The Weeknd «Blinding Lights»): no item shorter than 240 ms unless the line is
   too short, items never overlap, no item crosses the next line.
-- Accents: the prototype's table of 464 forms in 24 pictures and 51 look-alikes (generated into the Kotlin tests by `gen_tables.js`) (`dict_test` in the prototype), RU and EN; «на» alone→nothing, «на-на»→wave.
+- Accents: the prototype's table of 991 forms in 53 pictures and 84 look-alikes, and 315 forms in 24 tricks (generated into the Kotlin tests by `gen_tables.js`) (`dict_test` in the prototype), RU and EN; «на» alone→nothing, «на-на»→wave; «подожди»→wait, not rain.
 - Layout: ХОЧЕШЬ→small font, ЗВЕЗДЫ→ЗВЕЗ/ДЫ, MAYBE→MAY/BE, АПЕЛЬСИНОВ→small АПЕЛЬ/СИНОВ, ПОЖАЛУЙСТА, THROUGH→marquee.
 - Schedule: Земфира fragment → the 17 s instrumental is one interlude and ends with a countdown; no interlude in pauses < 3 s.
 - Invariants over long random runs: 625 values in range, only visible cells lit, decorations never next to a letter.
-- Parity: `fixtures.js` renders a made-up song (4 option sets), all 24 pictures and 11 interludes; the Kotlin engine must match every
+- Parity: `fixtures.js` renders a made-up song (4 option sets; its last lines run every trick, counting, repeats, «...», capitals, a stutter, a held letter, a patter line and the closing iris), all 53 pictures and every look of them, the five ways of the groove
+  with their small decorations and 21 interludes; the Kotlin engine must match every
   cell (`SongParityTest`, `PicturesParityTest`).
 - Parser: the real `lyricsfile` and LRC of the three records parse to the same line and word counts (checked by hand; real lyrics
   are not committed to the repo).

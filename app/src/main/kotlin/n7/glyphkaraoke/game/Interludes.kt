@@ -4,14 +4,17 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** The interludes, in the order they take turns. */
 enum class Inter {
     RIPPLE, VINYL, EQ, WARP, COMET, FIREWORKS, SPIRAL, ECG, RAIN, CUBE, WAVE,
+    TENNIS, GLOBE, RADAR, MATRIX, DNA, LAVA, SNAKE, CRADLE, TUNNEL, KALEIDO,
 
     // Supporter only: animations after the other n7 apps (FamilyInterludes.kt). Not in the prototype.
     FLAME, HOURGLASS, FISH,
@@ -21,23 +24,77 @@ enum class Inter {
 
     companion object {
         /** The rotation of the prototype, in its order. */
-        val BASIC: List<Inter> = entries.take(11)
+        val BASIC: List<Inter> = entries.take(21)
         val FAMILY = listOf(FLAME, HOURGLASS, FISH)
         val SCENES = listOf(UFO, DANCER, BUNNIES, SPEAKERS, DISCO)
 
-        /** What takes turns in the pauses: scenes between the prototype's interludes, the family ones for supporters. */
-        fun pool(scenes: Boolean, supporter: Boolean): List<Inter> = buildList {
-            val extra = (if (scenes) SCENES else emptyList()) + (if (supporter) FAMILY else emptyList())
-            for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
+        /**
+         * What takes turns in the pauses: scenes between the prototype's interludes, the family ones for supporters.
+         * [open] leaves only the ones the player has opened ([Unlocks]); null is all of them.
+         */
+        fun pool(scenes: Boolean, supporter: Boolean, open: Set<Inter>? = null): List<Inter> {
+            val all = buildList {
+                val extra = (if (scenes) SCENES else emptyList()) + (if (supporter) FAMILY else emptyList())
+                for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
+            }
+            if (open == null) return all
+            // never an empty rotation, whatever the set says
+            return all.filter { it in open }.ifEmpty { all.filter { it in Unlocks.START } }.ifEmpty { all }
         }
     }
 }
 
 private val ECG_Y = intArrayOf(12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 4, 18, 11, 12, 12, 11, 11, 12, 12, 12, 12, 12, 12, 12)
 
-/** Interludes (about every 20 s, in pauses between lines); [d] is the pause length, ms. Port of the prototype, cell for cell. */
+/** How each animation leaves in its last half second (one fade-out for all read as the same ending every time). */
+internal val EXIT: Map<Inter, String> = mapOf(
+    Inter.RIPPLE to "shrink", Inter.VINYL to "slide", Inter.EQ to "sink", Inter.WARP to "expand", Inter.COMET to "slide",
+    Inter.FIREWORKS to "sink", Inter.SPIRAL to "shrink", Inter.ECG to "squash", Inter.RAIN to "sink", Inter.CUBE to "shrink",
+    Inter.WAVE to "squash", Inter.TENNIS to "split", Inter.GLOBE to "iris", Inter.RADAR to "sweep", Inter.MATRIX to "sink",
+    Inter.DNA to "split", Inter.LAVA to "rise", Inter.SNAKE to "dissolve", Inter.CRADLE to "squash", Inter.TUNNEL to "expand",
+    Inter.KALEIDO to "iris",
+    // not in the prototype
+    Inter.FLAME to "sink", Inter.HOURGLASS to "dissolve", Inter.FISH to "slide",
+    Inter.UFO to "rise", Inter.DANCER to "split", Inter.BUNNIES to "sink", Inter.SPEAKERS to "squash", Inter.DISCO to "dissolve",
+)
+
+/** Draws [src] leaving [how] into [b]; [q] 0..1 how far it has gone. */
+internal fun leave(how: String, src: Buf, b: Buf, q: Double) {
+    fun at(x: Int, y: Int): Double = if (x in 0 until 25 && y in 0 until 25) src.a[y * 25 + x].toDouble() else 0.0
+    val w = q * q // moves off slowly, then faster
+    for (y in 0 until 25) for (x in 0 until 25) {
+        val i = y * 25 + x
+        if (!Grid.VIS[i]) continue
+        val v = when (how) {
+            "shrink" -> { val k = 1 - w; if (k > 0.08) at(rnd(12 + (x - 12) / k), rnd(12 + (y - 12) / k)) else 0.0 }
+            "expand" -> { val k = 1 + 2 * w; at(rnd(12 + (x - 12) / k), rnd(12 + (y - 12) / k)) * (1 - q) }
+            "sink" -> at(x, y - rnd(w * 25))
+            "rise" -> at(x, y + rnd(w * 25))
+            "slide" -> at(x - rnd(w * 25), y)
+            "squash" -> { val k = 1 - w; if (k > 0.08) at(x, rnd(12 + (y - 12) / k)) else 0.0 }
+            "split" -> if (x < 12) at(x + rnd(w * 13), y) else if (x > 12) at(x - rnd(w * 13), y) else 0.0
+            "iris" -> if (hypot(x - 12.0, y - 12.0) > 13.5 * (1 - w)) 0.0 else at(x, y)
+            "sweep" -> if (((atan2(x - 12.0, 12.0 - y) / (2 * PI)) + 1) % 1 < q) 0.0 else at(x, y)
+            else -> if (hash(i * 7 + 3) < q) 0.0 else at(x, y)
+        }
+        if (v > 0) b.put(x, y, v)
+    }
+}
+
+/**
+ * Interludes (in pauses between lines); [d] is the pause length, ms: in for 200 ms, out the animation's own way ([EXIT]) in
+ * its last half second. Port of the prototype, cell for cell.
+ */
 internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t / 500) {
-    val f = clamp(min(t / 200, (d - t) / 200), 0.0, 1.0)
+    val x = min(500.0, d * 0.2)
+    if (t <= d - x) { inter0(kind, b, t, d, beat); return }
+    val tmp = Buf()
+    inter0(kind, tmp, t, d, beat)
+    leave(EXIT[kind] ?: "dissolve", tmp, b, (t - (d - x)) / x)
+}
+
+private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double) {
+    val f = clamp(t / 200, 0.0, 1.0)
     when (kind) {
         Inter.RIPPLE -> Grid.each { x, y ->
             val dist = hypot(x - 12.0, y - 12.0)
@@ -134,6 +191,70 @@ internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t /
         Inter.WAVE -> for (x in 0 until 25) {
             b.put(x, 12 + rnd(5 * sin(x * 0.42 - t * 0.007)), f)
             b.put(x, 12 + rnd(5 * sin(x * 0.42 - t * 0.007 + 2.1)), 0.4 * f)
+        }
+        Inter.TENNIS, Inter.GLOBE, Inter.RADAR, Inter.MATRIX -> { // the pictures of "game", "world", "search" and "code", for a whole pause
+            val tmp = Buf()
+            pict(when (kind) { Inter.TENNIS -> Pic.GAME; Inter.GLOBE -> Pic.GLOBE; Inter.RADAR -> Pic.RADAR; else -> Pic.CODE }, tmp, t, 1e9)
+            for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, tmp.a[i] * f)
+        }
+        Inter.DNA -> for (x in 0 until 25) { // a double helix turns: the strand in front is the brighter one
+            val ph = x * 0.45 - t * 0.004
+            val sn = sin(ph)
+            val z = cos(ph)
+            val y1 = 12 + rnd(7 * sn)
+            val y2 = 12 - rnd(7 * sn)
+            if (x % 3 == 0) for (y in min(y1, y2) + 1 until max(y1, y2)) b.put(x, y, 0.22 * f)
+            b.put(x, y1, (0.6 + 0.4 * z) * f); b.put(x, y2, (0.6 - 0.4 * z) * f)
+        }
+        Inter.LAVA -> Grid.each { x, y -> // three blobs merge and part
+            if (abs(x - 12) > 9 || abs(y - 12) > 9) return@each
+            var v = 0.0
+            for (k in 0 until 3) {
+                val cx = 12 + 6 * sin(t * 0.0011 * (k + 1) + k * 2.1)
+                val cy = 12 + 6.5 * cos(t * 0.0009 * (k + 1.3) + k)
+                val r = 3.4 - k * 0.5
+                v += r * r / ((x - cx).pow(2) + (y - cy).pow(2) + 0.5)
+            }
+            if (v > 1) b.put(x, y, (if (v > 1.5) 0.95 else 0.5) * f)
+        }
+        Inter.SNAKE -> { // a snake crawls to an apple and eats it; the next one appears
+            fun q(u: Double) = rnd(12 + 9 * sin(u * 0.0019)) to rnd(12 + 9 * sin(u * 0.0027 + 1))
+            val (ax, ay) = q((floor(t / 2000) + 1) * 2000)
+            b.put(ax, ay, (0.65 + 0.35 * sin(t / 110)) * f)
+            for (j in 17 downTo 0) { val (x, y) = q(t - j * 45); b.put(x, y, (1 - j / 20.0) * f) }
+        }
+        Inter.CRADLE -> { // Newton's cradle: the end balls swing in turn
+            val sw = sin(t * 0.0055)
+            for (x in 4..20) b.put(x, 6, 0.5 * f)
+            for (k in 0 until 5) {
+                val a = if ((k == 0 && sw < 0) || (k == 4 && sw > 0)) sw * 0.5 else 0.0
+                val px = 6 + k * 3
+                val bx = rnd(px + 11 * sin(a))
+                val by = rnd(6 + 11 * cos(a))
+                b.line(px, 6, bx, by, 0.3 * f)
+                for (dy in -1..1) for (dx in -1..1) if (dx == 0 || dy == 0) b.put(bx + dx, by + dy, 0.95 * f)
+            }
+        }
+        Inter.TUNNEL -> Grid.each { x, y -> // square frames fly at you, turning
+            val dx = x - 12
+            val dy = y - 12
+            var v = 0.0
+            for (k in 0 until 4) {
+                val sz = (t * 0.006 + k * 3.5) % 14
+                val a = t * 0.0006 + sz * 0.07
+                val u = dx * cos(a) + dy * sin(a)
+                val w = -dx * sin(a) + dy * cos(a)
+                if (abs(max(abs(u), abs(w)) - sz) < 0.55) v = max(v, 0.25 + 0.75 * sz / 14)
+            }
+            if (v != 0.0) b.put(x, y, v * f)
+        }
+        Inter.KALEIDO -> Grid.each { x, y -> // a kaleidoscope: eight mirrored sectors
+            val ax = abs(x - 12)
+            val ay = abs(y - 12)
+            val p = min(ax, ay)
+            val q = max(ax, ay)
+            val v = sin(p * 0.9 + t * 0.003) + sin(q * 0.7 - t * 0.004) + sin((p + q) * 0.5 + t * 0.002)
+            if (v > 0.8) b.put(x, y, min(1.0, 0.4 + 0.3 * (v - 0.8)) * f)
         }
     }
 }

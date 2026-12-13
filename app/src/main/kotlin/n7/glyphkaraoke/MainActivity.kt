@@ -11,7 +11,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import n7.glyphkaraoke.player.Playback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,7 +53,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,23 +73,23 @@ import n7.glyph.ui.components.N7Button
 import n7.glyph.ui.components.N7ButtonVariant
 import n7.glyph.ui.components.N7Card
 import n7.glyph.ui.components.N7Divider
-import n7.glyph.ui.components.N7Stepper
 import n7.glyph.ui.components.SectionLabel
 import n7.glyph.ui.components.SignatureLabel
 import n7.glyph.ui.family.MoreFromN7
 import n7.glyph.ui.support.SupporterCorner
+import n7.glyph.ui.support.rememberSupporter
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7GlyphTheme
 import n7.glyph.ui.theme.N7Type
 import n7.glyph.ui.toy.ToyStage
 import n7.glyphkaraoke.game.KaraokeEngine
-import n7.glyphkaraoke.game.LongWords
 import n7.glyphkaraoke.beat.BeatListener
 import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.player.EngineFeeder
 import n7.glyphkaraoke.player.Karaoke
 import n7.glyphkaraoke.player.NowPlaying
+import n7.glyphkaraoke.widget.WidgetDriver
 
 class MainActivity : ComponentActivity() {
 
@@ -95,6 +106,17 @@ class MainActivity : ComponentActivity() {
                 MainScreen(toyOpenedBefore = toyOpened, onOpenGlyphToys = ::openGlyphToys, onOpenAccess = ::openAccess)
             }
         }
+    }
+
+    // the app covers the home screen: the widget waits instead of drawing for nobody on the main thread
+    override fun onStart() {
+        super.onStart()
+        WidgetDriver.coveredBy(this, true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        WidgetDriver.coveredBy(this, false)
     }
 
     private fun openGlyphToys() {
@@ -135,8 +157,11 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val widgetName = android.content.ComponentName(context, n7.glyphkaraoke.widget.KaraokeWidget::class.java)
     var hasWidget by remember { mutableStateOf(widgets.getAppWidgetIds(widgetName).isNotEmpty()) }
     var access by remember { mutableStateOf(NowPlaying.hasAccess(context)) }
-    val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause) }
+    val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background) }
     val feeder = remember { EngineFeeder(context, engine) }
+    // one connection to Play for the coffee button in the corner and for the board of animations
+    val supporter = rememberSupporter()
+    val perks = listOf(stringResource(R.string.supporter_perk))
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, e ->
@@ -186,7 +211,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             DotHeadline(lines = listOf("GLYPH", "KARAOKE"), fontSize = 48.sp)
                             Text(stringResource(R.string.tagline), style = N7Type.Body, color = N7Colors.InkMuted)
                         }
-                        SupporterCorner(perks = listOf(stringResource(R.string.supporter_perk)), modifier = Modifier.align(Alignment.TopEnd))
+                        SupporterCorner(perks = perks, modifier = Modifier.align(Alignment.TopEnd), supporter = supporter)
                     }
                     val left: @Composable ColumnScope.() -> Unit = {
                         if (!access) SetupCard(R.string.access_title, R.string.access_text, R.string.access_button, onOpenAccess)
@@ -199,16 +224,14 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                         // The toy itself, live: the same engine as on the back, fed by the same player.
                         ToyStage(
                             engine = engine,
-                            holdLabel = stringResource(R.string.stage_hold),
+                            holdLabel = null,
                             contentDescription = stringResource(R.string.stage_description),
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        NowPlayingCard(access, settings, onOffsetChanged = feeder::reloadSettings)
+                        NowPlayingCard(access)
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
                         SettingsCard(settings, onChanged = feeder::reloadSettings)
-                        HowCard(glyph)
-                        Text(stringResource(R.string.lyrics_credit), style = N7Type.Caption, color = N7Colors.InkSubtle)
                         if (glyph && toyOpened) {
                             N7Button(
                                 text = stringResource(R.string.glyph_toys),
@@ -223,8 +246,11 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = left)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = right)
                         }
+                        // the board of pause animations: the whole width under both columns, eight tiles to a row
+                        AnimationsBoard(supporter, perks, Modifier.fillMaxWidth())
                     } else {
                         left()
+                        AnimationsBoard(supporter, perks, Modifier.fillMaxWidth())
                         right()
                     }
                     MoreFromN7(Modifier.fillMaxWidth())
@@ -247,9 +273,11 @@ private fun SetupCard(title: Int, text: Int, button: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NowPlayingCard(access: Boolean, settings: Settings, onOffsetChanged: () -> Unit) {
+private fun NowPlayingCard(access: Boolean) {
     val state by Karaoke.state.collectAsState()
-    val track = state.playback?.track
+    // a player switching songs may drop its session for a moment: keep the card as it was, so nothing jumps
+    val playback = heldFor(state.playback, 1500)
+    val track = playback?.track
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionLabel(stringResource(R.string.now_title))
@@ -257,69 +285,100 @@ private fun NowPlayingCard(access: Boolean, settings: Settings, onOffsetChanged:
                 !access -> Text(stringResource(R.string.now_no_access), style = N7Type.BodyS, color = N7Colors.InkMuted)
                 track == null -> Text(stringResource(R.string.now_nothing), style = N7Type.BodyS, color = N7Colors.InkMuted)
                 else -> {
-                    Text(track.title, style = N7Type.Title, color = N7Colors.Ink)
-                    if (track.artist.isNotBlank()) Text(track.artist, style = N7Type.BodyS, color = N7Colors.InkMuted)
-                    val status = when (val l = if (state.lyricsFor?.key == track.key) state.lyrics else null) {
+                    // one line each, whatever the song: the card keeps its height from song to song
+                    Text(track.title, style = N7Type.Title, color = N7Colors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.artist, style = N7Type.BodyS, color = N7Colors.InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val lyrics = if (state.lyricsFor?.key == track.key) state.lyrics else null
+                    val status = when (lyrics) {
                         null -> R.string.lyrics_loading
                         is Lyrics.Synced -> when {
-                            l.source == Lyrics.Source.FILE -> R.string.lyrics_file
-                            l.wordSync -> R.string.lyrics_words
+                            lyrics.source == Lyrics.Source.FILE -> R.string.lyrics_file
+                            lyrics.wordSync -> R.string.lyrics_words
                             else -> R.string.lyrics_lines
                         }
                         else -> R.string.lyrics_none
                     }
-                    Text(stringResource(status), style = N7Type.Caption, color = N7Colors.InkSubtle)
-                    var offset by remember(track.key) { mutableIntStateOf(settings.offset(track.key)) }
-                    N7Divider()
-                    N7Stepper(
-                        label = stringResource(R.string.offset_label),
-                        value = stringResource(R.string.offset_value, offset),
-                        onDecrease = { offset -= 50; settings.setOffset(track.key, offset); onOffsetChanged() },
-                        onIncrease = { offset += 50; settings.setOffset(track.key, offset); onOffsetChanged() },
-                        canDecrease = offset > -2000,
-                        canIncrease = offset < 2000,
-                    )
+                    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(status), style = N7Type.Caption, color = N7Colors.InkSubtle, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        // no words online: the music folder may have them (.lrc files, words inside MP3 and FLAC)
+                        if (lyrics != null && lyrics !is Lyrics.Synced) FolderLink()
+                    }
+                    PlayerControls(playback, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
             }
         }
     }
 }
 
+/** [value], but a null only once it has stayed null for [ms]. */
+@Composable
+private fun <T : Any> heldFor(value: T?, ms: Long): T? {
+    var shown by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (value == null) delay(ms)
+        shown = value
+    }
+    return value ?: shown
+}
+
+/** Back, play/pause, next for the player that plays. Back in most players first goes to the start of the song. */
+@Composable
+private fun PlayerControls(playback: Playback, modifier: Modifier = Modifier) {
+    // loading the next song counts as playing: the button does not blink on every skip
+    val playing = playback.playing || playback.starting
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        ControlButton(R.drawable.ic_prev, stringResource(R.string.control_prev), size = 48.dp, onClick = NowPlaying::previous)
+        ControlButton(
+            if (playing) R.drawable.ic_pause else R.drawable.ic_play,
+            stringResource(if (playing) R.string.control_pause else R.string.control_play),
+            size = 64.dp, main = true, onClick = NowPlaying::togglePlayPause,
+        )
+        ControlButton(R.drawable.ic_next, stringResource(R.string.control_next), size = 48.dp, onClick = NowPlaying::next)
+    }
+}
+
+@Composable
+private fun ControlButton(icon: Int, label: String, size: Dp, main: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.size(size)
+            .clip(CircleShape)
+            .then(if (main) Modifier.background(N7Colors.Primary) else Modifier.border(1.dp, N7Colors.ControlBorder, CircleShape))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = label, tint = if (main) N7Colors.OnPrimary else N7Colors.Ink, modifier = Modifier.size(size * 0.45f))
+    }
+}
+
+/** For a song without words online: choose the music folder, where .lrc files and the words inside MP3 and FLAC are looked up. */
+@Composable
+private fun FolderLink() {
+    val context = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            LocalLyrics(context).choose(uri)
+            Karaoke.retry()
+        }
+    }
+    Text(
+        stringResource(R.string.folder_link),
+        style = N7Type.Caption,
+        color = N7Colors.Ink,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) { pick.launch(null) }.padding(horizontal = 8.dp, vertical = 8.dp),
+    )
+}
+
 @Composable
 private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
     var fx by rememberSaveable { mutableStateOf(settings.fx) }
-    var bt by rememberSaveable { mutableStateOf(settings.bluetoothDelay) }
-    var long by rememberSaveable { mutableStateOf(settings.longWords) }
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.settings_title))
             SwitchRow(stringResource(R.string.setting_fx), fx) { fx = it; settings.fx = it; onChanged() }
             N7Divider()
             BeatRow(settings, onChanged)
-            N7Divider()
-            SwitchRow(stringResource(R.string.setting_bt), bt) { bt = it; settings.bluetoothDelay = it; onChanged() }
-            N7Divider()
-            val order = listOf(LongWords.MIX, LongWords.MARQUEE, LongWords.CHUNKS)
-            val name = when (long) {
-                LongWords.MARQUEE -> R.string.long_marquee
-                LongWords.CHUNKS -> R.string.long_chunks
-                else -> R.string.long_mix
-            }
-            MusicFolderRow()
-            N7Divider()
-            Row(
-                Modifier.fillMaxWidth()
-                    .clickable(role = Role.Button) {
-                        long = order[(order.indexOf(long).coerceAtLeast(0) + 1) % order.size]
-                        settings.longWords = long
-                        onChanged()
-                    }
-                    .padding(vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.setting_long), style = N7Type.BodyS, color = N7Colors.Ink, modifier = Modifier.weight(1f))
-                Text(stringResource(name), style = N7Type.BodyS, color = N7Colors.InkMuted)
-            }
         }
     }
 }
@@ -358,31 +417,6 @@ private fun BeatRow(settings: Settings, onChanged: () -> Unit) {
     }
 }
 
-/** The music folder for songs LRCLIB does not know: .lrc files and words inside MP3/FLAC. */
-@Composable
-private fun MusicFolderRow() {
-    val context = LocalContext.current
-    val local = remember { LocalLyrics(context) }
-    var name by remember { mutableStateOf(local.folderName()) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            local.choose(uri)
-            name = local.folderName()
-            Karaoke.retry()
-        }
-    }
-    Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { pick.launch(null) }.padding(vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.setting_folder), style = N7Type.BodyS, color = N7Colors.Ink, modifier = Modifier.weight(1f))
-            Text(name ?: stringResource(R.string.folder_choose), style = N7Type.BodyS, color = N7Colors.InkMuted)
-        }
-        Text(stringResource(R.string.folder_hint), style = N7Type.Caption, color = N7Colors.InkSubtle)
-    }
-}
-
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
@@ -401,31 +435,5 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
                 uncheckedBorderColor = N7Colors.ControlBorder,
             ),
         )
-    }
-}
-
-@Composable
-private fun HowCard(glyph: Boolean) {
-    N7Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel(stringResource(R.string.how_title))
-            if (glyph) {
-                Step("1", stringResource(R.string.how_1))
-                Step("2", stringResource(R.string.how_2))
-                Step("3", stringResource(R.string.how_3))
-            } else {
-                Step("1", stringResource(R.string.how_widget_1))
-                Step("2", stringResource(R.string.how_widget_2))
-                Step("3", stringResource(R.string.how_widget_3))
-            }
-        }
-    }
-}
-
-@Composable
-private fun Step(number: String, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(number, style = N7Type.BodyS.copy(fontFamily = N7Type.Label.fontFamily), color = N7Colors.InkSubtle)
-        Text(text, style = N7Type.BodyS, color = N7Colors.InkMuted)
     }
 }

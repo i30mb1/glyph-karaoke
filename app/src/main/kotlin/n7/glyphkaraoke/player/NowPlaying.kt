@@ -27,6 +27,8 @@ data class Playback(
     val updatedAt: Long,
     val speed: Float,
     val packageName: String,
+    /** Not playing yet but about to: buffering, connecting or skipping to another song. */
+    val starting: Boolean = false,
 ) {
     fun positionAt(realtime: Long): Double {
         if (!playing || updatedAt <= 0) return positionMs.toDouble()
@@ -43,6 +45,11 @@ object NowPlaying {
 
     /** `MediaMetadata.METADATA_KEY_ADVERTISEMENT`, hidden from the public SDK. */
     private const val KEY_ADVERTISEMENT = "android.media.metadata.ADVERTISEMENT"
+
+    private val STARTING = setOf(
+        PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING, PlaybackState.STATE_SKIPPING_TO_NEXT,
+        PlaybackState.STATE_SKIPPING_TO_PREVIOUS, PlaybackState.STATE_SKIPPING_TO_QUEUE_ITEM,
+    )
 
     private val _state = MutableStateFlow<Playback?>(null)
     val state: StateFlow<Playback?> = _state.asStateFlow()
@@ -87,6 +94,11 @@ object NowPlaying {
         val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
         if (playing) c.transportControls.pause() else c.transportControls.play()
     }
+
+    /** The previous track (most players go back to the start of the song first if it has played a few seconds). */
+    fun previous() { current?.transportControls?.skipToPrevious() }
+
+    fun next() { current?.transportControls?.skipToNext() }
 
     /** True when the sound goes to Bluetooth, which adds about 200 ms of delay. */
     fun bluetoothOutput(context: Context): Boolean {
@@ -186,6 +198,7 @@ object NowPlaying {
             updatedAt = if (updated > 0) updated else SystemClock.elapsedRealtime(),
             speed = ps.playbackSpeed,
             packageName = c.packageName,
+            starting = ps.state in STARTING,
         )
     }
 }

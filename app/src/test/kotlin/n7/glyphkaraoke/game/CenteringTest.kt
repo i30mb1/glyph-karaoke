@@ -32,9 +32,10 @@ class CenteringTest {
         for (p in Pic.entries) check("$p", middle(1700.0) { b, t -> pict(p, b, t, 1700.0) }, p !in upright)
         // The equalizer, flame and the scenes stand on a floor; the comet, fireworks and the saucer fly in from outside.
         val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.DISCO, Inter.FISH, Inter.SPEAKERS, Inter.BUNNIES, Inter.COMET, Inter.WARP)
-        for (k in Inter.entries) check("$k", middle(8000.0) { b, t -> inter(k, b, t, 8000.0, beat = t / 500) }, k !in grounded)
+        // up to where it starts to leave: leaving, it moves off on purpose (sinks, slides, splits)
+        for (k in Inter.entries) check("$k", middle(7500.0) { b, t -> inter(k, b, t, 8000.0, beat = t / 500) }, k !in grounded)
         // Bunnies hop over the middle, not along the bottom edge.
-        val (_, by) = middle(8000.0) { b, t -> inter(Inter.BUNNIES, b, t, 8000.0, beat = t / 500) }
+        val (_, by) = middle(7500.0) { b, t -> inter(Inter.BUNNIES, b, t, 8000.0, beat = t / 500) }
         assertTrue("bunnies sit $by low", by <= 1.0)
     }
 }

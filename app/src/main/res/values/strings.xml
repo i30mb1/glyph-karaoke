@@ -13,15 +13,19 @@
     <string name="setup_text">Without it the toy will not show up on the back of your phone. Add Glyph Karaoke to your Glyph Toys.</string>
     <string name="setup_button">Turn on</string>
 
-    <string name="stage_hold">Hold like the Glyph button: play / pause</string>
     <string name="stage_description">The toy, live</string>
 
+    <string name="control_prev">Previous song</string>
+    <string name="control_play">Play</string>
+    <string name="control_pause">Pause</string>
+    <string name="control_next">Next song</string>
+    <string name="folder_link">Pick my MP3 folder</string>
     <string name="now_title">Now playing</string>
     <string name="now_nothing">Nothing plays. Turn on a song in any player.</string>
     <string name="now_no_access">Allow notification access to see the song.</string>
     <string name="lyrics_loading">Looking for the words…</string>
-    <string name="lyrics_words">Words found, timed word by word</string>
-    <string name="lyrics_lines">Words found, timed line by line</string>
+    <string name="lyrics_words">Words found, word by word</string>
+    <string name="lyrics_lines">Words found, line by line</string>
     <string name="widget_card_title">Karaoke on the home screen</string>
     <string name="widget_card_text">A widget with the same words and animations, and the line being sung</string>
     <string name="widget_card_button">Add the widget</string>
@@ -42,33 +46,59 @@
     <string name="beat_play">Turn the music on</string>
     <string name="beat_listening">Listening for the beat…</string>
     <string name="beat_heard">Hearing the beat: %1$d BPM</string>
-    <string name="lyrics_file">Words from your file in the music folder</string>
-    <string name="setting_folder">Music folder</string>
-    <string name="folder_choose">Choose</string>
-    <string name="folder_hint">For songs without words online: .lrc files next to the songs and words inside MP3 and FLAC</string>
-    <string name="lyrics_none">No timed words for this song: the title and animations instead</string>
-    <string name="offset_label">Words earlier / later</string>
-    <string name="offset_value">%1$+d ms</string>
-    <string name="offset_earlier">Earlier</string>
-    <string name="offset_later">Later</string>
+    <string name="lyrics_file">Words from your file</string>
+    <string name="lyrics_none">No words found</string>
 
     <string name="settings_title">Settings</string>
     <string name="setting_fx">Pictures and animations</string>
-    <string name="setting_bt">Bluetooth delay (+200 ms)</string>
-    <string name="setting_long">Long words</string>
-    <string name="long_mix">Smaller font or two lines</string>
-    <string name="long_marquee">Marquee</string>
-    <string name="long_chunks">By syllables</string>
 
-    <string name="how_title">How it works</string>
-    <string name="how_1">Allow notification access and turn on Glyph Karaoke in Glyph Toys</string>
-    <string name="how_2">Play a song in any player: its words light up on the back, in time</string>
-    <string name="how_3">Long press the Glyph button to pause or play</string>
-    <string name="how_widget_1">Allow notification access and add the widget to the home screen</string>
-    <string name="how_widget_2">Play a song in any player: its words light up on the widget, in time</string>
-    <string name="how_widget_3">Tap the dots of the widget to pause or play</string>
 
-    <string name="lyrics_credit">Words from lrclib.net, the open lyrics database. They belong to their authors.</string>
     <string name="glyph_toys">Glyph Toys</string>
-    <string name="supporter_perk">A heart when a song ends, and three animations from other n7 apps in the pauses: a flame, an hourglass and a fish</string>
+    <string name="supporter_perk">Every pause animation open at once, with three from other n7 apps: a flame, an hourglass and a fish. And a heart when a song ends</string>
+    <!-- The board of the pause animations -->
+    <string name="board_title">Pause animations</string>
+    <string name="board_count">%1$d / %2$d</string>
+    <string name="board_play">Play a song and a new one opens. One for every day with music.</string>
+    <string name="board_opened_today">Opened today: %1$s. The next one comes on your next day with music.</string>
+    <string name="board_all_free">All open. Three more come with a coffee for the developer.</string>
+    <string name="board_all_supporter">All open. Thank you for the coffee!</string>
+    <string name="board_gift_title">For supporters</string>
+    <string name="board_gift">coffee</string>
+    <string name="board_gift_hint">Flame, timer and fish come from other n7 apps: a thank-you for buying a coffee.</string>
+    <string name="board_next">next</string>
+    <string name="board_locked">Animation not opened yet</string>
+    <string name="board_open_all">Open them all at once</string>
+    <plurals name="board_wait">
+        <item quantity="one">%d more day with music and it opens. One new animation opens a day. Or all at once for a coffee.</item>
+        <item quantity="other">%d more days with music and it opens. One new animation opens a day. Or all at once for a coffee.</item>
+    </plurals>
+    <string name="inter_ripple">Ripples</string>
+    <string name="inter_vinyl">Vinyl</string>
+    <string name="inter_eq">EQ</string>
+    <string name="inter_warp">Stars</string>
+    <string name="inter_comet">Comet</string>
+    <string name="inter_fireworks">Firework</string>
+    <string name="inter_spiral">Spiral</string>
+    <string name="inter_ecg">Pulse</string>
+    <string name="inter_rain">Rain</string>
+    <string name="inter_cube">Cube</string>
+    <string name="inter_wave">Wave</string>
+    <string name="inter_tennis">Tennis</string>
+    <string name="inter_globe">Globe</string>
+    <string name="inter_radar">Radar</string>
+    <string name="inter_matrix">Code</string>
+    <string name="inter_dna">DNA</string>
+    <string name="inter_lava">Lava</string>
+    <string name="inter_snake">Snake</string>
+    <string name="inter_cradle">Cradle</string>
+    <string name="inter_tunnel">Tunnel</string>
+    <string name="inter_kaleido">Mosaic</string>
+    <string name="inter_flame">Flame</string>
+    <string name="inter_hourglass">Timer</string>
+    <string name="inter_fish">Fish</string>
+    <string name="inter_ufo">UFO</string>
+    <string name="inter_dancer">Dancer</string>
+    <string name="inter_bunnies">Bunnies</string>
+    <string name="inter_speakers">Speakers</string>
+    <string name="inter_disco">Disco</string>
 </resources>

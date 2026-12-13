@@ -27,10 +27,15 @@ enum class ToyMode { NO_ACCESS, IDLE, LOADING, LYRICS, NO_LYRICS, PAUSED }
  * The Glyph Karaoke toy: the words of the playing song on the matrix. The host feeds it the player ([sync]) and the lyrics
  * ([setLyrics]); between syncs the engine moves the song position on by itself, so it never reads a clock.
  * Long press asks the host to play or pause the player ([onToggle]).
+ *
+ * [build] runs the building of a song (tens of ms on a phone, and the screen and the widget each have an engine): the app
+ * runs the job on a background thread and hands the result back on the main thread; by default it is built at once. The
+ * song on the matrix stays until the new one is ready.
  */
 class KaraokeEngine(
     private var options: SongOptions = SongOptions(),
     private val onToggle: () -> Unit = {},
+    private val build: (job: () -> Song?, done: (Song?) -> Unit) -> Unit = { job, done -> done(job()) },
 ) : ToyEngine {
 
     override val sensors: ToySensors get() = ToySensors.NONE
@@ -38,7 +43,7 @@ class KaraokeEngine(
     /** Taken off the player position before drawing: positive shows the words later (the sound is late over Bluetooth). */
     var offsetMs = 0.0
 
-    /** Bought Supporter: a heart fills the matrix when the words of a song are over, and three more interludes. */
+    /** Bought Supporter: a heart fills the matrix when the words of a song are over, and every pause animation is open, the family three too. */
     var supporter = false
         set(v) {
             if (v == field) return
@@ -59,6 +64,31 @@ class KaraokeEngine(
     fun setBeat(periodMs: Double?, msSinceBeat: Double = 0.0) {
         beatPeriod = periodMs ?: 0.0
         beatAnchorClock = clock - msSinceBeat
+        regrid()
+    }
+
+    /** The beat the words of the current song were laid on (lines without word times); null: by syllables. */
+    private var wordGrid: BeatGrid? = null
+    private var gridAt = Double.NEGATIVE_INFINITY
+
+    /**
+     * A song whose lines have no word times is built again on the beat once one is heard, and again when the tempo moves
+     * by more than 4 % or the beat by more than an eighth of it; at most every 4 s. A beat lost keeps the last one.
+     */
+    private fun regrid() {
+        val l = lyrics as? Lyrics.Synced ?: return
+        if (l.wordSync && options.wordSync) return
+        val g = beatAt(pos - offsetMs) ?: return
+        val old = wordGrid
+        if (old != null) {
+            val dp = abs(g.periodMs / old.periodMs - 1)
+            val d = ((g.anchorMs - old.anchorMs) % g.periodMs + g.periodMs) % g.periodMs
+            if (dp <= 0.04 && minOf(d, g.periodMs - d) <= g.periodMs / 8) return
+        }
+        if (clock - gridAt < 4000) return
+        wordGrid = g
+        gridAt = clock
+        rebuild() // a new song: draw() cross-fades to it
     }
 
     /** The beat in the time of the song at [t]: the engine clock and the song move together while it plays. */
@@ -72,11 +102,14 @@ class KaraokeEngine(
     private var lyrics: Lyrics? = null
     private var song: Song? = null
 
-    /** True once lyrics (or the news that there are none) are set for the current track. */
-    val hasLyrics: Boolean get() = lyrics != null
+    /** True once lyrics (or the news that there are none) are set for the current track, or their song is being built. */
+    val hasLyrics: Boolean get() = lyrics != null || building
+
+    private var building = false
+    private var buildGen = 0
 
     fun sync(state: PlayerState) {
-        if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key }
+        if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key; wordGrid = null; buildGen++; building = false }
         // a jump in the song (seek, the next verse) cross-fades like any other change
         if (abs(state.positionMs - pos) > 1500) crossFade()
         player = state
@@ -87,21 +120,36 @@ class KaraokeEngine(
     /** Lyrics of [track]; null while they are being fetched. Ignored when the player has moved on to another track. */
     fun setLyrics(track: TrackInfo, lyrics: Lyrics?) {
         if (track.key != player.track?.key) return
-        this.lyrics = lyrics
-        val options = options.copy(supporter = supporter)
-        song = when (lyrics) {
-            null -> null
-            is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, songEnd(track, lyrics), lyrics.lines), options.copy(wordSync = lyrics.wordSync && options.wordSync))
-            // no words: the title once, then interludes back to back
-            Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, songEnd(track, null), emptyList()), options)
+        // the job reads only what is captured here: it may run on another thread
+        val options = options.copy(supporter = supporter, open = if (supporter) null else options.open)
+        val grid = wordGrid
+        val end = songEnd(track, lyrics as? Lyrics.Synced)
+        val gen = ++buildGen
+        building = true
+        build({
+            when (lyrics) {
+                null -> null
+                // lines without word times go on the beat heard, if there is one
+                is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, end, lyrics.lines),
+                    options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid))
+                // no words: the title once, then interludes back to back
+                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList()), options)
+            }
+        }) { built ->
+            // a newer song was asked for, or the player moved on
+            if (gen != buildGen || track.key != player.track?.key) return@build
+            building = false
+            this.lyrics = lyrics
+            song = built
+            updateMode()
         }
-        updateMode()
     }
 
-    fun setOptions(options: SongOptions) {
+    /** [now] false: the song on the matrix stays as it was built, the next one gets the new options. */
+    fun setOptions(options: SongOptions, now: Boolean = true) {
         if (options == this.options) return
         this.options = options
-        rebuild()
+        if (now) rebuild()
     }
 
     private fun rebuild() {
@@ -176,10 +224,17 @@ class KaraokeEngine(
         if (t < 0 || t >= s.end) return drawIdle()
         val out = s.frameAt(t, beatAt(t))
         val end = s.items.lastOrNull()?.e ?: return out
-        if (supporter && t >= end && t < end + THANKS_MS) {
+        // the song's own picture or flash after its last word is covered by the heart past its end (the heart fades out into
+        // what comes next), so it never peeps out after it
+        val thanks = s.fx.filter { (it.type == FxType.PICT || it.type == FxType.BURST) && it.s < end + 300 && it.e > end }
+            .maxOfOrNull { it.e + 250.0 }?.let { max(it, end + THANKS_MS) } ?: (end + THANKS_MS)
+        if (supporter && t >= end && t < thanks) {
+            // the heart takes the whole matrix: laid over the song's own picture or animation it made a blob of both (owner,
+            // 13.12.2026). It cross-fades in from the last word and back out into whatever the song shows next.
             val b = Buf()
-            pict(Pic.HEART, b, t - end, THANKS_MS)
-            for (i in out.indices) if (b.a[i] > out[i]) out[i] = b.a[i]
+            pict(Pic.HEART, b, t - end, thanks - end)
+            val w = (min(1.0, (t - end) / 200) * min(1.0, (thanks - t) / 250)).toFloat()
+            for (i in out.indices) out[i] = out[i] * (1 - w) + b.a[i] * w
         }
         return out
     }

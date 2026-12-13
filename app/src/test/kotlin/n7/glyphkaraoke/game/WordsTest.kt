@@ -11,7 +11,7 @@ class WordsTest {
     fun `every derived form finds its picture`() {
         val bad = mutableListOf<String>()
         for ((pic, forms) in DICT_FORMS) for (w in forms) {
-            val got = Words.accentOf(w).first
+            val got = Words.accentOf(w).pic
             if (got != pic) bad += "$w: want $pic got $got"
         }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
@@ -19,14 +19,35 @@ class WordsTest {
 
     @Test
     fun `look-alikes bring no picture`() {
-        val bad = DICT_NONE.filter { Words.accentOf(it).first != null }.map { "$it: ${Words.accentOf(it).first}" }
+        val bad = DICT_NONE.filter { Words.accentOf(it).pic != null }.map { "$it: ${Words.accentOf(it).pic}" }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     @Test
     fun `dictionary covers all pictures`() {
         assertEquals(Pic.entries.toSet(), DICT_FORMS.keys)
-        assertTrue(DICT_FORMS.values.sumOf { it.size } >= 464)
+        assertTrue(DICT_FORMS.values.sumOf { it.size } >= 820)
+    }
+
+    @Test
+    fun `every derived form finds its trick`() {
+        val bad = mutableListOf<String>()
+        for ((trick, forms) in DICT_TRICKS) for (w in forms) {
+            val got = Words.accentOf(w).trick
+            if (got != trick) bad += "$w: want $trick got $got"
+        }
+        bad += DICT_TRICK_NONE.filter { Words.accentOf(it).trick != null }.map { "$it: ${Words.accentOf(it).trick}" }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+        assertEquals(Trick.entries.toSet(), DICT_TRICKS.keys)
+    }
+
+    @Test
+    fun `number words count and other words do not`() {
+        assertEquals(3, Words.numberOf("три,", "ТРИ"))
+        assertEquals(1, Words.numberOf("Раз", "РАЗ"))
+        assertEquals(10, Words.numberOf("10", "10"))
+        assertNull(Words.numberOf("трижды", "ТРИЖДЫ"))
+        assertNull(Words.numberOf("и раз", "И РАЗ"))
     }
 
     @Test
@@ -50,8 +71,8 @@ class WordsTest {
 
     @Test
     fun `repeated la la makes the wave, a single na does not`() {
-        assertTrue(Words.accentOf("ла", "ла ла ла").second)
-        assertTrue(!Words.accentOf("на", "я на тебя").second)
+        assertTrue(Words.accentOf("ла", "ла ла ла").wave)
+        assertTrue(!Words.accentOf("на", "я на тебя").wave)
     }
 
     @Test

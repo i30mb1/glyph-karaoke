@@ -33,16 +33,22 @@ import n7.glyphkaraoke.player.EngineFeeder
 import n7.glyphkaraoke.player.Karaoke
 import n7.glyphkaraoke.player.NowPlaying
 
-/** The home-screen widget, 4x2: the matrix with the same words and animations as the Glyph toy, and the line being sung. */
+/** The home-screen widget, 4x2: the matrix with the same words and animations as the Glyph toy, the line being sung, and back, play/pause, next. */
 class KaraokeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = WidgetDriver.kick(context)
     override fun onEnabled(context: Context) = WidgetDriver.kick(context)
     override fun onDisabled(context: Context) = WidgetDriver.kick(context)
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_TOGGLE) {
+        val act: (() -> Unit)? = when (intent.action) {
+            ACTION_TOGGLE -> NowPlaying::togglePlayPause
+            ACTION_PREV -> NowPlaying::previous
+            ACTION_NEXT -> NowPlaying::next
+            else -> null
+        }
+        if (act != null) {
             WidgetDriver.kick(context)
-            NowPlaying.togglePlayPause()
+            act()
             return
         }
         super.onReceive(context, intent)
@@ -50,6 +56,8 @@ class KaraokeWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_TOGGLE = "n7.glyphkaraoke.widget.TOGGLE"
+        const val ACTION_PREV = "n7.glyphkaraoke.widget.PREV"
+        const val ACTION_NEXT = "n7.glyphkaraoke.widget.NEXT"
     }
 }
 
@@ -69,8 +77,11 @@ object WidgetDriver {
     private var last = 0L
     private var looping = false
     private var screenOn = true
+    private var covered = false
     private var openApp: PendingIntent? = null
     private var toggle: PendingIntent? = null
+    private var prev: PendingIntent? = null
+    private var next: PendingIntent? = null
 
     private val frame = Runnable { tick() }
 
@@ -81,13 +92,19 @@ object WidgetDriver {
         }
     }
 
+    /** The app's own screen is in front ([on]) or gone: the home screen, and the widget, cannot be seen behind it. */
+    fun coveredBy(context: Context, on: Boolean) {
+        covered = on
+        if (!on) kick(context) else schedule()
+    }
+
     /** A widget was added, removed or asked for an update, or the app woke up: start, stop or redraw. */
     fun kick(context: Context) {
         val a = context.applicationContext
         app = a
         if (ids(a).isEmpty()) { shutDown(a); return }
         if (engine == null) {
-            val e = KaraokeEngine(Settings(a).options(), onToggle = NowPlaying::togglePlayPause)
+            val e = KaraokeEngine(Settings(a).options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background)
             engine = e
             feeder = EngineFeeder(a, e).also { it.start() }
             screenOn = a.getSystemService(PowerManager::class.java).isInteractive
@@ -97,6 +114,8 @@ object WidgetDriver {
             s.launch { Karaoke.state.collect { schedule() } }
             openApp = PendingIntent.getActivity(a, 0, Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
             toggle = PendingIntent.getBroadcast(a, 1, Intent(a, KaraokeWidget::class.java).setAction(KaraokeWidget.ACTION_TOGGLE), PendingIntent.FLAG_IMMUTABLE)
+            prev = PendingIntent.getBroadcast(a, 2, Intent(a, KaraokeWidget::class.java).setAction(KaraokeWidget.ACTION_PREV), PendingIntent.FLAG_IMMUTABLE)
+            next = PendingIntent.getBroadcast(a, 3, Intent(a, KaraokeWidget::class.java).setAction(KaraokeWidget.ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE)
         }
         feeder?.reloadSettings()
         schedule()
@@ -130,7 +149,7 @@ object WidgetDriver {
         val playing = Karaoke.state.value.playback?.playing == true
         // nobody sees the home screen while the phone is locked: draw again when it is unlocked
         val locked = a.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
-        val moving = screenOn && !locked && playing && e.mode != ToyMode.NO_ACCESS && e.mode != ToyMode.IDLE
+        val moving = screenOn && !locked && !covered && playing && e.mode != ToyMode.NO_ACCESS && e.mode != ToyMode.IDLE
         looping = moving
         main.removeCallbacks(frame)
         if (moving) main.postDelayed(frame, FRAME_MS)
@@ -143,6 +162,14 @@ object WidgetDriver {
         views.setOnClickPendingIntent(R.id.widget_matrix, toggle)
         val st = Karaoke.state.value
         val track = st.playback?.track
+        // the buttons: only while there is a player to drive
+        views.setViewVisibility(R.id.widget_controls, if (track == null || e.mode == ToyMode.NO_ACCESS) View.INVISIBLE else View.VISIBLE)
+        val playing = st.playback?.let { it.playing || it.starting } == true
+        views.setImageViewResource(R.id.widget_play, if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        views.setContentDescription(R.id.widget_play, a.getString(if (playing) R.string.control_pause else R.string.control_play))
+        views.setOnClickPendingIntent(R.id.widget_play, toggle)
+        views.setOnClickPendingIntent(R.id.widget_prev, prev)
+        views.setOnClickPendingIntent(R.id.widget_next_track, next)
         when {
             e.mode == ToyMode.NO_ACCESS -> texts(views, "", a.getString(R.string.widget_no_access), null)
             track == null -> texts(views, "", a.getString(R.string.widget_nothing), null)
@@ -171,10 +198,9 @@ object WidgetDriver {
     }
 
     private fun texts(views: RemoteViews, head: String, line: CharSequence, next: String?) {
+        // every view keeps its place whatever is in it: an empty one stays as a blank line
         views.setTextViewText(R.id.widget_head, head)
-        views.setViewVisibility(R.id.widget_head, if (head.isEmpty()) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.widget_line, line)
-        views.setTextViewText(R.id.widget_next, next ?: "")
-        views.setViewVisibility(R.id.widget_next, if (next.isNullOrBlank()) View.GONE else View.VISIBLE)
+        views.setTextViewText(R.id.widget_next, next.orEmpty())
     }
 }

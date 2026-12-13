@@ -27,7 +27,9 @@ class SongParityTest {
 
     private fun options(variant: String): SongOptions {
         val p = variant.split('-')
-        return SongOptions(mode = LongWords.valueOf(p[0].uppercase()), wordSync = p[1] == "sync", fx = p[2] == "fx")
+        // "grid": no word times, the beat of fixtures.js heard
+        return SongOptions(mode = LongWords.valueOf(p[0].uppercase()), wordSync = p[1] == "sync", fx = p[2] == "fx",
+            grid = if (p[1] == "grid") BeatGrid(480.0, 130.0) else null)
     }
 
     private val variants get() = rows.filter { it[0] == "item" }.map { it[1] }.distinct()
@@ -35,11 +37,14 @@ class SongParityTest {
     private fun Item.row(variant: String): String = listOf(
         "item", variant, text, s, e, pic?.name?.lowercase() ?: "-", if (wave) 1 else 0, style.name.lowercase(),
         if (inv) 1 else 0, if (rhyme) 1 else 0, if (held) 1 else 0, if (adlib) 1 else 0,
+        trick?.name?.lowercase() ?: "-", num, if (reps > 0) "$rep/$reps" else "-",
+        ((if (dots) "d" else "") + (if (caps) "c" else "") + (if (stut > 0) "s$stut" else "") + (run?.let { "r${it.first}-${it.second}" } ?: "") +
+            (if (seqN > 0) "q$seq/$seqN" else "")).ifEmpty { "-" },
         frames.joinToString("+") { f -> f.marquee?.let { "~$it" } ?: ((if (f.small) "_" else "") + f.lines.joinToString("/") + "@" + String.format(Locale.US, "%.4f", f.f)) },
     ).joinToString("|")
 
     private fun Fx.row(variant: String): String {
-        val kind = pic?.name?.lowercase() ?: inter?.name?.lowercase() ?: "-"
+        val kind = pic?.name?.lowercase() ?: inter?.name?.lowercase() ?: if (type == FxType.COUNT) Song.COUNTS[count] else "-"
         return listOf("fx", variant, type.name.lowercase(), kind, s, e).joinToString("|")
     }
 

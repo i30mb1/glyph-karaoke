@@ -10,9 +10,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import n7.glyphkaraoke.Settings
+import n7.glyphkaraoke.UnlockStore
 import n7.glyphkaraoke.beat.BeatListener
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.PlayerState
+import n7.glyphkaraoke.game.Song
 
 /**
  * Keeps a [KaraokeEngine] in step with the player: the track, play/pause and the lyrics as they change, and the position
@@ -21,6 +23,7 @@ import n7.glyphkaraoke.game.PlayerState
 class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     private val app = context.applicationContext
     private val settings = Settings(app)
+    private val unlocks = UnlockStore(app)
     private val supporter = n7.glyph.ui.support.Supporter.state(app)
     private val main = Handler(Looper.getMainLooper())
     private var scope: CoroutineScope? = null
@@ -70,6 +73,8 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
             ),
         )
         val track = p?.track
+        // a song plays and we show it: the day counts, and the pause animation it opens joins from the next song on
+        if (track != null && p.playing && unlocks.used()) engine.setOptions(settings.options(), now = false)
         if (track != null && st.lyricsFor?.key == track.key) {
             // a new Song is built only when the lyrics themselves change
             val key = track.key to st.lyrics
@@ -77,7 +82,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
                 lyricsKey = key
                 engine.setLyrics(track, st.lyrics)
             }
-            engine.offsetMs = settings.totalOffset(track.key, NowPlaying.bluetoothOutput(app))
+            engine.offsetMs = settings.delayMs(NowPlaying.bluetoothOutput(app))
         }
         // the beat, heard only while music plays and the owner turned it on
         BeatListener.hold(app, this, settings.beatSync && p?.playing == true)
@@ -85,9 +90,20 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         engine.setBeat(heard?.first, heard?.second ?: 0.0)
     }
 
-    private companion object {
-        const val RESYNC_MS = 1000L
+    companion object {
+        private val ui = Handler(Looper.getMainLooper())
+        private val songs = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        /** For [KaraokeEngine]: build songs on a background thread, hand them over on the main thread. */
+        val background: (() -> Song?, (Song?) -> Unit) -> Unit = { job, done ->
+            songs.launch {
+                val s = job()
+                ui.post { done(s) }
+            }
+        }
+
+        private const val RESYNC_MS = 1000L
         /** From the output mix to the phone's speaker. */
-        const val SPEAKER_MS = 40.0
+        private const val SPEAKER_MS = 40.0
     }
 }

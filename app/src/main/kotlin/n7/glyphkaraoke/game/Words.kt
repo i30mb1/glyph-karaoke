@@ -7,7 +7,19 @@ import kotlin.math.pow
 enum class Pic {
     HEART, STAR, SUN, MOON, FIRE, RAIN, SEA, BOOM, MONEY, BLOOD, SNOW, LIGHT, EYES, PHONE, CLOCK, CAR, SKY, SKULL, CROWN, BOLT,
     SMILE, FLOWER, HOME, NOTE,
+    BROKEN, ANGEL, DEVIL, CAT, GHOST, ROCKET, GLOBE, GAME, CODE, TREE, GIFT, RADAR, SMOKE, GLASS,
+    DOG, BFLY, GEM, LIPS, PLANE, COFFEE, CAMERA, DICE, INF, MAIL,
+    WISH, SAD, ALONE, EAR, DISCO,
 }
+
+/** What the meaning of a word does to its own letters ("падаю" drops them one by one, "снова" echoes). */
+enum class Trick {
+    GLITCH, CRACK, FALL, RISE, ECHO, MIRROR, WIND, FLIP, DRUNK, WHISPER, LOUD, FAST, WAIT, JUMP,
+    GROW, SHRINK, SHIVER, MELT, SLICE, JOIN, PART, PULSE, FLICKER, BACK,
+}
+
+/** What a word brings: its picture, whether its letters bounce (ла-ла, dance), and its trick. */
+internal data class Accent(val pic: Pic?, val wave: Boolean, val trick: Trick?)
 
 /** How a word longer than one line (25 LEDs) is shown. */
 enum class LongWords {
@@ -61,39 +73,59 @@ internal val Font = Face(FONT_SRC, FONT_SAME)
 /** The 5-row font, most letters 3 LEDs wide: for a word the big one cannot fit on one line. */
 internal val Small = Face(SMALL_SRC, FONT_SAME)
 
-/** A word as it is drawn: upper case, cleaned; [q] and [ex] say it had a question or exclamation mark. */
-internal data class Shown(val s: String, val q: Boolean, val ex: Boolean)
+/** A word as it is drawn: upper case, cleaned; [q], [ex] and [dots] say it had a question mark, an exclamation mark, "...". */
+internal data class Shown(val s: String, val q: Boolean, val ex: Boolean, val dots: Boolean)
 
 internal object Words {
     private val HOMO = mapOf('A' to 'А', 'B' to 'В', 'C' to 'С', 'E' to 'Е', 'H' to 'Н', 'K' to 'К', 'M' to 'М', 'O' to 'О', 'P' to 'Р', 'T' to 'Т', 'X' to 'Х', 'Y' to 'У')
-    private val VOW = "АЕИОУЫЭЮЯAEIOUY".toSet()
+    private val VOW = "АЕИОУЫЭЮЯІЇЄAEIOUY".toSet()
     private const val HY = 4 // '-' is 3 wide + 1 gap
-    private val CYRILLIC = Regex("[А-Я]")
+    private val CYRILLIC = Regex("[А-ЯІЇЄҐЎ]")
     private val LOOKALIKE = Regex("[ABCEHKMOPTXY]")
+
+    private val DOTS = Regex("\\.\\.\\.|…")
+    private val STUTTER = Regex("^(([a-zа-яіїєґў])-)+(?=\\2)")
 
     fun low(s: String) = s.lowercase().replace('ё', 'е')
 
-    /** Upper case; Ё as Е; Latin look-alikes inside a Cyrillic word become Cyrillic ("умиpай" in LRCLIB). */
+    /** A word written in capitals inside an ordinary line is shouted. */
+    fun isCaps(w: String) = w == w.uppercase() && w.count { it in 'A'..'Z' || it in 'a'..'z' || it in 'А'..'я' || it in "ЁёІЇЄҐЎіїєґў" } >= 2
+
+    /** "п-п-прощай" -> "прощай" and how many times its first letter stutters. */
+    fun unstutter(raw: String): Pair<String, Int> {
+        var n = 0
+        val out = raw.split(' ').joinToString(" ") { w ->
+            val m = STUTTER.find(low(w)) ?: return@joinToString w
+            n = maxOf(n, m.value.length / 2)
+            w.substring(m.value.length)
+        }
+        return out to n
+    }
+
+    /**
+     * Upper case; Ё as Е; other alphabets as letters the font has ([Fold]); Latin look-alikes inside a Cyrillic word become
+     * Cyrillic ("умиpай" in LRCLIB).
+     */
     fun display(raw: String): Shown {
-        var s = raw.uppercase().replace('Ё', 'Е')
+        var s = Fold.fold(raw).uppercase().replace('Ё', 'Е')
         s = s.split(' ').joinToString(" ") { w -> if (CYRILLIC.containsMatchIn(w)) LOOKALIKE.replace(w) { HOMO.getValue(it.value[0]).toString() } else w }
         val q = '?' in s
         val ex = '!' in s
         s = s.replace(Regex("[’`]"), "'")
-            .replace(Regex("[^А-ЯA-Z0-9\\-' ]"), "")
+            .replace(Regex("[^А-ЯІЇЄҐЎA-Z0-9\\-' ]"), "")
             .replace(Regex("(^|\\s)'+|'+(\\s|$)"), "$1$2")
             .replace(Regex("\\s+"), " ")
             .replace(Regex("^-+|-+$"), "")
             .trim()
-        return Shown(s, q, ex)
+        return Shown(s, q, ex, DOTS.containsMatchIn(raw))
     }
 
-    fun syllables(s: String) = maxOf(1, s.uppercase().replace('Ё', 'Е').count { it in VOW })
+    fun syllables(s: String) = maxOf(1, Fold.fold(s).uppercase().replace('Ё', 'Е').count { it in VOW })
 
     /** Penalty for a break before position [p] (0 best), null where hyphenation forbids it. */
     fun breakPen(s: String, p: Int): Double? {
         if (s.substring(0, p).none { it in VOW } || s.substring(p).none { it in VOW }) return null
-        if (s[p] in "ЬЪЙ") return null
+        if (s[p] in "ЬЪЙЎ") return null
         val a = s[p - 1]
         val b = s[p]
         if (a == '-' || a == ' ') return 0.0
@@ -102,7 +134,7 @@ internal object Words {
         val vb = b in VOW
         if (!va && vb) return null // ХОЧ|ЕШЬ: a consonant never leaves its vowel
         if (va && !vb) return if (p + 1 < s.length && s[p + 1] in VOW) 0.0 else 2.5 // ПО|ЖА best; ТО|ЛЬКО poor
-        if (!va && !vb) return if (a in "ЬЙ" || a == b) 0.0 else 1.0 // ТОЛЬ|КО, ГРУП|ПА best; СЛАД|КИХ fair
+        if (!va && !vb) return if (a in "ЬЙЎ" || a == b) 0.0 else 1.0 // ТОЛЬ|КО, ГРУП|ПА best; СЛАД|КИХ fair
         return 3.0 // ДУМА|Ю: last resort
     }
 
@@ -188,7 +220,7 @@ internal object Words {
         return parts.map { WordFrame(listOf(it), null, len(it) / tot) }
     }
 
-    private fun tokens(s: String) = low(s).replace(Regex("[^a-zа-я\\- ]"), "").split(Regex("\\s+")).map { it.trim('-') }.filter { it.isNotEmpty() }
+    fun tokens(s: String) = low(s).replace(Regex("[^a-zа-яіїєґў\\- ]"), "").split(Regex("\\s+")).map { it.trim('-') }.filter { it.isNotEmpty() }
 
     private fun isWaveTok(t: String, line: List<String>): Boolean {
         val parts = t.split('-').filter { it.isNotEmpty() }
@@ -198,18 +230,31 @@ internal object Words {
         return false
     }
 
-    /** The picture of [raw] (null if none) and whether it makes the letters bounce; [lineText] tells repeated "на на". */
-    fun accentOf(raw: String, lineText: String? = null): Pair<Pic?, Boolean> {
+    /** The picture and the trick of [raw] (null if none) and whether its letters bounce; [lineText] tells repeated "на на". */
+    fun accentOf(raw: String, lineText: String? = null): Accent {
         val line = tokens(lineText ?: raw)
         var pic: Pic? = null
+        var trick: Trick? = null
         var wave = false
         for (t in tokens(raw)) {
             if (pic == null) {
                 for (r in ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
             }
+            if (trick == null) {
+                for (r in TRICK_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { trick = r.trick; break }
+            }
             if (isWaveTok(t, line) || DANCE_RULE.containsMatchIn(t)) wave = true
         }
-        return pic to wave
+        return Accent(pic, wave, trick)
+    }
+
+    private val DIGITS = Regex("^[0-9]{1,2}$")
+
+    /** The number a counting word stands for ("три", "three", "3"); null for anything else. [shown] is the cleaned text. */
+    fun numberOf(raw: String, shown: String): Int? {
+        if (DIGITS.matches(shown)) return shown.toInt()
+        val tk = tokens(raw)
+        return if (tk.size == 1) NUMBER_WORDS[tk[0]] else null
     }
 }
 

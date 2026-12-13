@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.audiofx.Visualizer
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -17,7 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * Hears the beat of whatever the phone plays: the system Visualizer on the output mix (session 0) gives about 20 spectra a
  * second of the sound going out, to the speaker or to headphones alike; nothing is recorded or kept, the spectra only feed
  * [BeatTracker]. Needs the record-audio permission (Android asks it for any look at the sound). One Visualizer for the whole
- * app (two of them fight over the output mix), held by leases. Main thread.
+ * app (two of them fight over the output mix), held by leases. [hold] and [heard] on the main thread; the Visualizer lives
+ * on its own thread, which gets its spectra and fits the beat (that fit took a quarter of the main thread and made the
+ * screen stutter).
  */
 object BeatListener {
 
@@ -30,6 +33,8 @@ object BeatListener {
 
     private const val TAG = "BeatListener"
     private val main = Handler(Looper.getMainLooper())
+    /** The Visualizer is made here, so its spectra come here too. */
+    private val worker by lazy { Handler(HandlerThread("beat").apply { start() }.looper) }
     private val holders = HashSet<Any>()
     private var viz: Visualizer? = null
     private val detector = OnsetDetector()
@@ -42,12 +47,17 @@ object BeatListener {
     /** [holder] wants the beat (or no longer does, [on] false). Starts and stops the Visualizer as needed. */
     fun hold(context: Context, holder: Any, on: Boolean) {
         if (on) holders += holder else holders -= holder
-        if (holders.isEmpty()) { release(); _state.value = State(Status.OFF, null); return }
-        if (viz != null) return
-        val app = context.applicationContext
-        if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        val want = holders.isNotEmpty()
+        if (want && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             _state.value = State(Status.NO_PERMISSION, null); return
         }
+        worker.post { apply(want) }
+    }
+
+    /** On the worker: start or stop the Visualizer. */
+    private fun apply(want: Boolean) {
+        if (!want) { release(); _state.value = State(Status.OFF, null); return }
+        if (viz != null) return
         if (SystemClock.elapsedRealtime() < retryAt) return
         try {
             val v = Visualizer(0)
