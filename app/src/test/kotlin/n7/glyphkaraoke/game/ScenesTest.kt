@@ -34,10 +34,12 @@ class ScenesTest {
     }
 
     @Test
-    fun `the beat warp keeps the average speed and the pool mixes scenes in`() {
+    fun `the beat lurch never runs back and the pool mixes scenes in`() {
         val g = BeatGrid(500.0, 120.0)
-        for (n in 0..10) assertEquals(120.0 + n * 500, g.warp(120.0 + n * 500), 1e-6)
-        assertTrue(g.warp(120.0 + 100) > 220.0) // a lurch just after the beat
+        for (n in 0..10) assertEquals(0.0, g.at(120.0 + n * 500).lurchMs(), 1e-6)
+        assertTrue(g.at(120.0 + 100).lurchMs() > 100.0) // a lurch just after the beat
+        var last = Double.NEGATIVE_INFINITY
+        for (t in 0..3000) { val w = t + g.at(t.toDouble()).lurchMs(); assertTrue(w >= last - 1e-9); last = w }
         val pool = Inter.pool(scenes = true, supporter = false)
         assertEquals(Inter.UFO, pool[0])
         assertTrue(pool.containsAll(Inter.SCENES) && pool.containsAll(Inter.BASIC) && Inter.FAMILY.none { it in pool })
@@ -50,7 +52,7 @@ class ScenesTest {
         val inters = s.fx.filter { it.type == FxType.INTER }
         assertTrue(inters.size >= 5)
         assertTrue(inters.all { it.e - it.s <= Song.PAUSE_MAX + Song.XF })
-        val f = s.frameAt(30_000.0, BeatGrid(480.0, 10.0))
+        val f = s.frameAt(30_000.0, BeatGrid(480.0, 10.0).at(30_000.0))
         assertTrue(f.any { it > 0.2f })
     }
 }

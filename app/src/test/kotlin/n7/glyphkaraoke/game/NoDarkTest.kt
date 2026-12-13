@@ -30,7 +30,7 @@ class NoDarkTest {
                 var dark = 0.0
                 var t = 300.0
                 while (t < 69_000) {
-                    val lit = s.frameAt(t, beat).count { it > 0.15f }
+                    val lit = s.frameAt(t, beat?.at(t)).count { it > 0.15f }
                     dark = if (lit < 4) dark + 20 else 0.0
                     assertTrue("dark for ${dark.toInt()} ms at ${t.toInt()} with $opt, beat $beat", dark <= 120)
                     t += 20

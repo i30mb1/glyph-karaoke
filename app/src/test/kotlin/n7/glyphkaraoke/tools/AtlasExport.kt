@@ -169,7 +169,7 @@ class AtlasExport {
     }
 
     private fun frames(s: Song, beat: BeatGrid? = BeatGrid(500.0, 0.0)): List<FloatArray> =
-        (0 until s.end step STEP).map { s.frameAt(it.toDouble(), beat) }
+        (0 until s.end step STEP).map { s.frameAt(it.toDouble(), beat?.at(it.toDouble())) }
 
     private fun draw(len: Long, f: (Buf, Double) -> Unit): List<FloatArray> =
         (0 until len step STEP).map { t -> Buf().also { f(it, t.toDouble()) }.a }

@@ -26,6 +26,21 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     private var scope: CoroutineScope? = null
     private var lyricsKey: Any? = null
 
+    /** Where the sound went at the last [push] (asked once a second, not on every hit). */
+    private var bluetoothNow = false
+
+    /**
+     * Every hit heard goes to the engine at once, to land when its sound reaches the ear: the hit is seen about
+     * [HEARD_LATE_MS] after it starts, and the sound leaves the speaker (or Bluetooth) later still.
+     */
+    private val beat = BeatListener.Listener { kickAt, periodMs, level ->
+        if (!settings.beatSync) return@Listener
+        engine.beatLevel = level
+        if (kickAt == null) return@Listener
+        val out = if (bluetoothNow) Settings.BT_DELAY_MS else SPEAKER_MS
+        engine.kick(out - HEARD_LATE_MS - (SystemClock.elapsedRealtime() - kickAt), periodMs)
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             push()
@@ -39,6 +54,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
         s.launch { Karaoke.state.collect { push() } }
+        BeatListener.listen(beat, true)
         main.postDelayed(tick, RESYNC_MS)
     }
 
@@ -46,6 +62,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         scope?.cancel() ?: return
         scope = null
         main.removeCallbacks(tick)
+        BeatListener.listen(beat, false)
         BeatListener.hold(app, this, false)
         Karaoke.stop()
     }
@@ -79,15 +96,16 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
             }
             engine.offsetMs = settings.totalOffset(track.key, NowPlaying.bluetoothOutput(app))
         }
+        bluetoothNow = NowPlaying.bluetoothOutput(app)
         // the beat, heard only while music plays and the owner turned it on
         BeatListener.hold(app, this, settings.beatSync && p?.playing == true)
-        val heard = BeatListener.heard(if (NowPlaying.bluetoothOutput(app)) Settings.BT_DELAY_MS else SPEAKER_MS)
-        engine.setBeat(heard?.first, heard?.second ?: 0.0)
     }
 
     private companion object {
         const val RESYNC_MS = 1000L
         /** From the output mix to the phone's speaker. */
         const val SPEAKER_MS = 40.0
+        /** A hit is seen once the 21 ms window holds it: about this long after it starts. */
+        const val HEARD_LATE_MS = 15.0
     }
 }

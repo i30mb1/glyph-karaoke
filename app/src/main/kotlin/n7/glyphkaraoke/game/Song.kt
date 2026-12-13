@@ -25,25 +25,33 @@ data class SongOptions(
     val scenes: Boolean = false,
 )
 
-/** The beat in song time: a beat every [periodMs], one of them at [anchorMs]. */
+/**
+ * The beat at the moment drawn: [count] beats so far with the fraction (the whole part goes up by one on every beat heard),
+ * one about every [periodMs]; [level] how loud the music is, 0..1.
+ */
+data class BeatNow(val count: Double, val periodMs: Double, val level: Double = 1.0) {
+    /** 0 on the beat, rising to 1 just before the next. */
+    val phase: Double get() = count - floor(count)
+
+    /**
+     * How far ahead the pause animations run: a lurch forward on the beat, slowing to the next, 0 again on it; added to
+     * the animation's own time it never goes back ([lurchMs] + time grows at 3 (1 - phase)² of the speed).
+     */
+    fun lurchMs(): Double {
+        val e = 1 - phase
+        return periodMs * (1 - e * e * e - phase)
+    }
+
+    /** Brightness of the pause animations: full on the beat, a quarter lower just before the next; dimmer when quiet. */
+    fun pulse(): Double = (0.75 + 0.25 * exp(-phase * 4)) * (0.6 + 0.4 * level.coerceIn(0.0, 1.0))
+}
+
+/** An even beat in song time (the atlas and tests): a beat every [periodMs], one of them at [anchorMs]. */
 data class BeatGrid(val periodMs: Double, val anchorMs: Double) {
     /** Beats since the anchor, with the fraction. */
     fun count(t: Double) = (t - anchorMs) / periodMs
 
-    /** Song time to animation time: a lurch forward on every beat, slowing to the next; the same speed on average. */
-    fun warp(t: Double): Double {
-        val x = count(t)
-        val n = floor(x)
-        val ph = x - n
-        val e = 1 - ph
-        return anchorMs + periodMs * (n + 1 - e * e * e)
-    }
-
-    /** Brightness of the pause animations: full on the beat, a quarter lower just before the next. */
-    fun pulse(t: Double): Double {
-        val x = count(t)
-        return 0.75 + 0.25 * exp(-(x - floor(x)) * 4)
-    }
+    fun at(t: Double, level: Double = 1.0) = BeatNow(count(t), periodMs, level)
 }
 
 /** How the words of a line come in. */
@@ -310,7 +318,7 @@ internal fun titleText(song: Song) = Words.display("${song.artist} - ${song.titl
 internal fun titleDur(song: Song): Long = rnd((Font.width(titleText(song)) + 25) / 16.0 * 1000).toLong()
 
 /** Draws the song at [t] ms: 625 values 0..1. Pure: the same song and time always give the same frame. */
-fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
+fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
     val text = Buf()
     val dec = Buf()
     val moving = Buf()
@@ -332,10 +340,10 @@ fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
             FxType.BURST -> inter(Inter.RIPPLE, dec, tau * 1.6, d * 1.6)
             FxType.INTER -> {
                 val k = f.inter!!
-                val bc = beat?.count(t) ?: (t / 500)
-                // on the beat: scenes dance to the beat count, the rest step in time; without one they run as drawn
+                val bc = beat?.count ?: (t / 500)
+                // on the beat: scenes dance to the beat count, the rest lurch forward on every beat; without one they run as drawn
                 if (beat == null || k in Inter.SCENES) inter(k, moving, tau, d, bc)
-                else inter(k, moving, beat.warp(t) - beat.warp(f.s.toDouble()), beat.warp(f.e.toDouble()) - beat.warp(f.s.toDouble()), bc)
+                else inter(k, moving, min(d, tau + beat.lurchMs()), d, bc)
             }
             FxType.COUNT -> {
                 val lit = 3 - floor(3 * tau / d).toInt()
@@ -345,7 +353,7 @@ fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
             FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
         }
     }
-    val pulse = beat?.pulse(t)?.toFloat() ?: 1f
+    val pulse = beat?.pulse()?.toFloat() ?: 1f
     for (i in dec.a.indices) { val v = moving.a[i] * pulse; if (v > dec.a[i]) dec.a[i] = v }
     val out = FloatArray(Grid.N * Grid.N)
     val tx = text.a
