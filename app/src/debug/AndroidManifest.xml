@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: a silent player for checking the karaoke on an emulator without a music app. -->
+        <activity
+            android:name=".debug.FakePlayerActivity"
+            android:exported="true" />
+    </application>
+</manifest>

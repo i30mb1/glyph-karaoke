@@ -40,6 +40,9 @@ data class Playback(
  */
 object NowPlaying {
 
+    /** `MediaMetadata.METADATA_KEY_ADVERTISEMENT`, hidden from the public SDK. */
+    private const val KEY_ADVERTISEMENT = "android.media.metadata.ADVERTISEMENT"
+
     private val _state = MutableStateFlow<Playback?>(null)
     val state: StateFlow<Playback?> = _state.asStateFlow()
 
@@ -142,13 +145,26 @@ object NowPlaying {
             ?: all.filter { it.packageName == current?.packageName }.firstOrNull()
             ?: all.firstOrNull { it.playbackState!!.state == PlaybackState.STATE_PAUSED }
         current = pick
-        _state.value = pick?.let(::toPlayback)
+        _state.value = pick?.let(::toPlayback)?.let(::steady)
+    }
+
+    /**
+     * YouTube Music sometimes reports position 0 in the middle of a song with a fresh timestamp. A jump back to the first
+     * 1.5 s of the same playing track after more than 5 s played is taken for that glitch and ignored; real seeks there are rare.
+     */
+    private fun steady(p: Playback): Playback {
+        val prev = _state.value ?: return p
+        if (prev.track != p.track || !prev.playing || !p.playing) return p
+        val now = SystemClock.elapsedRealtime()
+        return if (p.positionMs <= 1500 && prev.positionAt(now) > 5000) prev else p
     }
 
     private fun toPlayback(c: MediaController): Playback? {
         val md = c.metadata ?: return null
         val ps = c.playbackState ?: return null
         val title = md.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: return null
+        // Spotify Free: ads come as tracks; they have no words
+        if (md.getLong(KEY_ADVERTISEMENT) != 0L || md.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)?.startsWith("spotify:ad:") == true) return null
         val artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
             ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
         val track = TrackInfo(title, artist, md.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(), md.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0))

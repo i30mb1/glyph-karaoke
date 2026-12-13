@@ -33,6 +33,7 @@ object Karaoke {
     private var scope: CoroutineScope? = null
     private var fetch: Job? = null
     private var lrclib: Lrclib? = null
+    private const val MAX_SONG_MS = 15 * 60_000L
 
     fun start(context: Context) {
         NowPlaying.start(context)
@@ -65,6 +66,8 @@ object Karaoke {
         _state.value = _state.value.copy(lyricsFor = track, lyrics = null)
         if (track == null) return
         val client = lrclib ?: return
+        // podcasts, audiobooks and hour-long mixes: no song words to look for
+        if (track.durationMs > MAX_SONG_MS) { _state.value = _state.value.copy(lyrics = Lyrics.NotFound); return }
         fetch = scope?.launch {
             val lyrics = client.lyricsFor(track)
             if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = lyrics)
