@@ -64,6 +64,9 @@
     <string name="how_1">Allow notification access and turn on Glyph Karaoke in Glyph Toys</string>
     <string name="how_2">Play a song in any player: its words light up on the back, in time</string>
     <string name="how_3">Long press the Glyph button to pause or play</string>
+    <string name="how_widget_1">Allow notification access and add the widget to the home screen</string>
+    <string name="how_widget_2">Play a song in any player: its words light up on the widget, in time</string>
+    <string name="how_widget_3">Tap the dots of the widget to pause or play</string>
 
     <string name="lyrics_credit">Words from lrclib.net, the open lyrics database. They belong to their authors.</string>
     <string name="glyph_toys">Glyph Toys</string>

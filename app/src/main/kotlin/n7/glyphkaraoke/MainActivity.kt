@@ -207,7 +207,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
                         SettingsCard(settings, onChanged = feeder::reloadSettings)
-                        HowCard()
+                        HowCard(glyph)
                         Text(stringResource(R.string.lyrics_credit), style = N7Type.Caption, color = N7Colors.InkSubtle)
                         if (glyph && toyOpened) {
                             N7Button(
@@ -405,13 +405,19 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun HowCard() {
+private fun HowCard(glyph: Boolean) {
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionLabel(stringResource(R.string.how_title))
-            Step("1", stringResource(R.string.how_1))
-            Step("2", stringResource(R.string.how_2))
-            Step("3", stringResource(R.string.how_3))
+            if (glyph) {
+                Step("1", stringResource(R.string.how_1))
+                Step("2", stringResource(R.string.how_2))
+                Step("3", stringResource(R.string.how_3))
+            } else {
+                Step("1", stringResource(R.string.how_widget_1))
+                Step("2", stringResource(R.string.how_widget_2))
+                Step("3", stringResource(R.string.how_widget_3))
+            }
         }
     }
 }

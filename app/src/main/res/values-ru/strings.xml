@@ -61,6 +61,9 @@
     <string name="how_1">Дай доступ к уведомлениям и включи Glyph Karaoke в Glyph-игрушках</string>
     <string name="how_2">Включи песню в любом плеере: её слова загорятся на задней панели в такт</string>
     <string name="how_3">Долгое нажатие на кнопку Glyph — пауза или играть</string>
+    <string name="how_widget_1">Дай доступ к уведомлениям и добавь виджет на рабочий стол</string>
+    <string name="how_widget_2">Включи песню в любом плеере: её слова загорятся на виджете в такт</string>
+    <string name="how_widget_3">Нажми на точки виджета — пауза или играть</string>
 
     <string name="lyrics_credit">Слова из lrclib.net, открытой базы текстов песен. Они принадлежат авторам.</string>
     <string name="glyph_toys">Glyph-игрушки</string>

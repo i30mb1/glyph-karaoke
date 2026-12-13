@@ -91,7 +91,7 @@ object WidgetDriver {
             engine = e
             feeder = EngineFeeder(a, e).also { it.start() }
             screenOn = a.getSystemService(PowerManager::class.java).isInteractive
-            a.registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) })
+            a.registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) })
             val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             scope = s
             s.launch { Karaoke.state.collect { schedule() } }
@@ -128,7 +128,9 @@ object WidgetDriver {
         last = now
         render(a, e, values)
         val playing = Karaoke.state.value.playback?.playing == true
-        val moving = screenOn && playing && e.mode != ToyMode.NO_ACCESS && e.mode != ToyMode.IDLE
+        // nobody sees the home screen while the phone is locked: draw again when it is unlocked
+        val locked = a.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+        val moving = screenOn && !locked && playing && e.mode != ToyMode.NO_ACCESS && e.mode != ToyMode.IDLE
         looping = moving
         main.removeCallbacks(frame)
         if (moving) main.postDelayed(frame, FRAME_MS)
