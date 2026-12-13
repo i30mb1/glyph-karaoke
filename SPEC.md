@@ -1,8 +1,8 @@
 # Glyph Karaoke: concept spec (draft for the owner's review)
 
 Package `n7.glyphkaraoke` (family style, like `n7.glyphpet`; the Android Studio skeleton has `n7.glyph.musics`, settled when the project is regenerated), project `D:\AndroidProject\GlyphMusics`. One Glyph Toy: the words of the song playing on the phone,
-one word at a time, big, on time, on the Glyph Matrix of the Nothing Phone (3). Accent words get their picture, and about every
-20 s a short animation fills a pause between lines.
+one word at a time, big, on time, on the Glyph Matrix of the Nothing Phone (3). Accent words get their picture, and an animation
+fills every pause where nobody sings.
 
 Look and timing are prototyped in `docs/design/lyrics/` (`index.html`, `engine.js`; the Kotlin engine mirrors `engine.js`).
 Where this spec and the prototype differ, the spec wins.
@@ -126,10 +126,10 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
 - **Rhythm**: `!` shakes the word 350 ms; `?` slides a question mark up under the word; a word held ≥ 1 s grows a bar under itself and its last letter trembles (vibrato);
   ла-ла / на-на / оу / yeah make the letters bounce (weak syllables like «на» only when repeated, it is also a preposition);
   a repeated line (chorus) flashes the rim on its first word and sends rings in the pause after it.
-- **Every 20 s** (11 interludes in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
-  rain, wireframe cube, wave): in the first pause ≥ 1.3 s that comes ≥ 20 s after the last interlude, a 1-3 s interlude. Long instrumentals
-  (≥ 6 s) are filled with 4.2 s interludes, then the 1.5 s countdown. If 20 s pass with no pause, a comet runs round the rim (rim only,
-  halo-protected) over the words. Never over an accent picture.
+- **Pauses without words** (11 interludes in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
+  rain, wireframe cube, wave): a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it, then the 1.5 s countdown before the
+  words. Nothing runs over the words, and short pauses between lines stay dark (owner, 13.12.2026: the 20 s inserts and the rim comet
+  interrupted the song). Never over an accent picture.
 - Brightness: words 100 %; decorations 40-80 %, so the word always leads.
 
 ## 5a. Supporter
@@ -180,7 +180,7 @@ head is the one red element.
   too short, items never overlap, no item crosses the next line.
 - Accents: the prototype's table of 464 forms in 24 pictures and 51 look-alikes (generated into the Kotlin tests by `gen_tables.js`) (`dict_test` in the prototype), RU and EN; «на» alone→nothing, «на-на»→wave.
 - Layout: ХОЧЕШЬ→ХО/ЧЕШЬ, ЗВЕЗДЫ→ЗВЕЗ/ДЫ, MAYBE→MAY/BE, ПОЖАЛУЙСТА, АПЕЛЬСИНОВ, THROUGH, AROUND, ENOUGH→marquee.
-- Schedule: Земфира fragment → first interlude ≥ 20 s, the 17 s instrumental filled and ends with a countdown.
+- Schedule: Земфира fragment → the 17 s instrumental is one interlude and ends with a countdown; no interlude in pauses < 3 s.
 - Invariants over long random runs: 625 values in range, only visible cells lit, decorations never next to a letter.
 - Parity: `fixtures.js` renders a made-up song (4 option sets), all 24 pictures and 11 interludes; the Kotlin engine must match every
   cell (`SongParityTest`, `PicturesParityTest`).

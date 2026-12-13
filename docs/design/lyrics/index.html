@@ -79,9 +79,8 @@
   <div class="legend">
     <span><b style="background:#8c8c8c"></b>слово</span>
     <span><b style="background:#fff"></b>акцентное слово</span>
-    <span><b style="background:#5a5a5a"></b>вставка раз в 20 с / проигрыш</span>
+    <span><b style="background:#5a5a5a"></b>анимация в паузе без слов</span>
     <span><b style="background:#bdbdbd"></b>картинка после акцента, вспышка припева</span>
-    <span><b style="border:1px solid #bdbdbd"></b>комета поверх слов</span>
   </div>
 
   <h2>Акцентные слова</h2>
@@ -105,8 +104,8 @@
   <p class="lead">В строку по центру влезает 25 точек — это 4–5 букв. Выбрано: если слово делится на две строки по 4 буквы по правилам переноса (ХО / ЧЕШЬ, ЗВЕЗ / ДЫ, MAY / BE) — две строки; иначе — бегущая строка: начало слова видно сразу, к 85 % его времени видно конец. Бегущей строке нужно 0,45 с плюс 22 мс на каждую точку прокрутки; не хватает — время берётся у соседнего протянутого слова. Остальные способы — для сравнения.</p>
   <div class="grid" id="g-long"></div>
 
-  <h2>Вставки раз в 20 секунд</h2>
-  <p class="lead">11 анимаций по очереди. Раз в 20 секунд, в ближайшей паузе между строками, — короткая анимация. Длинный проигрыш заполняется ими целиком, за 1,5 с до слов — отсчёт тремя точками. Если пауз нет больше 20 секунд, по краю матрицы пробегает комета, не задевая слов. Песня начинается с бегущей строки «исполнитель — название», если до первых слов есть время.</p>
+  <h2>Анимации в паузах</h2>
+  <p class="lead">11 анимаций по очереди. Только там, где никто не поёт (вступление, проигрыш, конец) и пауза не короче 3 с: одна анимация на всю паузу, за 1,5 с до слов — отсчёт тремя точками. Поверх слов анимаций нет. Песня начинается с бегущей строки «исполнитель — название», если до первых слов есть время.</p>
   <div class="grid" id="g-inter"></div>
 
   <h2>Шрифт: 7 точек в высоту, кириллица и латиница</h2>
@@ -190,7 +189,6 @@ function drawTimeline() {
     const x0 = X(f.s), w = Math.max(2, X(f.e) - X(f.s));
     if (f.type === 'inter' || f.type === 'title' || f.type === 'count') { ctx.fillStyle = '#5a5a5a'; ctx.fillRect(x0, H * 0.18, w, H * 0.64); }
     if (f.type === 'pict' || f.type === 'burst') { ctx.fillStyle = '#bdbdbd'; ctx.fillRect(x0, H * 0.3, w, H * 0.4); }
-    if (f.type === 'overlay') { ctx.strokeStyle = '#bdbdbd'; ctx.lineWidth = DPR; ctx.strokeRect(x0, H * 0.1, w, H * 0.8); }
   }
   for (const it of song.items) {
     ctx.fillStyle = it.acc || it.wave ? '#fff' : '#8c8c8c';
@@ -218,8 +216,8 @@ function updateMain() {
     lineEl.innerHTML = items.map(i => `<span class="${i === it ? 'on' : ''} ${i.acc ? 'acc' : ''}">${i.raw}</span>`).join(' ') || '<span>…</span>';
   }
   chipsEl.innerHTML = info.labels.map(l => `<span class="chip">${l}</span>`).join('');
-  const nextFx = song.fx.find(f => (f.type === 'inter' || f.type === 'overlay') && f.s > state.t);
-  timeEl.textContent = `${fmt(state.t)} / ${fmt(song.end)}` + (nextFx ? ` · следующая вставка через ${Math.ceil((nextFx.s - state.t) / 1000)} с` : '');
+  const nextFx = song.fx.find(f => f.type === 'inter' && f.s > state.t);
+  timeEl.textContent = `${fmt(state.t)} / ${fmt(song.end)}` + (nextFx ? ` · следующая анимация через ${Math.ceil((nextFx.s - state.t) / 1000)} с` : '');
   // playhead
   const ctx = tl.getContext('2d');
   drawTimelineCached();
@@ -302,7 +300,6 @@ const fxSong = (fx, end, lines) => ({ title: 'Земфира', artist: '', items
 const titled = GM.buildSong({ title: 'Хочешь?', artist: 'Земфира', end: 9000, lines: [] }, { wordSync: true, fx: true, noInterlude: true });
 tile('g-inter', 'Название песни', 'бегущая строка в начале песни, если до слов есть время', titled);
 tile('g-inter', 'Отсчёт', 'три точки гаснут перед словами после проигрыша', fxSong([{ type: 'count', s: 0, e: 1500 }], 1800));
-tile('g-inter', 'Комета поверх слов', 'если 20 с не было паузы: только по краю, буквы не трогает', fxSong([{ type: 'overlay', s: 0, e: 2000 }], 2300, [{ s: 0, e: 2300, text: 'Тебя', w: [['Тебя', 0]] }]));
 
 // ---------- try a word
 const tryIn = document.getElementById('tryIn'), tryOut = document.getElementById('tryOut');

@@ -48,7 +48,7 @@ internal class Item(
     var rhyme = false
 }
 
-internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, OVERLAY }
+internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT }
 
 internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = null, val inter: Inter? = null, val long: Boolean = false)
 
@@ -67,7 +67,7 @@ class Song internal constructor(
         /** Shortest time a word stays alone on the matrix: quicker words are glued to the next one or take its time. */
         const val MIN_SHOW = 240L
         /** About this often something happens when the words leave no pause. */
-        const val EVERY = 20000L
+        const val PAUSE_MIN = 3000L
 
         fun build(src: SongSource, opt: SongOptions): Song = SongBuilder(src, opt).build()
     }
@@ -221,8 +221,8 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             prevLast = li.last()
         }
         gaps += Gap(prevEnd, song.end, prevLast, null, song.lineItems.isEmpty())
-        var lastFx = 0L
-        var rot = 0
+        // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
+        var rot = song.title.sumOf { it.code }
         val pool = if (opt.supporter) Inter.entries else Inter.BASIC
         val pick = { pool[(rot++) % pool.size] }
         for (g in gaps) {
@@ -243,40 +243,11 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 if (b - a >= td + 800) { fx += Fx(FxType.TITLE, a, a + td); a += td + 200 }
             }
             if (opt.noInterlude) continue
+            // an animation only where nobody sings (intro, solo, outro): one for the whole pause, never over the words
             val len = b - a
             val cd = if (g.before != null && len >= 4000) 1500L else 0L
-            if (len >= 6000) {
-                var s = a
-                val e = b - cd
-                while (e - s >= 1500) {
-                    var d = min(4200L, e - s)
-                    if (e - s - d < 1500) d = e - s
-                    fx += Fx(FxType.INTER, s, s + d, inter = pick(), long = true)
-                    s += d
-                }
-                lastFx = e
-            } else if (len >= 1300 && a - lastFx >= Song.EVERY) {
-                val d = min(len - cd - 100, 3000L)
-                if (d >= 1000) { fx += Fx(FxType.INTER, a, a + d, inter = pick()); lastFx = a }
-            }
+            if (len >= Song.PAUSE_MIN) fx += Fx(FxType.INTER, a, b - (if (cd > 0) cd else 100L), inter = pick(), long = true)
             if (cd > 0) fx += Fx(FxType.COUNT, b - cd, b)
-        }
-        if (!opt.noInterlude) {
-            // no pause long enough for 20 s: a comet runs round the rim over the words
-            val marks = fx.filter { it.type == FxType.INTER || it.type == FxType.TITLE }.map { it.s to it.e }.sortedBy { it.first }
-            var prev = 0L
-            val add = ArrayList<Fx>()
-            for ((s, e) in marks + (song.end to song.end)) {
-                var t = prev + Song.EVERY
-                while (t + 2000 < s - 2000) {
-                    val busy = fx.firstOrNull { (it.type == FxType.PICT || it.type == FxType.BURST) && it.s < t + 2000 && it.e > t }
-                    if (busy != null) { t = busy.e + 100; continue }
-                    add += Fx(FxType.OVERLAY, t, t + 2000)
-                    t += Song.EVERY
-                }
-                prev = max(prev, e)
-            }
-            fx += add
         }
         return fx.sortedBy { it.s }
     }
@@ -300,7 +271,6 @@ fun Song.frameAt(t: Double): FloatArray {
             FxType.PICT -> pict(f.pic!!, dec, tau, d)
             FxType.BURST -> inter(Inter.RIPPLE, dec, tau * 1.6, d * 1.6)
             FxType.INTER -> inter(f.inter!!, dec, tau, d)
-            FxType.OVERLAY -> comet(dec, tau, clamp(min(tau / 200, (d - tau) / 200), 0.0, 1.0))
             FxType.COUNT -> {
                 val lit = 3 - floor(3 * tau / d).toInt()
                 for (k in 0 until lit) dec.sprite(SQUARE3, 5 + k * 6, 11, 0.8)

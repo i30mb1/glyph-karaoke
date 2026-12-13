@@ -317,7 +317,7 @@
     'light', 'eyes', 'phone', 'clock', 'car', 'sky', 'skull', 'crown', 'bolt', 'smile', 'flower', 'home']);
   const titleText = song => display(`${song.artist} - ${song.title}`).s;
   const titleDur = song => Math.round((textWidth(titleText(song)) + 25) / 16 * 1000);
-  const EVERY = 20000;
+  const PAUSE_MIN = 3000;
 
   function buildFx(song, opt) {
     const fx = [];
@@ -328,7 +328,9 @@
       prevEnd = li[li.length - 1].e; prevLast = li[li.length - 1];
     });
     gaps.push({ a: prevEnd, b: song.end, after: prevLast, before: null, intro: !song.lineItems.length });
-    let lastFx = 0, rot = 0;
+    // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
+    let rot = 0; const title = song.title || '';
+    for (let i = 0; i < title.length; i++) rot += title.charCodeAt(i);
     const pick = () => INTER[(rot++) % INTER.length];
     for (const g of gaps) {
       let a = g.a; const b = g.b;
@@ -337,31 +339,10 @@
       else if (L && L.chorus && b - a >= 600) { const d = Math.min(b - a - 60, 700); fx.push({ type: 'burst', s: a, e: a + d }); a += d; }
       if (g.intro && song.title && !opt.noTitle) { const td = titleDur(song); if (b - a >= td + 800) { fx.push({ type: 'title', s: a, e: a + td }); a += td + 200; } }
       if (opt.noInterlude) continue;
+      // an animation only where nobody sings (intro, solo, outro): one for the whole pause, never over the words
       const len = b - a, cd = g.before && len >= 4000 ? 1500 : 0;
-      if (len >= 6000) {
-        let s = a; const e = b - cd;
-        while (e - s >= 1500) { let d = Math.min(4200, e - s); if (e - s - d < 1500) d = e - s; fx.push({ type: 'inter', kind: pick(), long: true, s, e: s + d }); s += d; }
-        lastFx = e;
-      } else if (len >= 1300 && a - lastFx >= EVERY) {
-        const d = Math.min(len - cd - 100, 3000);
-        if (d >= 1000) { fx.push({ type: 'inter', kind: pick(), s: a, e: a + d }); lastFx = a; }
-      }
+      if (len >= PAUSE_MIN) fx.push({ type: 'inter', kind: pick(), long: true, s: a, e: b - (cd || 100) });
       if (cd) fx.push({ type: 'count', s: b - cd, e: b });
-    }
-    if (!opt.noInterlude) {
-      // no pause long enough for 20 s: a comet runs round the rim over the words
-      const marks = fx.filter(f => f.type === 'inter' || f.type === 'title').map(f => [f.s, f.e]).sort((p, q) => p[0] - q[0]);
-      let prev = 0; const add = [];
-      for (const [s, e] of [...marks, [song.end, song.end]]) {
-        let t = prev + EVERY;
-        while (t + 2000 < s - 2000) {
-          const busy = fx.find(f => (f.type === 'pict' || f.type === 'burst') && f.s < t + 2000 && f.e > t);
-          if (busy) { t = busy.e + 100; continue; }
-          add.push({ type: 'overlay', s: t, e: t + 2000 }); t += EVERY;
-        }
-        prev = Math.max(prev, e);
-      }
-      fx.push(...add);
     }
     fx.sort((p, q) => p.s - q.s);
     return fx;
@@ -810,8 +791,7 @@
       const tau = t - f.s, D = f.e - f.s;
       if (f.type === 'pict') { pict(f.kind, dec, tau, D); labels.push('картинка в паузе: ' + KIND_RU[f.kind]); }
       if (f.type === 'burst') { inter('ripple', dec, tau * 1.6, D * 1.6); labels.push('конец строки припева: вспышка'); }
-      if (f.type === 'inter') { inter(f.kind, dec, tau, D); labels.push((f.long ? 'проигрыш: ' : 'вставка раз в 20 с: ') + INTER_RU[f.kind]); }
-      if (f.type === 'overlay') { comet(dec, tau, clamp(Math.min(tau / 200, (D - tau) / 200), 0, 1)); labels.push('20 с без паузы: комета по краю поверх слов'); }
+      if (f.type === 'inter') { inter(f.kind, dec, tau, D); labels.push('пауза без слов: ' + INTER_RU[f.kind]); }
       if (f.type === 'count') {
         const lit = 3 - Math.floor(3 * tau / D);
         for (let k = 0; k < lit; k++) sprite(dec, ['###', '###', '###'], 5 + k * 6, 11, 0.8);
