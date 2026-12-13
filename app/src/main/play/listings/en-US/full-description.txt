@@ -13,7 +13,7 @@ DANCE TO THE BEAT
 In the intro and the solos, scenes come out: a flying saucer takes a cow, a dancer, hopping bunnies, pumping speakers, a disco ball, a spinning record. Turn on "Move to the beat" and they move in time with the music you hear. The app only measures the tempo of the sound the phone plays: nothing is recorded or sent.
 
 NEVER DARK
-Between lines the last word crumbles away and three dots breathe in the beat; one animation flows into the next.
+Between lines the last word stays and crumbles away just before the next one; one animation flows into the next.
 
 YOUR OWN FILES
 Song not found online? Choose your music folder: .lrc files next to the songs and the words inside MP3 and FLAC files work too.
