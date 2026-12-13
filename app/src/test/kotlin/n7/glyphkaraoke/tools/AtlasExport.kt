@@ -261,8 +261,8 @@ class AtlasExport {
 
         val INTER_RU = mapOf(
             Inter.RIPPLE to "Круги", Inter.VINYL to "Пластинка", Inter.EQ to "Эквалайзер", Inter.WARP to "Полёт сквозь звёзды",
-            Inter.COMET to "Комета", Inter.FIREWORKS to "Салют", Inter.SPIRAL to "Спираль", Inter.ECG to "Кардиограмма",
-            Inter.RAIN to "Ливень", Inter.CUBE to "Куб", Inter.WAVE to "Волна",
+            Inter.COMET to "Комета", Inter.FIREWORKS to "Салют", Inter.SPIRAL to "Галактика", Inter.ECG to "Кардиограмма",
+            Inter.RAIN to "Гроза", Inter.CUBE to "Куб", Inter.WAVE to "Волна",
             Inter.UFO to "Тарелка", Inter.FLAME to "Пламя",
         )
 

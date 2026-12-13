@@ -130,8 +130,8 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
 - **Rhythm**: `!` shakes the word 350 ms; `?` slides a question mark up under the word; a word held ≥ 1 s grows a bar under itself and its last letter trembles (vibrato);
   ла-ла / на-на / оу / yeah make the letters bounce (weak syllables like «на» only when repeated, it is also a preposition);
   a repeated line (chorus) flashes the rim on its first word and sends rings in the pause after it.
-- **Pauses without words** (13 animations in turn: ripple, vinyl record, equaliser, warp through stars, comet, fireworks, spiral, heartbeat,
-  rain, wireframe cube, wave from the prototype, plus the app's own flying saucer and flame between them; since 14.12.2026 every one hits
+- **Pauses without words** (13 animations in turn: ripple, vinyl record, equaliser, warp through stars, comet round a sun, fireworks, galaxy,
+  heart monitor, storm, wireframe cube, wave after the prototype, plus the app's own flying saucer and flame between them; since 14.12.2026 every one hits
   on the beat in its own way, the beats heard or 120 BPM, so they no longer match the prototype frame for frame; the atlas shows them):
   a pause ≥ 3 s (intro, solo, outro) gets one interlude for all of it, then the 1.5 s countdown before the
   words. Nothing runs over the words (owner, 13.12.2026: the 20 s inserts and the rim comet interrupted the song). Never over an

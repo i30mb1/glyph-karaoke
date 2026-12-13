@@ -10,6 +10,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** The animations of the pauses without words, in the order they take turns. */
 enum class Inter {
@@ -111,7 +112,7 @@ internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t /
                 if (r > 5) b.put(rnd(12 + (r - 1.2) * cos(th)), rnd(12 + (r - 1.2) * sin(th)), v * 0.45)
             }
         }
-        Inter.COMET -> beatComet(b, beat, f)
+        Inter.COMET -> orbit(b, beat, f)
         // a rocket goes up on every beat, by turns from three places, and bursts on the next
         Inter.FIREWORKS -> {
             val n = floor(beat).toInt()
@@ -135,40 +136,9 @@ internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t /
                 }
             }
         }
-        // the arms turn on in jolts, a quarter turn a beat, brighter on it
-        Inter.SPIRAL -> {
-            val turn = lurch(beat) * PI / 2
-            Grid.each { x, y ->
-                val dist = hypot(x - 12.0, y - 12.0)
-                val a = atan2(y - 12.0, x - 12.0)
-                if (cos(a * 2 + dist * 0.45 - turn) > 0.6) b.put(x, y, (0.35 + 0.65 * (1 - dist / 13)) * (0.7 + 0.3 * k) * f)
-            }
-        }
-        // a heart trace: its spike is drawn exactly on the beat
-        Inter.ECG -> {
-            val idx = floor(beat * ECG_COLS).toInt()
-            val head = ((idx % 25) + 25) % 25
-            fun y(i: Int) = ECG_BEAT[((i % ECG_COLS) + ECG_COLS) % ECG_COLS]
-            for (j in 1 until 25) {
-                val x = (head - j + 25) % 25
-                if (x == 24) continue
-                b.line(x, y(idx - j), x + 1, y(idx - j + 1), (1 - j / 25.0) * f)
-            }
-            b.put(head, y(idx), f)
-        }
-        // on every beat a shower starts from the top in some of the columns and falls for a beat and a half
-        Inter.RAIN -> {
-            val n = floor(beat).toInt()
-            for (m in n - 1..n) {
-                val age = beat - m
-                if (age > 1.5) continue
-                for (x in 1 until 25 step 2) {
-                    if (hash(m * 31 + x) < 0.45) continue
-                    val head = rnd(-4 + age / 1.5 * (28 + hash(m * 7 + x) * 6))
-                    for (j in 0 until 5) b.put(x, head - j, (1 - j / 5.0) * f)
-                }
-            }
-        }
+        Inter.SPIRAL -> galaxy(b, beat, f)
+        Inter.ECG -> monitor(b, beat, f)
+        Inter.RAIN -> storm(b, beat, f)
         Inter.CUBE -> {
             val l = lurch(beat)
             val ax = l * 0.55
@@ -227,13 +197,159 @@ internal fun comet(b: Buf, t: Double, f: Double) {
     }
 }
 
-/** The comet of the pauses: a lap in two beats, in jolts, the tail flaring on the beat. */
-private fun beatComet(b: Buf, beat: Double, f: Double) {
-    val n = Grid.RIM.size
-    val head = flr(((lurch(beat) / 2) % 1) * n)
-    val v = 0.7 + 0.3 * kick(beat)
-    for (j in 0 until 14) {
-        val c = Grid.RIM[(head - j + n) % n]
-        b.put(c.x, c.y, (1 - j / 14.0) * v * f)
+// --- the comet round its sun ----------------------------------------------------------------------------------------------
+
+/**
+ * A sun in the middle flares on every beat; a comet goes round it on a long orbit, a lap in four beats, quick as it swings
+ * past the sun and slow far out (as comets do), its tail always pointing away from the sun and longest close to it. Faint
+ * stars round about, a few of them twinkling on the beat.
+ */
+private fun orbit(b: Buf, beat: Double, f: Double) {
+    val k = kick(beat)
+    val n = floor(beat).toInt()
+    // the stars
+    for (i in 0 until 12) {
+        val x = 2 + flr(hash(i * 17) * 21)
+        val y = 2 + flr(hash(i * 29 + 5) * 21)
+        if (hypot(x - 12.0, y - 12.0) < 5) continue
+        val tw = if (hash(n * 13 + i) > 0.7) k else 0.0
+        b.put(x, y, (0.12 + 0.5 * tw) * f)
+    }
+    // the sun: a bright disc and a corona that flares on the beat
+    Grid.each { x, y ->
+        val r = hypot(x - 12.0, y - 12.0)
+        if (r < 1.6) b.put(x, y, f)
+        else if (r < 2.6 + 0.9 * k) b.put(x, y, (0.35 + 0.45 * k) * (1 - (r - 1.6) / 2.6) * f)
+    }
+    // the orbit: an ellipse with the sun at a focus, nearest it below, farthest up near the rim; Kepler's equation by Newton
+    val a = 8.0
+    val e = 0.55
+    val m = 2 * PI * lurch(beat) / 4
+    var ea = m
+    repeat(5) { ea -= (ea - e * sin(ea) - m) / (1 - e * cos(ea)) }
+    val px = 12 + a * sqrt(1 - e * e) * sin(ea)
+    val py = 12 + a * (cos(ea) - e)
+    val dist = hypot(px - 12, py - 12)
+    val ux = (px - 12) / dist
+    val uy = (py - 12) / dist
+    // the tail, away from the sun, longer close to it and on the beat
+    val len = 3 + 7 * clamp(1 - dist / 12.4, 0.0, 1.0) + 2 * k
+    var j = 1.0
+    while (j <= len) {
+        val v = (1 - j / (len + 1)) * 0.75
+        val spread = j / len * 0.9
+        val tx = px + ux * j
+        val ty = py + uy * j
+        b.put(rnd(tx), rnd(ty), v * f)
+        if (j > 2) { b.put(rnd(tx - uy * spread), rnd(ty + ux * spread), v * 0.45 * f); b.put(rnd(tx + uy * spread), rnd(ty - ux * spread), v * 0.45 * f) }
+        j += 0.7
+    }
+    b.plus(rnd(px), rnd(py), f)
+}
+
+// --- the galaxy -----------------------------------------------------------------------------------------------------------
+
+/**
+ * Two broad arms of light wound round a bright core, turning in jolts, a sixth of a turn a beat; on every beat the core flares
+ * and a wave of light runs out along the arms to the rim.
+ */
+private fun galaxy(b: Buf, beat: Double, f: Double) {
+    val k = kick(beat)
+    val ph = phase(beat)
+    val n = floor(beat).toInt()
+    val rot = -lurch(beat) * PI / 3
+    Grid.each { x, y ->
+        val r = hypot(x - 12.0, y - 12.0)
+        val a = atan2(y - 12.0, x - 12.0)
+        // how far (in cells) this cell is from the middle of the nearest arm
+        var d = 99.0
+        for (arm in 0 until 2) {
+            val da = abs((((a - (arm * PI + r * 0.33 + rot)) % (2 * PI)) + 3 * PI) % (2 * PI) - PI)
+            d = min(d, da * max(r, 1.0))
+        }
+        // arms broad near the core, narrowing out to the rim
+        val w = 3.2 + 3.5 * (1 - r / 13)
+        val on = exp(-d * d / w)
+        val wave = max(0.0, 1 - abs(r - ph * 15) / 2.2) * (1 - ph)
+        val star = if (hash(x * 31 + y * 7 + n * 13) > 0.92) 0.45 * k else 0.0
+        val v = on * (0.18 + 0.5 * (1 - r / 13) + 0.55 * wave + star)
+        if (v > 0.08) b.put(x, y, min(1.0, v) * f)
+        if (r < 2.3 + 0.8 * k) b.put(x, y, (0.55 + 0.45 * k) * (1 - r / (3.5 + k)) * f)
+    }
+}
+
+// --- the heart monitor ----------------------------------------------------------------------------------------------------
+
+private val HEART_S = listOf(".##.##.", "#######", "#######", ".#####.", "..###..", "...#...")
+private val HEART_L = listOf(".###.###.", "#########", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....")
+
+/**
+ * A heart beats at the top, lub-dub on every beat; below it the monitor's trace sweeps on, its spike drawn on the beat,
+ * the line glowing where it is fresh and fading behind.
+ */
+private fun monitor(b: Buf, beat: Double, f: Double) {
+    val ph = phase(beat)
+    // lub (big) on the beat, dub (big again, dimmer) a moment later
+    val lub = ph < 0.14
+    val dub = ph in 0.24..0.34
+    if (lub || dub) b.sprite(HEART_L, 8, 1, (if (lub) 1.0 else 0.7) * f)
+    else b.sprite(HEART_S, 9, 2, 0.55 * f)
+    val idx = floor(beat * ECG_COLS).toInt()
+    val head = ((idx % 25) + 25) % 25
+    fun y(i: Int) = 16 + rnd((ECG_BEAT[((i % ECG_COLS) + ECG_COLS) % ECG_COLS] - 12) * 0.8)
+    for (j in 1 until 22) {
+        val x = (head - j + 25) % 25
+        if (x == 24) continue
+        b.line(x, y(idx - j), x + 1, y(idx - j + 1), (1 - j / 22.0) * f)
+    }
+    b.plus(head, y(idx), f)
+}
+
+// --- the storm ------------------------------------------------------------------------------------------------------------
+
+private val BOLT_X = intArrayOf(0, 1, -1, 1, 2, 0, -1, 1, 0, -1, 1, 0, 0)
+
+/**
+ * A cloud hangs at the top; on every beat a shower leaves it and splashes on the ground a beat later. Every fourth beat
+ * lightning: the cloud lights up and a bolt zigzags to the ground.
+ */
+private fun storm(b: Buf, beat: Double, f: Double) {
+    val n = floor(beat).toInt()
+    val ph = phase(beat)
+    val k = kick(beat)
+    val flash = if (((n % 4) + 4) % 4 == 0 && ph < 0.3) k else 0.0
+    // the cloud: puffs, brighter at their tops, lit by the lightning
+    Grid.each { x, y ->
+        if (y > 9) return@each
+        val c = max(max(3.4 - hypot(x - 8.0, y - 5.5), 4.0 - hypot(x - 12.5, y - 4.0)), max(3.4 - hypot(x - 17.0, y - 5.5), 3.0 - hypot(x - 12.0, y - 7.0)))
+        if (c > 0) b.put(x, y, (0.18 + min(0.2, c * 0.08) + 0.7 * flash) * f)
+    }
+    // the ground
+    for (x in 4..20) b.put(x, 21, 0.18 * f)
+    // the drops: each beat's shower falls in 0.8 of a beat, then splashes
+    for (m in n - 1..n) {
+        for (x in 5..19) {
+            if (hash(m * 31 + x) < 0.55) continue
+            val age = beat - m - hash(m * 17 + x) * 0.3
+            if (age < 0) continue
+            val fall = age / 0.8
+            if (fall < 1) {
+                val y = 9 + rnd(fall * 11)
+                b.put(x, y, 0.85 * f); b.put(x, y - 1, 0.35 * f)
+            } else if (fall < 1.45) {
+                val s = (fall - 1) / 0.45
+                val v = (1 - s) * 0.6 * f
+                b.put(x - 1 - rnd(s), 20 - rnd(s), v); b.put(x + 1 + rnd(s), 20 - rnd(s), v)
+            }
+        }
+    }
+    // the bolt
+    if (flash > 0.05) {
+        var x = 9 + flr(hash(n * 3) * 7)
+        for (i in BOLT_X.indices) {
+            val y = 9 + i
+            x += if (hash(n * 11 + i) > 0.5) BOLT_X[i] else -BOLT_X[i]
+            b.put(x, y, flash * f)
+        }
     }
 }
