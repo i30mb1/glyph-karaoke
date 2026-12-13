@@ -24,7 +24,7 @@ class NoDarkTest {
 
     @Test
     fun `nothing goes dark while the song plays`() {
-        for (opt in listOf(SongOptions(), SongOptions(fx = false), SongOptions(scenes = true, supporter = true), SongOptions(noInterlude = true))) {
+        for (opt in listOf(SongOptions(), SongOptions(fx = false), SongOptions(scenes = true), SongOptions(noInterlude = true))) {
             for (beat in listOf(null, BeatGrid(470.0, 30.0))) {
                 val s = Song.build(song, opt)
                 var dark = 0.0

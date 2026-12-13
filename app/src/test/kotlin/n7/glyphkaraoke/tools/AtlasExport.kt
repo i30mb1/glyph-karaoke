@@ -54,9 +54,7 @@ class AtlasExport {
         Section("rhythm", "Подача и ритм", "Без словаря: время слов, знаки, повторы (припев) и рифмы."),
         Section("pict", "Картинки на словах", "Слово остаётся ярким, картинка идёт над и под ним; если слово закрывает строку и дальше пауза — большая картинка на всю матрицу до следующих слов."),
         Section("pause", "Паузы между строками", "Пока песня играет, матрица не гаснет: короткая пауза держит последнее слово, длинная — анимация с отсчётом перед словами."),
-        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 12 с), по очереди; в такт, если слышен ритм."),
-        Section("scene", "Сценки в такт", "Встают между анимациями, когда в настройках включён «Танец под ритм»; двигаются на каждую долю (здесь — 120 BPM)."),
-        Section("family", "Для поддержавших", "Ещё три анимации по мотивам других приложений n7 — после покупки «Угостить кофе»."),
+        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 12 с), по очереди. Все бьют в такт: здесь 120 BPM, с «В такт музыке» — доли играющей песни."),
     )
 
     // ---------- the clips
@@ -67,9 +65,8 @@ class AtlasExport {
         addAll(rhythm())
         addAll(pictures())
         addAll(pauses())
-        for (k in Inter.BASIC) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), "", draw(4200) { b, t -> inter(k, b, t, 4200.0) }))
-        for (k in Inter.SCENES) add(Clip("scene_" + k.name.lowercase(), "scene", INTER_RU.getValue(k), "", draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
-        for (k in Inter.FAMILY) add(Clip("family_" + k.name.lowercase(), "family", INTER_RU.getValue(k), "", draw(6000) { b, t -> inter(k, b, t, 6000.0) }))
+        // in the order they take turns in the app
+        for (k in Inter.pool(own = true)) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), "", draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
     }
 
     private fun toy(): List<Clip> {
@@ -266,8 +263,7 @@ class AtlasExport {
             Inter.RIPPLE to "Круги", Inter.VINYL to "Пластинка", Inter.EQ to "Эквалайзер", Inter.WARP to "Полёт сквозь звёзды",
             Inter.COMET to "Комета", Inter.FIREWORKS to "Салют", Inter.SPIRAL to "Спираль", Inter.ECG to "Кардиограмма",
             Inter.RAIN to "Ливень", Inter.CUBE to "Куб", Inter.WAVE to "Волна",
-            Inter.FLAME to "Пламя", Inter.HOURGLASS to "Песочные часы", Inter.FISH to "Рыбка",
-            Inter.UFO to "Тарелка", Inter.DANCER to "Танцор", Inter.BUNNIES to "Зайцы", Inter.SPEAKERS to "Колонки", Inter.DISCO to "Диско-шар",
+            Inter.UFO to "Тарелка", Inter.FLAME to "Пламя",
         )
 
         val MODE_RU = mapOf(

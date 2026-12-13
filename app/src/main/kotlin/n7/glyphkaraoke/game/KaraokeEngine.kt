@@ -40,13 +40,8 @@ class KaraokeEngine(
     /** Taken off the player position before drawing: positive shows the words later (the sound is late over Bluetooth). */
     var offsetMs = 0.0
 
-    /** Bought Supporter: a heart fills the matrix when the words of a song are over, and three more interludes. */
+    /** Bought Supporter: a heart fills the matrix when the words of a song are over. */
     var supporter = false
-        set(v) {
-            if (v == field) return
-            field = v
-            rebuild()
-        }
 
     var mode = ToyMode.NO_ACCESS
         private set
@@ -116,7 +111,6 @@ class KaraokeEngine(
     fun setLyrics(track: TrackInfo, lyrics: Lyrics?) {
         if (track.key != player.track?.key) return
         this.lyrics = lyrics
-        val options = options.copy(supporter = supporter)
         song = when (lyrics) {
             null -> null
             is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, songEnd(track, lyrics), lyrics.lines), options.copy(wordSync = lyrics.wordSync && options.wordSync))

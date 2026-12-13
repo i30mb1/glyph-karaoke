@@ -19,9 +19,7 @@ data class SongOptions(
     val fx: Boolean = true,
     val noTitle: Boolean = false,
     val noInterlude: Boolean = false,
-    /** Bought Supporter: three more interludes after the other n7 apps join the rotation. */
-    val supporter: Boolean = false,
-    /** The scenes that dance on the beat join the rotation (the app; the prototype has none). */
+    /** The app's own pause animations ([Inter.OWN]) join the prototype's rotation (the app; the prototype has none). */
     val scenes: Boolean = false,
 )
 
@@ -33,17 +31,8 @@ data class BeatNow(val count: Double, val periodMs: Double, val level: Double = 
     /** 0 on the beat, rising to 1 just before the next. */
     val phase: Double get() = count - floor(count)
 
-    /**
-     * How far ahead the pause animations run: a lurch forward on the beat, slowing to the next, 0 again on it; added to
-     * the animation's own time it never goes back ([lurchMs] + time grows at 3 (1 - phase)² of the speed).
-     */
-    fun lurchMs(): Double {
-        val e = 1 - phase
-        return periodMs * (1 - e * e * e - phase)
-    }
-
-    /** Brightness of the pause animations: full on the beat, a quarter lower just before the next; dimmer when quiet. */
-    fun pulse(): Double = (0.75 + 0.25 * exp(-phase * 4)) * (0.6 + 0.4 * level.coerceIn(0.0, 1.0))
+    /** Brightness of the pause animations: dimmer when the music is quiet. */
+    fun brightness(): Double = 0.6 + 0.4 * level.coerceIn(0.0, 1.0)
 }
 
 /** An even beat in song time (the atlas and tests): a beat every [periodMs], one of them at [anchorMs]. */
@@ -262,7 +251,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         }
         // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
         var rot = song.title.sumOf { it.code }
-        val pool = Inter.pool(opt.scenes, opt.supporter)
+        val pool = Inter.pool(opt.scenes)
         val pick = { pool[(rot++) % pool.size] }
         for (g in gaps) {
             var a = g.a
@@ -337,13 +326,12 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
         val d = (f.e - f.s).toDouble()
         when (f.type) {
             FxType.PICT -> pict(f.pic!!, dec, tau, d)
-            FxType.BURST -> inter(Inter.RIPPLE, dec, tau * 1.6, d * 1.6)
+            FxType.BURST -> ripple(dec, tau * 1.6, d * 1.6)
             FxType.INTER -> {
                 val k = f.inter!!
                 val bc = beat?.count ?: (t / 500)
-                // on the beat: scenes dance to the beat count, the rest lurch forward on every beat; without one they run as drawn
-                if (beat == null || k in Inter.SCENES) inter(k, moving, tau, d, bc)
-                else inter(k, moving, min(d, tau + beat.lurchMs()), d, bc)
+                // each one hits on the beat: the beats heard, or 120 BPM when none are
+                inter(k, moving, tau, d, bc)
             }
             FxType.COUNT -> {
                 val lit = 3 - floor(3 * tau / d).toInt()
@@ -353,8 +341,8 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
             FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
         }
     }
-    val pulse = beat?.pulse()?.toFloat() ?: 1f
-    for (i in dec.a.indices) { val v = moving.a[i] * pulse; if (v > dec.a[i]) dec.a[i] = v }
+    val bright = beat?.brightness()?.toFloat() ?: 1f
+    for (i in dec.a.indices) { val v = moving.a[i] * bright; if (v > dec.a[i]) dec.a[i] = v }
     val out = FloatArray(Grid.N * Grid.N)
     val tx = text.a
     if (inv) {
