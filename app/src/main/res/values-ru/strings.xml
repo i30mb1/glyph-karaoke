@@ -1,0 +1,44 @@
+<resources>
+    <string name="tagline">Текст песни на Glyph Matrix</string>
+    <string name="toy_summary">Слова играющей песни в такт, с картинками на главных словах.</string>
+
+    <string name="access_title">Шаг 1. Покажи приложению, что играет</string>
+    <string name="access_text">Дай доступ к уведомлениям: так приложение видит название песни и где она сейчас. Текст уведомлений не читается.</string>
+    <string name="access_button">Дать доступ</string>
+
+    <string name="setup_title">Шаг 2. Включи игрушку</string>
+    <string name="setup_text">Без этого игрушки не будет видно на задней панели. Добавь Glyph Karaoke в Glyph-игрушки.</string>
+    <string name="setup_button">Включить</string>
+
+    <string name="stage_hold">Держи, как кнопку Glyph: пауза / играть</string>
+    <string name="stage_description">Игрушка вживую</string>
+
+    <string name="now_title">Сейчас играет</string>
+    <string name="now_nothing">Ничего не играет. Включи песню в любом плеере.</string>
+    <string name="now_no_access">Дай доступ к уведомлениям, чтобы видеть песню.</string>
+    <string name="lyrics_loading">Ищу слова…</string>
+    <string name="lyrics_words">Слова найдены, время каждого слова</string>
+    <string name="lyrics_lines">Слова найдены, время по строкам</string>
+    <string name="lyrics_none">Слов со временем нет: вместо них название и анимации</string>
+    <string name="offset_label">Слова раньше / позже</string>
+    <string name="offset_value">%1$+d мс</string>
+    <string name="offset_earlier">Раньше</string>
+    <string name="offset_later">Позже</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="setting_fx">Картинки и анимации</string>
+    <string name="setting_bt">Задержка Bluetooth (+200 мс)</string>
+    <string name="setting_long">Длинные слова</string>
+    <string name="long_mix">Две строки или бегущая</string>
+    <string name="long_marquee">Бегущая строка</string>
+    <string name="long_chunks">По слогам</string>
+
+    <string name="how_title">Как это работает</string>
+    <string name="how_1">Дай доступ к уведомлениям и включи Glyph Karaoke в Glyph-игрушках</string>
+    <string name="how_2">Включи песню в любом плеере: её слова загорятся на задней панели в такт</string>
+    <string name="how_3">Долгое нажатие на кнопку Glyph — пауза или играть</string>
+
+    <string name="lyrics_credit">Слова из lrclib.net, открытой базы текстов песен. Они принадлежат авторам.</string>
+    <string name="glyph_toys">Glyph-игрушки</string>
+    <string name="supporter_perk">Сердце в конце песни и три анимации из других приложений n7 в паузах: пламя, песочные часы и рыба</string>
+</resources>

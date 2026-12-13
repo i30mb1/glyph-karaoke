@@ -1,0 +1,166 @@
+package n7.glyphkaraoke.player
+
+import android.content.ComponentName
+import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import n7.glyphkaraoke.lyrics.TrackInfo
+
+/** The playing session as the player reports it. [positionAt] gives the song position at an `elapsedRealtime`. */
+data class Playback(
+    val track: TrackInfo,
+    val playing: Boolean,
+    val positionMs: Long,
+    val updatedAt: Long,
+    val speed: Float,
+    val packageName: String,
+) {
+    fun positionAt(realtime: Long): Double {
+        if (!playing || updatedAt <= 0) return positionMs.toDouble()
+        val speed = if (speed > 0f) speed else 1f // some players report 0 while playing
+        return positionMs + (realtime - updatedAt) * speed.toDouble()
+    }
+}
+
+/**
+ * Follows the media sessions of other apps. Needs notification access (the system only lets a notification listener call
+ * `getActiveSessions`); the notifications themselves are never read. Lives as long as anyone holds a [start] lease.
+ */
+object NowPlaying {
+
+    private val _state = MutableStateFlow<Playback?>(null)
+    val state: StateFlow<Playback?> = _state.asStateFlow()
+
+    private val main = Handler(Looper.getMainLooper())
+    private var users = 0
+    private var manager: MediaSessionManager? = null
+    private var listenerComponent: ComponentName? = null
+    private val controllers = LinkedHashMap<MediaSession.Token, MediaController>()
+    private var current: MediaController? = null
+    private var appContext: Context? = null
+
+    fun hasAccess(context: Context): Boolean =
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    /** Starts following the sessions (main thread). Every [start] needs one [stop]. */
+    fun start(context: Context) {
+        users++
+        if (users > 1) { refresh(); return }
+        appContext = context.applicationContext
+        listenerComponent = ComponentName(context, MediaListener::class.java)
+        manager = context.getSystemService(MediaSessionManager::class.java)
+        attach()
+    }
+
+    fun stop() {
+        if (users == 0) return
+        users--
+        if (users > 0) return
+        detach()
+    }
+
+    /** Called when notification access may have changed (the listener connected, the app came back to the front). */
+    fun refresh() {
+        if (users == 0) return
+        detach()
+        attach()
+    }
+
+    fun togglePlayPause() {
+        val c = current ?: return
+        val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
+        if (playing) c.transportControls.pause() else c.transportControls.play()
+    }
+
+    /** True when the sound goes to Bluetooth, which adds about 200 ms of delay. */
+    fun bluetoothOutput(context: Context): Boolean {
+        val am = context.getSystemService(AudioManager::class.java) ?: return false
+        return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+        }
+    }
+
+    private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> main.post { follow(list.orEmpty()) } }
+
+    private val callback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
+        override fun onSessionDestroyed() {
+            main.post { rescan() }
+        }
+    }
+
+    private fun rescan() {
+        val m = manager ?: return
+        try { follow(m.getActiveSessions(listenerComponent)) } catch (_: SecurityException) { detach() }
+    }
+
+    private fun attach() {
+        val m = manager ?: return
+        val ctx = appContext ?: return
+        if (!hasAccess(ctx)) { _state.value = null; return }
+        try {
+            m.addOnActiveSessionsChangedListener(sessionsChanged, listenerComponent, main)
+            follow(m.getActiveSessions(listenerComponent))
+        } catch (e: SecurityException) {
+            _state.value = null
+        }
+    }
+
+    private fun detach() {
+        try { manager?.removeOnActiveSessionsChangedListener(sessionsChanged) } catch (_: Exception) {}
+        controllers.values.forEach { it.unregisterCallback(callback) }
+        controllers.clear()
+        current = null
+        _state.value = null
+    }
+
+    private fun follow(list: List<MediaController>) {
+        val keep = list.associateBy { it.sessionToken }
+        controllers.keys.filter { it !in keep }.forEach { controllers.remove(it)?.unregisterCallback(callback) }
+        for ((token, c) in keep) if (token !in controllers) { controllers[token] = c; c.registerCallback(callback, main) }
+        publish()
+    }
+
+    /** The session to show: the one playing (the most recently updated if several), else the last paused one. */
+    private fun publish() {
+        val all = controllers.values.filter { it.metadata != null && it.playbackState != null }
+        val playing = all.filter { it.playbackState!!.state == PlaybackState.STATE_PLAYING }
+        val pick = playing.maxByOrNull { it.playbackState!!.lastPositionUpdateTime }
+            ?: all.filter { it.packageName == current?.packageName }.firstOrNull()
+            ?: all.firstOrNull { it.playbackState!!.state == PlaybackState.STATE_PAUSED }
+        current = pick
+        _state.value = pick?.let(::toPlayback)
+    }
+
+    private fun toPlayback(c: MediaController): Playback? {
+        val md = c.metadata ?: return null
+        val ps = c.playbackState ?: return null
+        val title = md.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() } ?: return null
+        val artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST)?.takeIf { it.isNotBlank() }
+            ?: md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
+        val track = TrackInfo(title, artist, md.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(), md.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0))
+        val playing = ps.state == PlaybackState.STATE_PLAYING
+        val updated = ps.lastPositionUpdateTime
+        return Playback(
+            track = track,
+            playing = playing,
+            positionMs = ps.position.coerceAtLeast(0),
+            updatedAt = if (updated > 0) updated else SystemClock.elapsedRealtime(),
+            speed = ps.playbackSpeed,
+            packageName = c.packageName,
+        )
+    }
+}

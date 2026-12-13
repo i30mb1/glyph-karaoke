@@ -1,0 +1,432 @@
+package n7.glyphkaraoke.game
+
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+
+/** A lyric line as it comes from LRCLIB: start, optional end, text, and word starts when the record has word sync. */
+class LyricLine(val s: Long, val e: Long?, val text: String, val words: List<Pair<String, Long>>? = null)
+
+/** A song's lyrics: [end] is the song length in ms. */
+class SongSource(val title: String, val artist: String, val end: Long, val lines: List<LyricLine>)
+
+/** What the song is drawn with. [wordSync] uses LRCLIB's word times when there are any, else words are spread by syllables. */
+data class SongOptions(
+    val mode: LongWords = LongWords.MIX,
+    val wordSync: Boolean = true,
+    val fx: Boolean = true,
+    val noTitle: Boolean = false,
+    val noInterlude: Boolean = false,
+    /** Bought Supporter: three more interludes after the other n7 apps join the rotation. */
+    val supporter: Boolean = false,
+)
+
+/** How the words of a line come in. */
+enum class Entry { CUT, UP, DROP, DISSOLVE, TYPE }
+
+/** One thing on the matrix from [s] to [e]: a word, or quick words glued together. */
+internal class Item(
+    val raw: String,
+    val text: String,
+    val q: Boolean,
+    val ex: Boolean,
+    val adlib: Boolean,
+    var s: Long,
+    var e: Long,
+    val pic: Pic?,
+    val wave: Boolean,
+    val line: Int,
+    val chorus: Boolean,
+) {
+    var first = false
+    var last = false
+    var frames: List<WordFrame> = emptyList()
+    var held = false
+    var style = Entry.CUT
+    var inv = false
+    var rhyme = false
+}
+
+internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, OVERLAY }
+
+internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = null, val inter: Inter? = null, val long: Boolean = false)
+
+/** A song ready to draw: every word with its time and look, and the effects in the pauses. Build once per track. */
+class Song internal constructor(
+    val title: String,
+    val artist: String,
+    val end: Long,
+    internal val opt: SongOptions,
+    internal val lineItems: List<List<Item>>,
+    internal val items: List<Item>,
+) {
+    internal var fx: List<Fx> = emptyList()
+
+    companion object {
+        /** Shortest time a word stays alone on the matrix: quicker words are glued to the next one or take its time. */
+        const val MIN_SHOW = 240L
+        /** About this often something happens when the words leave no pause. */
+        const val EVERY = 20000L
+
+        fun build(src: SongSource, opt: SongOptions): Song = SongBuilder(src, opt).build()
+    }
+}
+
+private class Word(val raw: String, val s: Long) {
+    var e = 0L
+    var adlib = false
+}
+
+private class SongBuilder(private val src: SongSource, private val opt: SongOptions) {
+
+    private fun lineKey(text: String) = Words.low(text).replace(Regex("[^a-zа-я ]"), "").replace(Regex("\\s+"), " ").trim()
+
+    /** Marquee: 450 ms plus 22 ms for every LED that scrolls past; pieces 260 ms each; two lines 420 ms. */
+    private fun readTime(it: Item): Long {
+        val f = it.frames
+        if (f.size > 1) return f.size * 260L
+        f[0].marquee?.let { return 450L + (Font.width(it) - 25) * 22L }
+        if (f[0].lines.size == 2) return 420
+        return 0
+    }
+
+    /** No word times: spread the line's words by syllables. */
+    private fun estimateWords(l: LyricLine, nextS: Long): Pair<List<Word>, Long> {
+        val toks = l.text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val wts = toks.map { Words.syllables(it) + 0.6 }
+        val sum = wts.sum()
+        val total = min((nextS - l.s - 150).toDouble(), max(1200.0, toks.sumOf { Words.syllables(it) } * 230.0 + 300))
+        var s = l.s.toDouble()
+        val out = ArrayList<Word>()
+        toks.forEachIndexed { i, t -> out += Word(t, rnd(s).toLong()); s += total * wts[i] / sum }
+        return out to rnd(s).toLong()
+    }
+
+    fun build(): Song {
+        val lines = src.lines.filter { it.text.isNotBlank() }
+        val cnt = HashMap<String, Int>()
+        lines.forEach { cnt.merge(lineKey(it.text), 1, Int::plus) }
+        val end = src.end
+        val lineItems = ArrayList<List<Item>>()
+        lines.forEachIndexed { li, l ->
+            val nextS = if (li + 1 < lines.size) lines[li + 1].s else end
+            val words: List<Word>
+            val lineEnd: Long
+            if (opt.wordSync && !l.words.isNullOrEmpty()) {
+                words = l.words.map { Word(it.first, it.second) }
+                lineEnd = l.e ?: 0L
+            } else {
+                val est = estimateWords(l, nextS)
+                words = est.first
+                lineEnd = est.second
+            }
+            // backing vocals in parentheses, "(oh)", "(Hey, hey, hey)": drawn at half brightness
+            var paren = false
+            for (w in words) {
+                val open = '(' in w.raw
+                w.adlib = paren || open
+                if (open) paren = true
+                if (')' in w.raw) paren = false
+            }
+            words.forEachIndexed { i, w ->
+                w.e = if (i + 1 < words.size) words[i + 1].s
+                else min(nextS - 20, max(w.s + 150, minOf(nextS - 80, w.s + 2500, max(lineEnd, w.s + 700))))
+            }
+            val items = ArrayList<Item>()
+            var i = 0
+            while (i < words.size) {
+                var raw = words[i].raw
+                val s = words[i].s
+                var e = words[i].e
+                val adlib = words[i].adlib
+                // too quick to read alone ("А я не" in 80 ms): glue to the next word while it still fits one line
+                while (e - s < Song.MIN_SHOW && i + 1 < words.size && Font.width(Words.display(raw + " " + words[i + 1].raw).s) <= 25) {
+                    raw += " " + words[i + 1].raw
+                    e = words[i + 1].e
+                    i++
+                }
+                val d = Words.display(raw)
+                if (d.s.isNotEmpty()) {
+                    val (pic, wave) = Words.accentOf(raw, l.text)
+                    items += Item(raw, d.s, d.q, d.ex, adlib, s, e, pic, wave, li, (cnt[lineKey(l.text)] ?: 0) > 1)
+                }
+                i++
+            }
+            if (items.isEmpty()) return@forEachIndexed
+            items.first().first = true
+            items.last().last = true
+            items.forEach { it.frames = Words.layout(it.text, opt.mode) }
+            // a word too short to read takes time from the next one ("Я" 50 ms before "взорву")
+            for (k in 0 until items.size - 1) {
+                val it = items[k]
+                val nx = items[k + 1]
+                val need = Song.MIN_SHOW - (it.e - it.s)
+                if (need > 0 && nx.e - nx.s - need >= 400) { it.e += need; nx.s += need }
+            }
+            // a word that needs reading time (pieces, two lines, a marquee) takes it from a long-held neighbour
+            for (k in items.indices) {
+                val it = items[k]
+                val need = readTime(it) - (it.e - it.s)
+                if (need <= 0) continue
+                val pv = items.getOrNull(k - 1)
+                val nx = items.getOrNull(k + 1)
+                if (pv != null && pv.e - pv.s - need >= 600) { pv.e -= need; it.s -= need }
+                else if (nx != null && nx.e - nx.s - need >= 500) { it.e += need; nx.s += need }
+            }
+            items.forEach { it.held = it.e - it.s >= 1000 }
+            lineItems += items
+        }
+        // every line comes in its own way; a chorus line is drawn inverted; the last word of a line that rhymes with one
+        // of the three lines before it (AA, ABAB, ABCABC) gets a sweep
+        val styles = Entry.entries
+        lineItems.forEachIndexed { k, items ->
+            items.forEach { it.style = styles[k % styles.size]; it.inv = it.chorus }
+            val last = items.last()
+            val r = rhymeKey(last.raw)
+            if (r == null || r.first.length < 2) return@forEachIndexed
+            for (j in intArrayOf(k - 1, k - 2, k - 3)) {
+                if (j < 0) continue
+                val o = rhymeKey(lineItems[j].last().raw)
+                if (o != null && o.first == r.first && o.second != r.second) { last.rhyme = true; break }
+            }
+        }
+        val song = Song(src.title, src.artist, end, opt, lineItems, lineItems.flatten())
+        song.fx = buildFx(song)
+        return song
+    }
+
+    /** The ending from the last vowel (or the letter before a final vowel) and the word itself. */
+    private fun rhymeKey(raw: String): Pair<String, String>? {
+        val w = Words.low(raw.split(Regex("\\s+")).last()).replace(Regex("[^a-zа-я]"), "")
+        val lv = w.indexOfLast { it in "аеиоуыэюяaeiouy" }
+        if (lv < 0) return null
+        val st = if (lv == w.length - 1) lv - 1 else lv
+        return if (st < 0) null else w.substring(st) to w
+    }
+
+    private class Gap(val a: Long, val b: Long, val after: Item?, val before: Item?, val intro: Boolean)
+
+    private fun buildFx(song: Song): List<Fx> {
+        val fx = ArrayList<Fx>()
+        if (!opt.fx) return fx
+        val gaps = ArrayList<Gap>()
+        var prevEnd = 0L
+        var prevLast: Item? = null
+        song.lineItems.forEachIndexed { k, li ->
+            gaps += Gap(prevEnd, li.first().s, prevLast, li.first(), k == 0)
+            prevEnd = li.last().e
+            prevLast = li.last()
+        }
+        gaps += Gap(prevEnd, song.end, prevLast, null, song.lineItems.isEmpty())
+        var lastFx = 0L
+        var rot = 0
+        val pool = if (opt.supporter) Inter.entries else Inter.BASIC
+        val pick = { pool[(rot++) % pool.size] }
+        for (g in gaps) {
+            var a = g.a
+            val b = g.b
+            val l = g.after
+            if (l?.pic != null && b - a >= 600) {
+                val d = min(b - a - 60, 1700L)
+                fx += Fx(FxType.PICT, a, a + d, pic = l.pic)
+                a += d
+            } else if (l != null && l.chorus && b - a >= 600) {
+                val d = min(b - a - 60, 700L)
+                fx += Fx(FxType.BURST, a, a + d)
+                a += d
+            }
+            if (g.intro && song.title.isNotEmpty() && !opt.noTitle) {
+                val td = titleDur(song)
+                if (b - a >= td + 800) { fx += Fx(FxType.TITLE, a, a + td); a += td + 200 }
+            }
+            if (opt.noInterlude) continue
+            val len = b - a
+            val cd = if (g.before != null && len >= 4000) 1500L else 0L
+            if (len >= 6000) {
+                var s = a
+                val e = b - cd
+                while (e - s >= 1500) {
+                    var d = min(4200L, e - s)
+                    if (e - s - d < 1500) d = e - s
+                    fx += Fx(FxType.INTER, s, s + d, inter = pick(), long = true)
+                    s += d
+                }
+                lastFx = e
+            } else if (len >= 1300 && a - lastFx >= Song.EVERY) {
+                val d = min(len - cd - 100, 3000L)
+                if (d >= 1000) { fx += Fx(FxType.INTER, a, a + d, inter = pick()); lastFx = a }
+            }
+            if (cd > 0) fx += Fx(FxType.COUNT, b - cd, b)
+        }
+        if (!opt.noInterlude) {
+            // no pause long enough for 20 s: a comet runs round the rim over the words
+            val marks = fx.filter { it.type == FxType.INTER || it.type == FxType.TITLE }.map { it.s to it.e }.sortedBy { it.first }
+            var prev = 0L
+            val add = ArrayList<Fx>()
+            for ((s, e) in marks + (song.end to song.end)) {
+                var t = prev + Song.EVERY
+                while (t + 2000 < s - 2000) {
+                    val busy = fx.firstOrNull { (it.type == FxType.PICT || it.type == FxType.BURST) && it.s < t + 2000 && it.e > t }
+                    if (busy != null) { t = busy.e + 100; continue }
+                    add += Fx(FxType.OVERLAY, t, t + 2000)
+                    t += Song.EVERY
+                }
+                prev = max(prev, e)
+            }
+            fx += add
+        }
+        return fx.sortedBy { it.s }
+    }
+}
+
+internal fun titleText(song: Song) = Words.display("${song.artist} - ${song.title}").s
+
+internal fun titleDur(song: Song): Long = rnd((Font.width(titleText(song)) + 25) / 16.0 * 1000).toLong()
+
+/** Draws the song at [t] ms: 625 values 0..1. Pure: the same song and time always give the same frame. */
+fun Song.frameAt(t: Double): FloatArray {
+    val text = Buf()
+    val dec = Buf()
+    val it = items.firstOrNull { t >= it.s && t < it.e }
+    val inv = if (it != null) drawItem(this, it, t, text, dec) else false
+    for (f in fx) {
+        if (t < f.s || t >= f.e) continue
+        val tau = t - f.s
+        val d = (f.e - f.s).toDouble()
+        when (f.type) {
+            FxType.PICT -> pict(f.pic!!, dec, tau, d)
+            FxType.BURST -> inter(Inter.RIPPLE, dec, tau * 1.6, d * 1.6)
+            FxType.INTER -> inter(f.inter!!, dec, tau, d)
+            FxType.OVERLAY -> comet(dec, tau, clamp(min(tau / 200, (d - tau) / 200), 0.0, 1.0))
+            FxType.COUNT -> {
+                val lit = 3 - floor(3 * tau / d).toInt()
+                for (k in 0 until lit) dec.sprite(SQUARE3, 5 + k * 6, 11, 0.8)
+            }
+            FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
+        }
+    }
+    val out = FloatArray(Grid.N * Grid.N)
+    val tx = text.a
+    if (inv) {
+        // chorus: the whole disc lit, the letters dark; the first word of the line lands with a brighter flash
+        val field = if (it!!.first && t - it.s < 120) 0.6f else 0.32f
+        for (i in out.indices) out[i] = if (Grid.VIS[i]) (if (tx[i] > 0) 0f else field) else 0f
+        return out
+    }
+    // keep decorations off the letters: 1 LED of black around every lit letter cell
+    for (i in out.indices) {
+        if (!Grid.VIS[i]) continue
+        val x = i % Grid.N
+        val y = i / Grid.N
+        var near = false
+        loop@ for (dy in -1..1) for (dx in -1..1) {
+            val xx = x + dx
+            val yy = y + dy
+            if (xx in 0 until Grid.N && yy in 0 until Grid.N && tx[yy * Grid.N + xx] > 0) { near = true; break@loop }
+        }
+        out[i] = max(tx[i], if (near) 0f else dec.a[i])
+    }
+    return out
+}
+
+private val SQUARE3 = listOf("###", "###", "###")
+private val SHAKE = intArrayOf(1, -1, 1, -1, 1, -1, 0)
+private const val ENTRY_MS = 150.0
+
+/** Draws the word [it] at [t] into [text] (letters) and [dec] (decorations); true when it is drawn inverted. */
+private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boolean {
+    val fx = song.opt.fx
+    val tau = t - it.s
+    val dd = (it.e - it.s).toDouble()
+    // which frame of a long word
+    var acc = 0.0
+    var fr = it.frames[0]
+    var ft = tau
+    var fD = dd
+    for (f in it.frames) {
+        val d = f.f * dd
+        if (tau < acc + d) { fr = f; ft = tau - acc; fD = d; break }
+        acc += d
+    }
+    val inv = fx && it.inv
+    // how the word comes in: its line's style for 150 ms; quick words and the chorus just cut in
+    val styled = fx && !inv && dd >= 350 && it.style != Entry.CUT
+    val style = if (styled && tau < ENTRY_MS) it.style else Entry.CUT
+    val k = tau / ENTRY_MS
+    var dx = 0
+    var oy = 0
+    var nMax = Int.MAX_VALUE
+    val all = fr.marquee ?: fr.lines.joinToString("")
+    if (style == Entry.UP) oy = rnd(5 * (1 - k))
+    if (style == Entry.DROP) oy = -rnd(5 * (1 - k))
+    if (style == Entry.TYPE) nMax = max(1, ceil(k * Font.count(all)).toInt())
+    if (fx && it.ex && tau < 350) dx = SHAKE.getOrElse(floor(tau / 50).toInt()) { 0 }
+    if (fx && it.pic == Pic.BOOM && tau < dd - 450) dx = rnd((hash(floor(t / 60)) - 0.5) * 2)
+    val one = fr.marquee == null && fr.lines.size == 1
+    val bounce = fx && (it.wave || it.pic == Pic.SMILE)
+    val vib = fx && it.held && one && tau > 300
+    val v = (if (!styled && tau < 60 && !inv) 0.55 else 1.0) * (if (it.adlib) 0.45 else 1.0)
+    fun dyFor(s: String): (Int) -> Int {
+        val n = Font.count(s)
+        return { i -> (if (bounce) rnd(1.5 * kotlin.math.sin(t / 110 - i * 0.9)) else 0) + (if (vib && i == n - 1) rnd(kotlin.math.sin(t / 55)) else 0) }
+    }
+    val tmp = Buf()
+    val marquee = fr.marquee
+    if (marquee != null) {
+        val w = Font.width(marquee)
+        val p = clamp((ft / fD - 0.15) / 0.7, 0.0, 1.0)
+        Font.draw(tmp, marquee, rnd((25 - w) * p) + dx, 9 + oy, v, dyFor(marquee), nMax)
+    } else if (one) {
+        val w = Font.width(fr.lines[0])
+        Font.draw(tmp, fr.lines[0], floor((25 - w) / 2.0).toInt() + dx, 9 + oy, v, dyFor(fr.lines[0]), nMax)
+    } else {
+        val n0 = Font.count(fr.lines[0])
+        fr.lines.forEachIndexed { j, s ->
+            Font.draw(tmp, s, floor((25 - Font.width(s)) / 2.0).toInt() + dx, (if (j > 0) 13 else 5) + oy, v, dyFor(s), if (j > 0) max(0, nMax - n0) else min(nMax, n0))
+        }
+    }
+    val ta = tmp.a
+    if (style == Entry.DISSOLVE) for (i in ta.indices) if (hash(i * 7.0 + it.s) > k) ta[i] = 0f
+    // explosion: the word flies apart in its last 450 ms
+    if (fx && !inv && it.pic == Pic.BOOM && dd > 600 && tau > dd - 450) {
+        val q = (tau - (dd - 450)) / 450
+        for (i in ta.indices) if (ta[i] > 0) {
+            val x = i % Grid.N
+            val y = i / Grid.N
+            text.put(
+                rnd(x + (x - 12) * q * 1.4 + (hash(i) - 0.5) * q * 4),
+                rnd(y + (y - 12) * q * 1.4 + (hash(i + 99) - 0.5) * q * 4),
+                ta[i] * (1 - q * 0.7),
+            )
+        }
+    } else for (i in ta.indices) text.a[i] = max(text.a[i], ta[i])
+    if (!fx) return false
+    // two lines leave no room above and below: no decorations there, the full picture still comes in the pause
+    if (it.pic != null && !inv && (marquee != null || one)) deco(it.pic, dec, tau)
+    if (it.pic == Pic.BLOOD && one && !inv) {
+        val cols = (0 until Grid.N).filter { x -> ta[15 * Grid.N + x] > 0 }
+        if (cols.isNotEmpty()) listOf(cols[cols.size / 3], cols[cols.size * 2 / 3]).forEachIndexed { j, x ->
+            val l = floor(min(7.0, (tau / dd) * (9 - j * 3))).toInt()
+            for (q in 0 until l) text.put(x, 16 + q, if (q == l - 1) 0.9 else 0.6)
+        }
+    }
+    if (it.q && one && !inv) Font.draw(dec, "?", 10, 17 + max(0, rnd(7 * (1 - tau / 250))), 0.7)
+    if (it.rhyme) {
+        val tt = tau - ENTRY_MS // after the word has landed, so the sweep never touches a moving word
+        if (one && !inv && tt >= 0 && tt < 450) {
+            val w = Font.width(fr.lines[0])
+            val x0 = floor((25 - w) / 2.0).toInt() + dx
+            val l = rnd(w * clamp(tt / 250, 0.0, 1.0))
+            val fade = if (tt < 250) 1.0 else 1 - (tt - 250) / 200
+            for (x in x0 until x0 + l) dec.put(x, 7, 0.85 * fade)
+        }
+    }
+    if (it.held && it.pic == null && !inv) {
+        val l = rnd(11 * clamp(tau / dd, 0.0, 1.0))
+        val y = if (one) 17 else 21
+        for (x in 12 - l..12 + l) dec.put(x, y, 0.55)
+    }
+    if (it.chorus && !inv && it.first && tau < 350) Grid.RIM.forEach { dec.put(it.x, it.y, 0.9 * (1 - tau / 350)) }
+    return inv
+}

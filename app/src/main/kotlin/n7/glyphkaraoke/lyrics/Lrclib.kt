@@ -1,0 +1,135 @@
+package n7.glyphkaraoke.lyrics
+
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.MessageDigest
+import kotlin.math.abs
+import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * lrclib.net: `/api/get` with title, artist, album and duration first (it matches ±2 s), then `/api/search` and the closest
+ * duration within ±3 s that has timed lyrics. One request at a time; on 429/503 waits Retry-After once. Every answer is cached
+ * in [dir] (last [MAX_FILES] tracks); "not found" is cached for 7 days so a song LRCLIB lacks is not asked for on every play.
+ */
+class Lrclib(private val dir: File, private val userAgent: String) {
+
+    private val lock = Mutex()
+
+    suspend fun lyricsFor(track: TrackInfo): Lyrics = withContext(Dispatchers.IO) {
+        lock.withLock {
+            readCache(track)?.let { return@withLock it }
+            val record = try {
+                fetch(track)
+            } catch (e: IOException) {
+                return@withLock Lyrics.NotFound // offline: not cached, try again next time
+            }
+            writeCache(track, record)
+            record?.toLyrics() ?: Lyrics.NotFound
+        }
+    }
+
+    private suspend fun fetch(track: TrackInfo): LrclibRecord? {
+        val title = LyricsFormats.cleanTitle(track.title)
+        val artist = LyricsFormats.cleanArtist(track.artist)
+        val q = buildMap {
+            put("track_name", title)
+            put("artist_name", artist)
+            if (track.album.isNotBlank()) put("album_name", track.album)
+            if (track.durationMs > 0) put("duration", ((track.durationMs + 500) / 1000).toString())
+        }
+        get("/api/get", q)?.let { body -> return parse(JSONObject(body)) }
+        val found = get("/api/search", mapOf("track_name" to title, "artist_name" to artist)) ?: return null
+        val arr = JSONArray(found)
+        val all = (0 until arr.length()).map { parse(arr.getJSONObject(it)) }
+        val timed = all.filter { !it.syncedLyrics.isNullOrBlank() || it.instrumental }
+        val sec = track.durationMs / 1000.0
+        return if (track.durationMs > 0) timed.filter { abs(it.durationSec - sec) <= 3 }.minByOrNull { abs(it.durationSec - sec) }
+        else timed.firstOrNull()
+    }
+
+    /** Body of a 200 answer, null on 404; throws IOException on anything else so it is not cached. */
+    private suspend fun get(path: String, query: Map<String, String>, retry: Boolean = true): String? {
+        val qs = query.entries.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
+        val conn = URL("https://lrclib.net$path?$qs").openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 8000
+            conn.readTimeout = 12000
+            conn.setRequestProperty("User-Agent", userAgent)
+            conn.setRequestProperty("Accept", "application/json")
+            when (val code = conn.responseCode) {
+                200 -> return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                404 -> return null
+                429, 503 -> {
+                    if (!retry) throw IOException("lrclib $code")
+                    val wait = conn.getHeaderField("Retry-After")?.toLongOrNull()?.coerceIn(1, 30) ?: 5
+                    conn.disconnect()
+                    delay(wait * 1000 + Random.nextLong(0, 2000))
+                    return get(path, query, retry = false)
+                }
+                else -> throw IOException("lrclib $code")
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun parse(o: JSONObject) = LrclibRecord(
+        id = o.optLong("id"),
+        trackName = o.optString("trackName"),
+        artistName = o.optString("artistName"),
+        durationSec = o.optDouble("duration", 0.0),
+        instrumental = o.optBoolean("instrumental"),
+        syncedLyrics = o.optString("syncedLyrics").takeIf { o.has("syncedLyrics") && !o.isNull("syncedLyrics") && it.isNotBlank() },
+        lyricsfile = o.optString("lyricsfile").takeIf { o.has("lyricsfile") && !o.isNull("lyricsfile") && it.isNotBlank() },
+    )
+
+    private fun file(track: TrackInfo): File {
+        val h = MessageDigest.getInstance("SHA-1").digest(track.key.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(dir, "$h.json")
+    }
+
+    private fun readCache(track: TrackInfo): Lyrics? {
+        val f = file(track)
+        if (!f.isFile) return null
+        return try {
+            val o = JSONObject(f.readText())
+            if (o.optBoolean("notFound")) {
+                if (System.currentTimeMillis() - f.lastModified() > NOT_FOUND_TTL_MS) { f.delete(); null } else Lyrics.NotFound
+            } else {
+                f.setLastModified(System.currentTimeMillis())
+                parse(o).toLyrics()
+            }
+        } catch (e: Exception) {
+            f.delete()
+            null
+        }
+    }
+
+    private fun writeCache(track: TrackInfo, record: LrclibRecord?) {
+        dir.mkdirs()
+        val o = if (record == null) JSONObject().put("notFound", true) else JSONObject()
+            .put("id", record.id).put("trackName", record.trackName).put("artistName", record.artistName)
+            .put("duration", record.durationSec).put("instrumental", record.instrumental)
+            .put("syncedLyrics", record.syncedLyrics ?: JSONObject.NULL).put("lyricsfile", record.lyricsfile ?: JSONObject.NULL)
+        val f = file(track)
+        val tmp = File(dir, f.name + ".tmp")
+        tmp.writeText(o.toString())
+        tmp.renameTo(f)
+        dir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(MAX_FILES)?.forEach { it.delete() }
+    }
+
+    companion object {
+        const val MAX_FILES = 200
+        const val NOT_FOUND_TTL_MS = 7L * 24 * 3600 * 1000
+    }
+}

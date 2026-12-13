@@ -1,0 +1,12 @@
+{
+  "name": "Glyph Karaoke",
+  "icon": { "frame": "icon", "signal": [[10, 15]] },
+  "toys": [ { "drawable": "toy_preview", "frame": "icon", "signal": [] } ],
+  "feature": { "title": ["GLYPH", "KARAOKE"], "sub": "The words of your song on the back of your Nothing Phone (3).", "frame": "word" },
+  "shots": [
+    { "layout": "phone", "headline": ["SING", "ALONG"], "sub": "The words of the song you play, in time.", "frame": "word" },
+    { "layout": "zoom", "headline": ["BIG", "WORDS"], "sub": "A big heart after the word love.", "frame": "heart" },
+    { "layout": "grid", "headline": ["24", "PICTURES"], "sub": "On the big words of Russian and English songs.", "frames": ["star", "fire", "rain", "money", "light", "moon"], "labels": ["STARS", "FIRE", "RAIN", "MONEY", "LIGHT", "NIGHT"] },
+    { "layout": "steps", "headline": ["TURN", "IT ON"], "sub": "Three steps and any player works.", "steps": ["Allow notification access", "Add Glyph Karaoke to Glyph Toys", "Play a song"], "frame": "icon" }
+  ]
+}

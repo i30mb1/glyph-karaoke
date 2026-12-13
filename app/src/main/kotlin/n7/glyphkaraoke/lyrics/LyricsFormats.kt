@@ -1,0 +1,100 @@
+package n7.glyphkaraoke.lyrics
+
+import n7.glyphkaraoke.game.LyricLine
+
+/** Text formats of LRCLIB records, parsed by hand: no YAML or JSON dependency, so they run in plain unit tests. */
+object LyricsFormats {
+
+    private val LRC_TIME = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
+
+    /** `[mm:ss.xx] text` lines, several stamps per line allowed (`[00:12.00][01:30.00] chorus`), sorted by time. */
+    fun parseLrc(lrc: String): List<LyricLine> {
+        val out = ArrayList<LyricLine>()
+        for (raw in lrc.lineSequence()) {
+            val stamps = ArrayList<Long>()
+            var rest = raw.trim()
+            while (true) {
+                val m = LRC_TIME.matchAt(rest, 0) ?: break
+                val frac = m.groupValues[3]
+                val ms = when (frac.length) { 0 -> 0L; 1 -> frac.toLong() * 100; 2 -> frac.toLong() * 10; else -> frac.toLong() }
+                stamps += m.groupValues[1].toLong() * 60_000 + m.groupValues[2].toLong() * 1000 + ms
+                rest = rest.substring(m.range.last + 1)
+            }
+            val text = rest.trim()
+            for (s in stamps) out += LyricLine(s, null, text)
+        }
+        out.sortBy { it.s }
+        return out
+    }
+
+    /**
+     * The `lyricsfile` of a word-synced record: YAML with `lines: - text / start_ms / end_ms / words: - text / start_ms`.
+     * Only that subset is read. Returns null when nothing with word times is found, so the caller falls back to LRC.
+     */
+    fun parseLyricsfile(yaml: String): List<LyricLine>? {
+        class W(var text: String? = null, var s: Long? = null)
+        class L(var text: String = "", var s: Long = -1, var e: Long? = null, val words: MutableList<W> = ArrayList())
+        val lines = ArrayList<L>()
+        var inLines = false
+        var itemIndent = -1 // indent of "- " that starts a line
+        for (rawLine in yaml.lineSequence()) {
+            if (rawLine.isBlank() || rawLine.trimStart().startsWith("#")) continue
+            val indent = rawLine.length - rawLine.trimStart().length
+            var t = rawLine.trim()
+            if (indent == 0 && !t.startsWith("- ")) { inLines = t == "lines:"; continue }
+            if (!inLines) continue
+            val item = t.startsWith("- ")
+            if (item) t = t.substring(2).trimStart()
+            val col = rawLine.length - t.length // column of the key
+            if (item && itemIndent < 0) itemIndent = indent
+            if (item && indent == itemIndent) lines += L()
+            val line = lines.lastOrNull() ?: continue
+            if (item && indent > itemIndent) line.words += W()
+            if (':' !in t) continue
+            val key = t.substringBefore(':').trim()
+            val value = unquote(t.substringAfter(':').trim())
+            if (col == itemIndent + 2) when (key) {
+                "text" -> line.text = value
+                "start_ms" -> line.s = value.toLongOrNull() ?: -1
+                "end_ms" -> line.e = value.toLongOrNull()
+            } else if (col > itemIndent + 2) {
+                val w = line.words.lastOrNull() ?: continue
+                when (key) {
+                    "text" -> w.text = value
+                    "start_ms" -> w.s = value.toLongOrNull()
+                }
+            }
+        }
+        val out = lines.filter { it.s >= 0 }.map { l ->
+            val words = l.words.mapNotNull { w -> val tx = w.text?.trim(); val s = w.s; if (tx.isNullOrEmpty() || s == null) null else tx to s }
+            LyricLine(l.s, l.e, l.text, words.ifEmpty { null })
+        }
+        return out.takeIf { o -> o.isNotEmpty() && o.any { it.words != null } }
+    }
+
+    private fun unquote(v: String): String = when {
+        v.length >= 2 && v.startsWith('\'') && v.endsWith('\'') -> v.substring(1, v.length - 1).replace("''", "'")
+        v.length >= 2 && v.startsWith('"') && v.endsWith('"') -> v.substring(1, v.length - 1).replace("\\\"", "\"").replace("\\\\", "\\")
+        else -> v
+    }
+
+    private val NOISE = listOf(
+        Regex("""\s*[(\[](feat\.?|ft\.?|featuring|with)\s[^)\]]*[)\]]""", RegexOption.IGNORE_CASE),
+        Regex("""\s*[(\[][^)\]]*(official|video|audio|lyrics?|visuali[sz]er|remaster(ed)?|live|mono|stereo|explicit|clean|radio edit|hd|hq|4k)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE),
+        Regex("""\s+-\s+.*(remaster(ed)?|live|version|edit|mix|mono|stereo).*$""", RegexOption.IGNORE_CASE),
+        Regex("""\s+(feat\.?|ft\.?)\s.*$""", RegexOption.IGNORE_CASE),
+    )
+
+    /** Strips what players add to a title and LRCLIB does not have: `(feat. …)`, `- Remastered 2011`, `(Official Video)`. */
+    fun cleanTitle(title: String): String {
+        var s = title
+        for (r in NOISE) s = r.replace(s, "")
+        return s.trim().ifEmpty { title.trim() }
+    }
+
+    /** YouTube Music gives "Artist - Topic"; several artists come as "A, B" or "A & B": LRCLIB knows the first one. */
+    fun cleanArtist(artist: String): String {
+        val s = artist.replace(Regex("""\s+-\s+Topic$""", RegexOption.IGNORE_CASE), "").trim()
+        return s.ifEmpty { artist.trim() }
+    }
+}

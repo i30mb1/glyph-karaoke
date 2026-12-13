@@ -1,0 +1,73 @@
+package n7.glyphkaraoke.player
+
+import android.content.Context
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.launch
+import n7.glyphkaraoke.BuildConfig
+import n7.glyphkaraoke.lyrics.Lrclib
+import n7.glyphkaraoke.lyrics.Lyrics
+import n7.glyphkaraoke.lyrics.TrackInfo
+
+/** The playing track and its lyrics ([lyrics] null while they are fetched). */
+data class KaraokeState(val playback: Playback?, val lyricsFor: TrackInfo?, val lyrics: Lyrics?)
+
+/**
+ * The playing song with its lyrics, shared by the toy and the app screen: follows [NowPlaying] and fetches the lyrics of every
+ * new track from LRCLIB once. Main thread. Lives as long as anyone holds a [start] lease.
+ */
+object Karaoke {
+
+    private val _state = MutableStateFlow(KaraokeState(null, null, null))
+    val state: StateFlow<KaraokeState> = _state.asStateFlow()
+
+    private var users = 0
+    private var scope: CoroutineScope? = null
+    private var fetch: Job? = null
+    private var lrclib: Lrclib? = null
+
+    fun start(context: Context) {
+        NowPlaying.start(context)
+        users++
+        if (users > 1) return
+        val app = context.applicationContext
+        lrclib = Lrclib(File(app.filesDir, "lyrics"), "GlyphKaraoke/${BuildConfig.VERSION_NAME} (https://github.com/i30mb1/glyph-karaoke)")
+        val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = s
+        s.launch {
+            NowPlaying.state.collect { p -> _state.value = _state.value.copy(playback = p) }
+        }
+        s.launch {
+            NowPlaying.state.distinctUntilChangedBy { it?.track?.key }.collect { p -> onTrack(p?.track) }
+        }
+    }
+
+    fun stop() {
+        if (users == 0) return
+        users--
+        NowPlaying.stop()
+        if (users > 0) return
+        scope?.cancel()
+        scope = null
+        fetch = null
+    }
+
+    private fun onTrack(track: TrackInfo?) {
+        fetch?.cancel()
+        _state.value = _state.value.copy(lyricsFor = track, lyrics = null)
+        if (track == null) return
+        val client = lrclib ?: return
+        fetch = scope?.launch {
+            val lyrics = client.lyricsFor(track)
+            if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = lyrics)
+        }
+    }
+}

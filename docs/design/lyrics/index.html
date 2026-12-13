@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyph Karaoke — макет</title>
+<link rel="stylesheet" href="../../../../n7-glyph-ui/store/ds/tokens.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground, #000); color: var(--ink, #fff); font: 15px/1.45 var(--font-sans, system-ui, sans-serif); }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font: 700 44px/1 var(--font-display, monospace); letter-spacing: 2px; margin: 0; }
+  h1 i { color: var(--signal, #d71921); font-style: normal; }
+  .tag { color: var(--ink-muted, #a3a3a3); margin: 12px 0 0; }
+  h2 { font: 600 13px/1 var(--font-mono, monospace); text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink-subtle, #8c8c8c); margin: 48px 0 6px; }
+  .lead { color: var(--ink-muted, #a3a3a3); margin: 0 0 16px; max-width: 760px; }
+  .card { background: var(--surface, #111); border-radius: 28px; padding: 24px; }
+  .stage { display: grid; grid-template-columns: minmax(280px, 440px) 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 820px) { .stage { grid-template-columns: 1fr; } }
+  canvas.big { width: 100%; aspect-ratio: 1; display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .row .lbl { font: 12px var(--font-mono, monospace); color: var(--ink-subtle, #8c8c8c); text-transform: uppercase; letter-spacing: 1px; width: 128px; }
+  button, .seg label { font: 600 14px var(--font-sans, sans-serif); background: transparent; color: var(--ink, #fff); border: 1px solid var(--control-border, #737373); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  button:hover, .seg label:hover { border-color: #fff; }
+  button:focus-visible, .seg input:focus-visible + span { outline: 2px solid #fff; outline-offset: 3px; }
+  button.primary { background: var(--primary, #fff); color: var(--on-primary, #000); border-color: #fff; min-width: 110px; }
+  .seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .seg input { position: absolute; opacity: 0; width: 0; }
+  .seg label { position: relative; }
+  .seg label:has(input:checked) { background: var(--surface-raised, #1c1c1c); border-color: #fff; }
+  .line { font-size: 22px; line-height: 1.35; min-height: 62px; margin: 18px 0 8px; }
+  .line span { color: var(--ink-subtle, #8c8c8c); }
+  .line span.on { color: #fff; text-decoration: underline; text-underline-offset: 6px; }
+  .line span.acc { font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .chip { font: 12px var(--font-mono, monospace); border: 1px solid var(--hairline, #2a2a2a); background: var(--surface-raised, #1c1c1c); border-radius: 999px; padding: 4px 10px; color: var(--ink-muted, #a3a3a3); }
+  .time { font: 13px var(--font-mono, monospace); color: var(--ink-subtle, #8c8c8c); margin-top: 10px; }
+  canvas.tl { width: 100%; height: 56px; display: block; margin-top: 18px; cursor: pointer; border-radius: 8px; }
+  .legend { font: 12px var(--font-mono, monospace); color: var(--ink-subtle, #8c8c8c); margin-top: 8px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend b { display: inline-block; width: 12px; height: 10px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; }
+  .tile { background: var(--surface, #111); border-radius: 22px; padding: 14px; }
+  .tile canvas { width: 100%; aspect-ratio: 1; display: block; }
+  .tile h3 { font: 600 15px var(--font-sans, sans-serif); margin: 10px 0 2px; }
+  .tile p { font-size: 12.5px; color: var(--ink-muted, #a3a3a3); margin: 0; }
+  .font { background: var(--surface, #111); border-radius: 22px; padding: 18px; overflow-x: auto; }
+  .font canvas { display: block; margin: 6px 0 14px; }
+  .sig { margin-top: 56px; font: 12px var(--font-mono, monospace); color: var(--ink-subtle, #8c8c8c); letter-spacing: 1px; }
+  .sig i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--signal, #d71921); margin-left: 6px; }
+  .note { font-size: 13px; color: var(--ink-subtle, #8c8c8c); margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GLYPH KARAOKE<i>.</i></h1>
+  <p class="tag">Текст играющей песни на Glyph Matrix. Макет для обсуждения: звука нет, время идёт по таймингам из LRCLIB.</p>
+
+  <h2>Живая матрица</h2>
+  <p class="lead">Матрица 25×25 с настоящим круглым контуром Phone (3). Слова идут по одному, крупно, во время, которое LRCLIB даёт на каждое слово. Пробел — пауза, стрелки — ±5 с, клик по шкале — перемотка.</p>
+  <div class="card stage">
+    <canvas class="big" id="main" aria-label="Glyph Matrix"></canvas>
+    <div>
+      <div class="row"><span class="lbl">Песня</span><span class="seg" id="songs"></span></div>
+      <div class="row"><span class="lbl">Воспроизведение</span>
+        <button class="primary" id="play">Пауза</button>
+        <button id="restart">С начала</button>
+        <span class="seg" id="speed"></span>
+      </div>
+      <div class="row"><span class="lbl">Длинные слова</span><span class="seg" id="mode"></span></div>
+      <div class="row"><span class="lbl">Время слов</span><span class="seg" id="sync"></span></div>
+      <div class="row"><span class="lbl">Эффекты</span><span class="seg" id="fx"></span></div>
+      <div class="line" id="line"></div>
+      <div class="chips" id="chips"></div>
+      <div class="time" id="time"></div>
+    </div>
+  </div>
+  <canvas class="tl" id="tl" aria-label="Шкала песни"></canvas>
+  <div class="legend">
+    <span><b style="background:#8c8c8c"></b>слово</span>
+    <span><b style="background:#fff"></b>акцентное слово</span>
+    <span><b style="background:#5a5a5a"></b>вставка раз в 20 с / проигрыш</span>
+    <span><b style="background:#bdbdbd"></b>картинка после акцента, вспышка припева</span>
+    <span><b style="border:1px solid #bdbdbd"></b>комета поверх слов</span>
+  </div>
+
+  <h2>Акцентные слова</h2>
+  <p class="lead">Словарь ловит корень с любыми приставками и окончаниями: «любовь», «влюбилась», «полюбил», «любимая» → сердце; по-английски — все формы: love, loved, lovin', lover. Ловушки отсеяны: «любой», «кровать», «искренне», «погнали», «волнуюсь» картинку не дают (464 формы в 24 картинках и 51 ловушка в тесте). Слово остаётся ярким, а в пустых полосах над и под ним идёт его картинка. Если слово закрывает строку и дальше есть пауза, на всю матрицу выходит большая картинка. Вокруг букв всегда тёмная рамка в одну точку, так что эффект их не съедает.</p>
+  <div class="grid" id="g-acc"></div>
+  <div class="card stage" style="margin-top:14px">
+    <canvas class="big" id="try" aria-label="Проверка слова" style="max-width:260px"></canvas>
+    <div>
+      <div class="row"><span class="lbl">Проверь слова</span></div>
+      <input id="tryIn" value="влюбилась в звёздную ночь" aria-label="Слова для проверки" style="width:100%;font:18px var(--font-sans,sans-serif);background:#000;color:#fff;border:1px solid #737373;border-radius:14px;padding:12px 14px">
+      <div class="chips" id="tryOut" style="margin-top:12px"></div>
+      <p class="note">Напиши любые слова, русские или английские: матрица покажет их по одному, а под полем — какая картинка сработала.</p>
+    </div>
+  </div>
+
+  <h2>Ритм и подача</h2>
+  <p class="lead">Эти эффекты не требуют словаря: их дают время слов, знаки и устройство текста — повторы (припев) и рифмы.</p>
+  <div class="grid" id="g-rhythm"></div>
+
+  <h2>Длинные слова</h2>
+  <p class="lead">В строку по центру влезает 25 точек — это 4–5 букв. Выбрано: если слово делится на две строки по 4 буквы по правилам переноса (ХО / ЧЕШЬ, ЗВЕЗ / ДЫ, MAY / BE) — две строки; иначе — бегущая строка: начало слова видно сразу, к 85 % его времени видно конец. Бегущей строке нужно 0,45 с плюс 22 мс на каждую точку прокрутки; не хватает — время берётся у соседнего протянутого слова. Остальные способы — для сравнения.</p>
+  <div class="grid" id="g-long"></div>
+
+  <h2>Вставки раз в 20 секунд</h2>
+  <p class="lead">11 анимаций по очереди. Раз в 20 секунд, в ближайшей паузе между строками, — короткая анимация. Длинный проигрыш заполняется ими целиком, за 1,5 с до слов — отсчёт тремя точками. Если пауз нет больше 20 секунд, по краю матрицы пробегает комета, не задевая слов. Песня начинается с бегущей строки «исполнитель — название», если до первых слов есть время.</p>
+  <div class="grid" id="g-inter"></div>
+
+  <h2>Шрифт: 7 точек в высоту, кириллица и латиница</h2>
+  <p class="lead">Буквы шириной 3–5 точек, между буквами одна точка, между словами три. Ё рисуется как Е, латинские двойники русских букв в тексте заменяются русскими (в LRCLIB встречается «умиpай» с латинской p).</p>
+  <div class="font" id="font"></div>
+
+  <p class="note">Фрагменты текстов взяты с lrclib.net только для проверки вида макета.</p>
+  <div class="sig">N7 · GLYPH KARAOKE<i></i></div>
+</main>
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script>
+'use strict';
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+
+function drawMatrix(cv, b) {
+  const css = cv.clientWidth || 160;
+  const W = Math.round(css * DPR);
+  if (cv.width !== W) { cv.width = W; cv.height = W; }
+  const ctx = cv.getContext('2d');
+  const c = W / 25, glow = css > 260;
+  ctx.clearRect(0, 0, W, W);
+  ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2 - 1, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a0a0a'; ctx.fill();
+  ctx.lineWidth = Math.max(1, W / 220); ctx.strokeStyle = '#464646'; ctx.stroke();
+  for (let i = 0; i < 625; i++) {
+    if (!GM.VIS[i]) continue;
+    const x = i % 25, y = (i / 25) | 0, v = b[i];
+    const cx = (x + 0.5) * c * 0.92 + W * 0.04, cy = (y + 0.5) * c * 0.92 + W * 0.04;
+    ctx.beginPath(); ctx.arc(cx, cy, c * 0.36, 0, Math.PI * 2);
+    if (v < 0.02) { ctx.fillStyle = '#1e1e1e'; ctx.shadowBlur = 0; }
+    else {
+      const g = Math.round(46 + 209 * Math.pow(v, 0.75));
+      ctx.fillStyle = `rgb(${g},${g},${g})`;
+      if (glow && v > 0.5) { ctx.shadowColor = `rgba(255,255,255,${0.55 * v})`; ctx.shadowBlur = c * 0.7 * v; } else ctx.shadowBlur = 0;
+    }
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+// ---------- main player
+const state = { song: 0, t: 0, playing: true, speed: 1, mode: 'mix', sync: true, fx: true };
+let song;
+function rebuild() { song = GM.buildSong(SONGS[state.song], { wordSync: state.sync, fx: state.fx, mode: state.mode }); state.t = Math.min(state.t, song.end - 1); drawTimeline(); }
+
+function seg(id, name, opts, get, set) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  opts.forEach(([val, text]) => {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="${name}"><span>${text}</span>`;
+    const inp = l.querySelector('input');
+    inp.checked = get() === val;
+    inp.addEventListener('change', () => { set(val); });
+    el.appendChild(l);
+  });
+}
+seg('songs', 'song', SONGS.map((s, i) => [i, `${s.artist} — ${s.title}`]), () => state.song, v => { state.song = v; state.t = 0; rebuild(); });
+seg('speed', 'speed', [[1, '1×'], [0.5, '0,5×'], [0.25, '0,25×']], () => state.speed, v => { state.speed = v; });
+seg('mode', 'mode', [['mix', 'две строки + бегущая (выбрано)'], ['chunks', 'по слогам'], ['two', 'только две строки'], ['marquee', 'только бегущая']], () => state.mode, v => { state.mode = v; rebuild(); });
+seg('sync', 'sync', [[true, 'из LRCLIB'], [false, 'оценка по слогам']], () => state.sync, v => { state.sync = v; rebuild(); });
+seg('fx', 'fx', [[true, 'вкл'], [false, 'только текст']], () => state.fx, v => { state.fx = v; rebuild(); });
+const playBtn = document.getElementById('play');
+playBtn.onclick = () => { state.playing = !state.playing; playBtn.textContent = state.playing ? 'Пауза' : 'Играть'; };
+document.getElementById('restart').onclick = () => { state.t = 0; };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.key !== ' ') return;
+  if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
+  if (e.key === 'ArrowRight') state.t = Math.min(song.end - 1, state.t + 5000);
+  if (e.key === 'ArrowLeft') state.t = Math.max(0, state.t - 5000);
+});
+
+const tl = document.getElementById('tl');
+function drawTimeline() {
+  const W = Math.round(tl.clientWidth * DPR), H = Math.round(56 * DPR);
+  tl.width = W; tl.height = H;
+  const ctx = tl.getContext('2d'), X = t => t / song.end * W;
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+  for (const f of song.fx) {
+    const x0 = X(f.s), w = Math.max(2, X(f.e) - X(f.s));
+    if (f.type === 'inter' || f.type === 'title' || f.type === 'count') { ctx.fillStyle = '#5a5a5a'; ctx.fillRect(x0, H * 0.18, w, H * 0.64); }
+    if (f.type === 'pict' || f.type === 'burst') { ctx.fillStyle = '#bdbdbd'; ctx.fillRect(x0, H * 0.3, w, H * 0.4); }
+    if (f.type === 'overlay') { ctx.strokeStyle = '#bdbdbd'; ctx.lineWidth = DPR; ctx.strokeRect(x0, H * 0.1, w, H * 0.8); }
+  }
+  for (const it of song.items) {
+    ctx.fillStyle = it.acc || it.wave ? '#fff' : '#8c8c8c';
+    const h = it.acc ? 0.7 : 0.36;
+    ctx.fillRect(X(it.s), H * (0.5 - h / 2), Math.max(DPR, X(it.e) - X(it.s) - DPR), H * h);
+  }
+}
+tl.addEventListener('click', e => { const r = tl.getBoundingClientRect(); state.t = (e.clientX - r.left) / r.width * song.end; });
+window.addEventListener('resize', drawTimeline);
+
+const mainCv = document.getElementById('main'), lineEl = document.getElementById('line'), chipsEl = document.getElementById('chips'), timeEl = document.getElementById('time');
+let lastKey = '';
+const fmt = t => { const s = t / 1000; return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`; };
+function updateMain() {
+  const info = {};
+  drawMatrix(mainCv, GM.frameAt(song, state.t, info));
+  // line readout
+  const it = info.item;
+  let li = it ? it.line : -1;
+  if (li < 0) { const nx = song.items.find(i => i.s > state.t); li = nx ? nx.line : -1; }
+  const items = song.items.filter(i => i.line === li);
+  const key = li + ':' + (it ? it.s : '-');
+  if (key !== lastKey) {
+    lastKey = key;
+    lineEl.innerHTML = items.map(i => `<span class="${i === it ? 'on' : ''} ${i.acc ? 'acc' : ''}">${i.raw}</span>`).join(' ') || '<span>…</span>';
+  }
+  chipsEl.innerHTML = info.labels.map(l => `<span class="chip">${l}</span>`).join('');
+  const nextFx = song.fx.find(f => (f.type === 'inter' || f.type === 'overlay') && f.s > state.t);
+  timeEl.textContent = `${fmt(state.t)} / ${fmt(song.end)}` + (nextFx ? ` · следующая вставка через ${Math.ceil((nextFx.s - state.t) / 1000)} с` : '');
+  // playhead
+  const ctx = tl.getContext('2d');
+  drawTimelineCached();
+  const x = state.t / song.end * tl.width;
+  ctx.fillStyle = '#fff'; ctx.fillRect(x - DPR, 0, 2 * DPR, tl.height);
+}
+let tlImage = null, tlFor = null;
+function drawTimelineCached() {
+  const ctx = tl.getContext('2d');
+  if (tlFor !== song || !tlImage || tlImage.width !== tl.width) { drawTimeline(); tlImage = ctx.getImageData(0, 0, tl.width, tl.height); tlFor = song; }
+  else ctx.putImageData(tlImage, 0, 0);
+}
+
+// ---------- gallery
+function demoSong(lines, end, mode) { return GM.buildSong({ title: '', artist: '', end, lines }, { wordSync: true, fx: true, mode: mode || 'mix', noInterlude: true, noTitle: true }); }
+const one = (word, end) => demoSong([{ s: 300, e: 1900, text: word, w: [[word, 300]] }], end || 3900);
+const tiles = [];
+function tile(where, title, text, song) {
+  const d = document.createElement('div'); d.className = 'tile';
+  d.innerHTML = `<canvas></canvas><h3>${title}</h3><p>${text}</p>`;
+  document.getElementById(where).appendChild(d);
+  tiles.push({ cv: d.querySelector('canvas'), song });
+}
+const pair = (ru, en) => demoSong([{ s: 300, e: 1900, text: ru, w: [[ru, 300]] }, { s: 3900, e: 5500, text: en, w: [[en, 3900]] }], 7600);
+[['Сердце', 'любовь, влюбилась, полюбил, сердечко, целую, обними; love, lovin, heartbreak, kiss', 'Люблю', 'LOVE'],
+ ['Звёзды', 'звезда, звёздная, созвездие; star, starry, starlight', 'Звёзды', 'STARS'],
+ ['Солнце', 'солнце, солнечный, рассвет, закат; sun, sunshine, sunset, summer', 'Солнце', 'SUN'],
+ ['Луна и сон', 'ночь, полночь, луна, сны, засыпай, бессонница; night, tonight, sleep, dream', 'Спать', 'NIGHT'],
+ ['Огонь', 'огонь, огнём, пламя, сгорю, зажигай, искры; fire, burn, flames, hot', 'Огонь', 'FIRE'],
+ ['Дождь и слёзы', 'дождь, ливень, слезами, заплакала, гроза; rain, tears, cry, storm', 'Слёзы', 'RAIN'],
+ ['Море', 'море, морской, волны, парус, океан; sea, ocean, waves, sail', 'Море', 'OCEAN'],
+ ['Взрыв', 'взорву, взрыв, бомба; boom, bomb, explode: слово разлетается', 'Взрыв', 'BOOM'],
+ ['Деньги', 'деньги, бабки, кэш, миллион, золото; money, cash, rich, gold', 'Бабки', 'CASH'],
+ ['Кровь', 'кровь, кровавый, кровоточит; blood, bleed: с букв стекают капли', 'Кровь', 'BLOOD'],
+ ['Снег и холод', 'снег, снежинка, зима, метель, лёд; snow, winter, ice, cold', 'Снег', 'COLD'],
+ ['Музыка', 'музыка, песня, пою, мелодия, гитара; music, song, sing, radio', 'Песня', 'SONG'],
+ ['Свет', 'свет, яркий, ослепительный, сияет; light, shine, blinded, glow. Две вспышки, не больше 3 в секунду', 'Свет', 'LIGHT'],
+ ['Глаза', 'глаза, взгляд, смотри, вижу; eyes, look, stare: моргают и косятся', 'Глаза', 'EYES'],
+ ['Телефон', 'звони, позвони, звонок, телефон; call, phone, ringing: вибрирует', 'Звони', 'CALL'],
+ ['Часы', 'время, часы, минуты, секунды; time, clock, minutes: стрелки бегут', 'Время', 'TIME'],
+ ['Дорога', 'машина, тачка, гоним, едем, трасса; car, drive, ride, road', 'Едем', 'DRIVE'],
+ ['Небо и птица', 'небо, небеса, лечу, полёт, птицы, крылья; sky, fly, wings, bird', 'Небо', 'FLY'],
+ ['Череп', 'смерть, умру, умирай, убью; die, dead, kill: стучит челюстью', 'Смерть', 'DEAD'],
+ ['Корона', 'король, королева, царь, принцесса; king, queen, crown: корона садится на слово', 'Король', 'KING'],
+ ['Молния', 'молния, гром; lightning, thunder. «Громко» не считается', 'Гром', 'THUNDER'],
+ ['Смайлик', 'улыбка, смех, ха-ха; smile, laugh, haha: буквы смеются, смайлик подмигивает', 'Смех', 'SMILE'],
+ ['Цветок', 'цветы, цветёт, розы, букет; flower, rose, bloom: распускается', 'Розы', 'ROSE'],
+ ['Дом', 'дом, домой, дома; home, house: в окнах загорается свет', 'Домой', 'HOME'],
+].forEach(([a, b, ru, en]) => tile('g-acc', a, b, pair(ru, en)));
+
+tile('g-rhythm', 'Волна', 'ла-ла, на-на, оу, эй, yeah: буквы прыгают волной', demoSong([{ s: 300, e: 2600, text: 'Ла-ла оу', w: [['Ла-ла', 300], ['оу', 1400]] }], 3200));
+tile('g-rhythm', 'Восклицание', 'слово с «!» трясётся', demoSong([{ s: 300, e: 1300, text: 'Эй!', w: [['Эй!', 300]] }], 1900));
+tile('g-rhythm', 'Вопрос', 'слово с «?»: знак выезжает снизу', demoSong([{ s: 300, e: 1900, text: 'Зачем?', w: [['Зачем?', 300]] }], 2500));
+tile('g-rhythm', 'Тянется', 'слово дольше секунды: под ним растёт полоса, последняя буква дрожит', demoSong([{ s: 300, e: 2800, text: 'Ты', w: [['Ты', 300]] }], 3400));
+tile('g-rhythm', 'Припев', 'повторённая строка: край вспыхивает в начале, круги в конце', demoSong([
+  { s: 300, e: 2500, text: 'Пожелай мне удачи', w: [['Пожелай', 300], ['мне', 1200], ['удачи', 1700]] },
+  { s: 3400, e: 5600, text: 'Пожелай мне удачи', w: [['Пожелай', 3400], ['мне', 4300], ['удачи', 4800]] }], 6500));
+tile('g-rhythm', 'Подача строки', 'каждая строка появляется по-своему: сразу, снизу, сверху, по точкам, по буквам', demoSong(
+  ['Тише', 'Снизу', 'Сверху', 'Точки', 'Буквы'].map((w, i) => ({ s: 300 + i * 1200, e: 1300 + i * 1200, text: w, w: [[w, 300 + i * 1200]] })), 6500));
+tile('g-rhythm', 'Припев инверсией', 'строка припева: горит весь круг, буквы тёмные; первое слово — со вспышкой', demoSong([
+  { s: 300, e: 2500, text: 'Не остаться в траве', w: [['Не', 300], ['остаться', 800], ['в', 1500], ['траве', 1800]] },
+  { s: 3200, e: 5400, text: 'Не остаться в траве', w: [['Не', 3200], ['остаться', 3700], ['в', 4400], ['траве', 4700]] }], 6000));
+tile('g-rhythm', 'Рифма', 'последнее слово рифмуется с одной из трёх строк выше: над ним пробегает черта', demoSong([
+  { s: 300, e: 1400, text: 'Не умирай', w: [['Не', 300], ['умирай', 700]] },
+  { s: 2000, e: 3200, text: 'Сразу в рай', w: [['Сразу', 2000], ['в рай', 2600]] }], 3800));
+tile('g-rhythm', 'Быстрые слова', 'слово короче 0,24 с склеивается со следующим', demoSong([{ s: 300, e: 2200, text: 'А я не думаю', w: [['А', 300], ['я', 340], ['не', 380], ['думаю', 1100]] }], 2800));
+
+const LONG = [{ s: 300, e: 1500, text: 'Хочешь', w: [['Хочешь', 300]] }, { s: 1700, e: 3300, text: 'Пожалуйста', w: [['Пожалуйста', 1700]] }, { s: 3500, e: 5100, text: 'апельсинов', w: [['апельсинов', 3500]] }];
+tile('g-long', 'Две строки + бегущая', 'Выбрано. ХО / ЧЕШЬ сразу двумя строками, ПОЖАЛУЙСТА и АПЕЛЬСИНОВ — бегущей строкой.', demoSong(LONG, 5700, 'mix'));
+tile('g-long', 'По слогам', 'ХО- → ЧЕШЬ: куски подряд, крупно, с дефисом. Всегда одна высота букв.', demoSong(LONG, 5700, 'chunks'));
+tile('g-long', 'Только две строки', 'ХО / ЧЕШЬ сразу. В строку над центром влезает только 21 точка, поэтому слово длиннее 8 букв всё равно режется по слогам.', demoSong(LONG, 5700, 'two'));
+tile('g-long', 'Только бегущая', 'Слово целиком едет справа налево за своё время. На быстрых словах не успеваешь прочитать.', demoSong(LONG, 5700, 'marquee'));
+
+const fxSong = (fx, end, lines) => ({ title: 'Земфира', artist: '', items: lines ? demoSong(lines, end).items : [], fx, end, opt: { fx: true } });
+[['ripple', 'Круги', 'расходятся от центра'], ['eq', 'Эквалайзер', 'столбики «в такт» (звук не слушаем, это рисунок)'], ['comet', 'Комета', 'бежит по краю'],
+ ['spiral', 'Спираль', 'крутится от центра'], ['rain', 'Ливень', 'столбцы капель'], ['wave', 'Волна', 'две синусоиды'],
+ ['vinyl', 'Пластинка', 'винил крутится, по канавкам бежит блик'], ['warp', 'Полёт сквозь звёзды', 'звёзды летят из центра на тебя'],
+ ['fireworks', 'Салют', 'три ракеты взлетают и рассыпаются'], ['ecg', 'Кардиограмма', 'пульс бежит по кругу'], ['cube', 'Куб', 'каркас крутится в 3D']]
+  .forEach(([k, a, b]) => tile('g-inter', a, b, fxSong([{ type: 'inter', kind: k, s: 0, e: 4200 }], 4200)));
+const titled = GM.buildSong({ title: 'Хочешь?', artist: 'Земфира', end: 9000, lines: [] }, { wordSync: true, fx: true, noInterlude: true });
+tile('g-inter', 'Название песни', 'бегущая строка в начале песни, если до слов есть время', titled);
+tile('g-inter', 'Отсчёт', 'три точки гаснут перед словами после проигрыша', fxSong([{ type: 'count', s: 0, e: 1500 }], 1800));
+tile('g-inter', 'Комета поверх слов', 'если 20 с не было паузы: только по краю, буквы не трогает', fxSong([{ type: 'overlay', s: 0, e: 2000 }], 2300, [{ s: 0, e: 2300, text: 'Тебя', w: [['Тебя', 0]] }]));
+
+// ---------- try a word
+const tryIn = document.getElementById('tryIn'), tryOut = document.getElementById('tryOut');
+let trySong = null;
+function rebuildTry() {
+  const ws = tryIn.value.split(/\s+/).filter(Boolean).slice(0, 12);
+  const end0 = 300 + ws.length * 1000;
+  trySong = demoSong(ws.length ? [{ s: 300, e: end0, text: ws.join(' '), w: ws.map((w, i) => [w, 300 + i * 1000]) }] : [], end0 + 2000);
+  tryOut.innerHTML = ws.map(w => { const a = GM.accentOf(w, tryIn.value); return `<span class="chip">${w} → ${a.acc ? GM.KIND_RU[a.acc] : a.wave ? 'волна' : 'без картинки'}</span>`; }).join('');
+}
+tryIn.addEventListener('input', rebuildTry);
+rebuildTry();
+
+// ---------- font sheet
+function fontSheet() {
+  const rows = ['АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '0123456789 - ? ! $', 'ХОЧЕШЬ СЛАДКИХ АПЕЛЬСИНОВ', "I'VE BEEN TRYNA CALL"];
+  const host = document.getElementById('font');
+  const cell = 9;
+  rows.forEach(r => {
+    const w = GM.textWidth(r) + 2, cv = document.createElement('canvas');
+    cv.width = w * cell * DPR; cv.height = 9 * cell * DPR; cv.style.width = w * cell + 'px'; cv.style.height = 9 * cell + 'px';
+    const ctx = cv.getContext('2d'); ctx.scale(DPR, DPR);
+    // draw onto a 7-row strip without the round mask
+    let x = 1;
+    for (const ch of r) {
+      const g = GM.FONT[ch]; if (!g) continue;
+      for (let yy = 0; yy < 9; yy++) for (let k = 0; k < g[0].length + 1; k++) {
+        const on = yy >= 1 && yy <= 7 && k < g[0].length && g[yy - 1][k] === '#';
+        ctx.beginPath(); ctx.arc((x + k + 0.5) * cell, (yy + 0.5) * cell, cell * 0.36, 0, Math.PI * 2);
+        ctx.fillStyle = on ? '#fff' : '#1e1e1e'; ctx.fill();
+      }
+      x += g[0].length + 1;
+    }
+    host.appendChild(cv);
+  });
+}
+fontSheet();
+
+// ---------- loop
+rebuild();
+let prev = performance.now(), t0 = prev;
+function loop(now) {
+  const dt = Math.min(100, now - prev); prev = now;
+  if (state.playing) { state.t += dt * state.speed; if (state.t >= song.end) state.t = 0; }
+  updateMain();
+  const g = now - t0;
+  for (const tl of tiles) drawMatrix(tl.cv, GM.frameAt(tl.song, g % tl.song.end));
+  if (trySong) drawMatrix(document.getElementById('try'), GM.frameAt(trySong, g % trySong.end));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+Play a song and its words light up on the back of your Nothing Phone (3): one by one, in time, on the Glyph Matrix.
+
+SINGS ALONG
+Turn on music in any player. Glyph Karaoke sees which song plays and shows its words exactly when they are sung. Long words fit on two lines or run as a marquee.
+
+PICTURES ON THE BIG WORDS
+Love brings a heart, stars bring stars, fire burns, rain falls, money rains coins. 24 pictures in Russian and English songs, for every form of the word.
+
+ANIMATIONS IN THE PAUSES
+In the intro and the solos the matrix keeps playing: a vinyl record, fireworks, a heartbeat, a spinning cube and more, with a countdown before the words come back. The chorus lights up the whole disc.
+
+PAUSE FROM THE BACK
+Long press the Glyph button to pause or play the music.
+
+IN TIME WITH BLUETOOTH
+Headphones add a delay: the app shifts the words for it, and you can nudge every song earlier or later.
+
+The words come from lrclib.net, the open lyrics database, and belong to their authors. Songs without timed words get their title and animations.
+
+Needs a Nothing Phone (3) and notification access (only to see which song plays; notifications are never read). No ads, no accounts.
+
+Made for the Nothing Phone (3) Glyph Matrix.

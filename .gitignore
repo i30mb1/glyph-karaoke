@@ -1,0 +1,17 @@
+*.iml
+.gradle
+.kotlin
+local.properties
+/.idea/
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+play-service-account.json
+/store/out
+keystore.properties
+
+# Real lyrics fragments for the mockup only: never in the repo
+/docs/design/lyrics/data.js
