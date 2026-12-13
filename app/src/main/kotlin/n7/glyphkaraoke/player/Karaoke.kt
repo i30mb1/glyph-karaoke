@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import n7.glyphkaraoke.BuildConfig
+import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lrclib
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.TrackInfo
@@ -33,6 +34,7 @@ object Karaoke {
     private var scope: CoroutineScope? = null
     private var fetch: Job? = null
     private var lrclib: Lrclib? = null
+    private var local: LocalLyrics? = null
     private const val MAX_SONG_MS = 15 * 60_000L
 
     fun start(context: Context) {
@@ -40,6 +42,7 @@ object Karaoke {
         users++
         if (users > 1) return
         val app = context.applicationContext
+        local = LocalLyrics(app)
         lrclib = Lrclib(File(app.filesDir, "lyrics"), "GlyphKaraoke/${BuildConfig.VERSION_NAME} (https://github.com/i30mb1/glyph-karaoke)")
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
@@ -68,8 +71,23 @@ object Karaoke {
         val client = lrclib ?: return
         // podcasts, audiobooks and hour-long mixes: no song words to look for
         if (track.durationMs > MAX_SONG_MS) { _state.value = _state.value.copy(lyrics = Lyrics.NotFound); return }
+        launchFetch(track, client)
+    }
+
+    /** Looks again for the words of the playing track (a music folder was just chosen). */
+    fun retry() {
+        val track = _state.value.lyricsFor ?: return
+        if (_state.value.lyrics is Lyrics.Synced) return
+        val client = lrclib ?: return
+        launchFetch(track, client)
+    }
+
+    private fun launchFetch(track: TrackInfo, client: Lrclib) {
+        fetch?.cancel()
         fetch = scope?.launch {
-            val lyrics = client.lyricsFor(track)
+            var lyrics = client.lyricsFor(track)
+            // LRCLIB has no timed words: the owner's own files, if a music folder is chosen
+            if (lyrics !is Lyrics.Synced) local?.find(track)?.let { lyrics = it }
             if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = lyrics)
         }
     }

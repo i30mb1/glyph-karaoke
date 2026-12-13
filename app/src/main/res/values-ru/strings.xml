@@ -19,6 +19,10 @@
     <string name="lyrics_loading">Ищу слова…</string>
     <string name="lyrics_words">Слова найдены, время каждого слова</string>
     <string name="lyrics_lines">Слова найдены, время по строкам</string>
+    <string name="lyrics_file">Слова из твоего файла в папке с музыкой</string>
+    <string name="setting_folder">Папка с музыкой</string>
+    <string name="folder_choose">Выбрать</string>
+    <string name="folder_hint">Для песен без слов в сети: файлы .lrc рядом с песнями и слова внутри MP3 и FLAC</string>
     <string name="lyrics_none">Слов со временем нет: вместо них название и анимации</string>
     <string name="offset_label">Слова раньше / позже</string>
     <string name="offset_value">%1$+d мс</string>

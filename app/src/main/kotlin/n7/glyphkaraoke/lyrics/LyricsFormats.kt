@@ -6,6 +6,12 @@ import n7.glyphkaraoke.game.LyricLine
 object LyricsFormats {
 
     private val LRC_TIME = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
+    private val WORD_TIME = Regex("""<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>""")
+
+    private fun stampMs(min: String, sec: String, frac: String): Long {
+        val ms = when (frac.length) { 0 -> 0L; 1 -> frac.toLong() * 100; 2 -> frac.toLong() * 10; else -> frac.toLong() }
+        return min.toLong() * 60_000 + sec.toLong() * 1000 + ms
+    }
 
     /** `[mm:ss.xx] text` lines, several stamps per line allowed (`[00:12.00][01:30.00] chorus`), sorted by time. */
     fun parseLrc(lrc: String): List<LyricLine> {
@@ -20,8 +26,17 @@ object LyricsFormats {
                 stamps += m.groupValues[1].toLong() * 60_000 + m.groupValues[2].toLong() * 1000 + ms
                 rest = rest.substring(m.range.last + 1)
             }
-            val text = rest.trim()
-            for (s in stamps) out += LyricLine(s, null, text)
+            // enhanced LRC: "<00:12.30>word <00:12.80>word" gives every word its own time
+            val words = WORD_TIME.findAll(rest).map { m ->
+                val w = rest.substring(m.range.last + 1).substringBefore('<').trim()
+                w to stampMs(m.groupValues[1], m.groupValues[2], m.groupValues[3])
+            }.filter { it.first.isNotEmpty() }.toList().let { tagged ->
+                // "[00:12.30]first <00:12.80>second": the first word starts with the line
+                val lead = rest.substringBefore('<').trim()
+                if (tagged.isNotEmpty() && lead.isNotEmpty() && stamps.size == 1) listOf(lead to stamps[0]) + tagged else tagged
+            }
+            val text = if (words.isEmpty()) rest.trim() else words.joinToString(" ") { it.first }
+            for (s in stamps) out += LyricLine(s, null, text, words.takeIf { it.size > 1 && stamps.size == 1 })
         }
         out.sortBy { it.s }
         return out

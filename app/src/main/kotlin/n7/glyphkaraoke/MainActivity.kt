@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,7 @@ import n7.glyph.ui.theme.N7Type
 import n7.glyph.ui.toy.ToyStage
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.LongWords
+import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.player.EngineFeeder
 import n7.glyphkaraoke.player.Karaoke
@@ -243,7 +246,11 @@ private fun NowPlayingCard(access: Boolean, settings: Settings, onOffsetChanged:
                     if (track.artist.isNotBlank()) Text(track.artist, style = N7Type.BodyS, color = N7Colors.InkMuted)
                     val status = when (val l = if (state.lyricsFor?.key == track.key) state.lyrics else null) {
                         null -> R.string.lyrics_loading
-                        is Lyrics.Synced -> if (l.wordSync) R.string.lyrics_words else R.string.lyrics_lines
+                        is Lyrics.Synced -> when {
+                            l.source == Lyrics.Source.FILE -> R.string.lyrics_file
+                            l.wordSync -> R.string.lyrics_words
+                            else -> R.string.lyrics_lines
+                        }
                         else -> R.string.lyrics_none
                     }
                     Text(stringResource(status), style = N7Type.Caption, color = N7Colors.InkSubtle)
@@ -281,6 +288,9 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
                 LongWords.CHUNKS -> R.string.long_chunks
                 else -> R.string.long_mix
             }
+            N7Divider()
+            MusicFolderRow()
+            N7Divider()
             Row(
                 Modifier.fillMaxWidth()
                     .clickable(role = Role.Button) {
@@ -295,6 +305,31 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
                 Text(stringResource(name), style = N7Type.BodyS, color = N7Colors.InkMuted)
             }
         }
+    }
+}
+
+/** The music folder for songs LRCLIB does not know: .lrc files and words inside MP3/FLAC. */
+@Composable
+private fun MusicFolderRow() {
+    val context = LocalContext.current
+    val local = remember { LocalLyrics(context) }
+    var name by remember { mutableStateOf(local.folderName()) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            local.choose(uri)
+            name = local.folderName()
+            Karaoke.retry()
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { pick.launch(null) }.padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.setting_folder), style = N7Type.BodyS, color = N7Colors.Ink, modifier = Modifier.weight(1f))
+            Text(name ?: stringResource(R.string.folder_choose), style = N7Type.BodyS, color = N7Colors.InkMuted)
+        }
+        Text(stringResource(R.string.folder_hint), style = N7Type.Caption, color = N7Colors.InkSubtle)
     }
 }
 

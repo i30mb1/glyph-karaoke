@@ -19,7 +19,7 @@ import org.json.JSONObject
 /**
  * lrclib.net: `/api/get` with title, artist, album and duration first (it matches ±2 s), then `/api/search` and the closest
  * duration within ±3 s that has timed lyrics. One request at a time; on 429/503 waits Retry-After once. Every answer is cached
- * in [dir] (last [MAX_FILES] tracks); "not found" is cached for 7 days so a song LRCLIB lacks is not asked for on every play.
+ * in [dir] (last [MAX_FILES] tracks, a few MB); "not found" is cached for 7 days so a song LRCLIB lacks is not asked for on every play.
  */
 class Lrclib(private val dir: File, private val userAgent: String) {
 
@@ -129,7 +129,7 @@ class Lrclib(private val dir: File, private val userAgent: String) {
     }
 
     companion object {
-        const val MAX_FILES = 200
+        const val MAX_FILES = 500
         const val NOT_FOUND_TTL_MS = 7L * 24 * 3600 * 1000
     }
 }

@@ -10,8 +10,11 @@ data class TrackInfo(val title: String, val artist: String, val album: String, v
 
 /** The lyrics of a track. */
 sealed interface Lyrics {
-    /** Timed lines; [wordSync] when LRCLIB has a time for every word. */
-    data class Synced(val lines: List<LyricLine>, val wordSync: Boolean) : Lyrics
+    /** Where the words came from. */
+    enum class Source { LRCLIB, FILE }
+
+    /** Timed lines; [wordSync] when there is a time for every word. */
+    data class Synced(val lines: List<LyricLine>, val wordSync: Boolean, val source: Source = Source.LRCLIB) : Lyrics
 
     /** Only untimed text, or an instrumental: the toy shows the title and interludes. */
     data object Untimed : Lyrics
@@ -37,6 +40,6 @@ data class LrclibRecord(
         if (instrumental) return Lyrics.Untimed
         lyricsfile?.let { yaml -> LyricsFormats.parseLyricsfile(yaml)?.let { return Lyrics.Synced(it, wordSync = true) } }
         val lrc = syncedLyrics?.let(LyricsFormats::parseLrc).orEmpty()
-        return if (lrc.any { it.text.isNotBlank() }) Lyrics.Synced(lrc, wordSync = false) else Lyrics.Untimed
+        return if (lrc.any { it.text.isNotBlank() }) Lyrics.Synced(lrc, wordSync = lrc.any { it.words != null }) else Lyrics.Untimed
     }
 }

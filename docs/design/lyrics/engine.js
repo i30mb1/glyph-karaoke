@@ -275,13 +275,15 @@
         const it = items[i], nx = items[i + 1], need = MIN_SHOW - (it.e - it.s);
         if (need > 0 && nx.e - nx.s - need >= 400) { it.e += need; nx.s += need; }
       }
-      // a word that needs reading time (pieces, two lines, a marquee) takes it from a long-held neighbour
+      // a word that needs reading time (pieces, two lines, a marquee) takes it from a long-held neighbour: from the next word
+      // first, so it still comes in when it is sung and only stays longer; from the word before (coming in early) only when the
+      // next word cannot spare it. On the phone early words read as "the words hurry".
       for (let i = 0; i < items.length; i++) {
         const it = items[i], need = readTime(it) - (it.e - it.s);
         if (need <= 0) continue;
         const pv = items[i - 1], nx = items[i + 1];
-        if (pv && pv.e - pv.s - need >= 600) { pv.e -= need; it.s -= need; }
-        else if (nx && nx.e - nx.s - need >= 500) { it.e += need; nx.s += need; }
+        if (nx && nx.e - nx.s - need >= 500) { it.e += need; nx.s += need; }
+        else if (pv && pv.e - pv.s - need >= 600) { pv.e -= need; it.s -= need; }
       }
       items.forEach(it => { it.held = it.e - it.s >= 1000; });
       lineItems.push(items);
