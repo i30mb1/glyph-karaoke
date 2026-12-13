@@ -72,6 +72,12 @@ is selected):
 - Cache: one file per track (`artist|title|duration` hash), last 200 tracks, plus "not found" entries for 7 days.
 - A small hand-written parser for the `lyricsfile` subset (no YAML dependency); a test feeds it the real records from the prototype.
 
+- **Fallback** (owner, 14.12.2026) when LRCLIB has no timed words and the music folder has none either (`MoreLyrics`): NetEase Cloud
+  Music (`api/cloudsearch/pc`, then `api/song/lyric/v1`: word times from YRC, else LRC; Chinese credit lines dropped). Unofficial,
+  no account, only artist + title are sent. A result counts only with the same artist (either alphabet) and length ±3 s, else the
+  same title. Own cache `filesDir/lyrics_more/`, "not found" for 7 days. Probe 14.12.2026 on 12 popular songs: it adds little over
+  LRCLIB. Not used: YouTube Music (worked, but YouTube's terms forbid automated access and Play may pull the app — a strike risks
+  every n7 app), Musixmatch (without an account answers a decoy), Yandex (not reachable to test, lyrics need a user token).
 **Text cleanup.** Upper case; Ё → Е; inside a Cyrillic word Latin look-alikes become Cyrillic (LRCLIB has «умиpай», «пeсни»);
 keep letters, digits, `-`, the apostrophe inside a word (I'VE); `?` and `!` become flags of the word. Words inside parentheses
 (backing vocals: «(oh)», «(Hey, hey, hey)») are drawn at 45 % brightness.
@@ -171,7 +177,7 @@ Adaptive per the global rules: no `screenOrientation`, state in `rememberSaveabl
 ## 9. Permissions, privacy, Play
 
 - `INTERNET`; `BIND_NOTIFICATION_LISTENER_SERVICE` on the listener; `com.nothing.ketchum.permission.ENABLE`. Nothing else.
-- Leaves the phone: track title, artist, album, duration → lrclib.net. Nothing else, no account, no analytics.
+- Leaves the phone: track title, artist, album, duration → lrclib.net; when it has nothing, artist + title → music.163.com. Nothing else, no account, no analytics.
   Data safety: "App activity → Other actions", not linked to the user, not shared, used for app functionality.
 - Policy page `i30mb1.github.io/glyph-karaoke/policy/`.
 - Lyrics belong to their rights holders; LRCLIB is community data with no licence for the texts. The app shows them transiently and
@@ -207,5 +213,4 @@ reported for static frames); how often `getActiveSessions` needs re-subscribing 
 
 ## 13. Not in version 1
 
-Background mode without the toy (`todo.md`), swear-word censor (`todo.md`), album-art intro (25×25 dithered cover), word timing from
-other sources, Phone (4a) Pro 13×13, real audio-reactive visualizer (needs RECORD_AUDIO).
+Background mode without the toy (`todo.md`), swear-word censor (`todo.md`), album-art intro (25×25 dithered cover), Phone (4a) Pro 13×13, real audio-reactive visualizer (needs RECORD_AUDIO).

@@ -16,6 +16,7 @@ import n7.glyphkaraoke.BuildConfig
 import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lrclib
 import n7.glyphkaraoke.lyrics.Lyrics
+import n7.glyphkaraoke.lyrics.MoreLyrics
 import n7.glyphkaraoke.lyrics.TrackInfo
 
 /** The playing track and its lyrics ([lyrics] null while they are fetched). */
@@ -23,7 +24,7 @@ data class KaraokeState(val playback: Playback?, val lyricsFor: TrackInfo?, val 
 
 /**
  * The playing song with its lyrics, shared by the toy and the app screen: follows [NowPlaying] and fetches the lyrics of every
- * new track from LRCLIB once. Main thread. Lives as long as anyone holds a [start] lease.
+ * new track once: LRCLIB, the music folder, then [MoreLyrics]. Main thread. Lives as long as anyone holds a [start] lease.
  */
 object Karaoke {
 
@@ -35,6 +36,7 @@ object Karaoke {
     private var fetch: Job? = null
     private var lrclib: Lrclib? = null
     private var local: LocalLyrics? = null
+    private var more: MoreLyrics? = null
     private const val MAX_SONG_MS = 15 * 60_000L
 
     fun start(context: Context) {
@@ -43,7 +45,9 @@ object Karaoke {
         if (users > 1) return
         val app = context.applicationContext
         local = LocalLyrics(app)
-        lrclib = Lrclib(File(app.filesDir, "lyrics"), "GlyphKaraoke/${BuildConfig.VERSION_NAME} (https://github.com/i30mb1/glyph-karaoke)")
+        val ua = "GlyphKaraoke/${BuildConfig.VERSION_NAME} (https://github.com/i30mb1/glyph-karaoke)"
+        lrclib = Lrclib(File(app.filesDir, "lyrics"), ua)
+        more = MoreLyrics(File(app.filesDir, "lyrics_more"), ua)
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
         s.launch {
@@ -88,6 +92,8 @@ object Karaoke {
             var lyrics = client.lyricsFor(track)
             // LRCLIB has no timed words: the owner's own files, if a music folder is chosen
             if (lyrics !is Lyrics.Synced) local?.find(track)?.let { lyrics = it }
+            // nowhere of our own: NetEase
+            if (lyrics !is Lyrics.Synced) more?.lyricsFor(track)?.let { lyrics = it }
             if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = lyrics)
         }
     }

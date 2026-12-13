@@ -68,7 +68,7 @@
     <string name="how_widget_2">Play a song in any player: its words light up on the widget, in time</string>
     <string name="how_widget_3">Tap the dots of the widget to pause or play</string>
 
-    <string name="lyrics_credit">Words from lrclib.net, the open lyrics database. They belong to their authors.</string>
+    <string name="lyrics_credit">Words from lrclib.net, the open lyrics database; when it lacks a song, from NetEase Cloud Music. They belong to their authors.</string>
     <string name="glyph_toys">Glyph Toys</string>
     <string name="supporter_perk">A heart when a song ends</string>
 </resources>
