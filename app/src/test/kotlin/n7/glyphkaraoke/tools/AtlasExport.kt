@@ -4,6 +4,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import n7.glyphkaraoke.game.BeatGrid
+import n7.glyphkaraoke.game.FxType
 import n7.glyphkaraoke.game.Buf
 import n7.glyphkaraoke.game.Entry
 import n7.glyphkaraoke.game.Grid
@@ -149,7 +150,7 @@ class AtlasExport {
             Clip("pause_title", "pause", "Название песни", "В начале песни, если до слов есть время: «исполнитель — название» бегущей строкой.",
                 frames(Song.build(SongSource("Sing Along", "The Dots", 13500, listOf(line(12000, 13000, "Поехали"))), SongOptions()))),
             Clip("pause_note", "pause", "До первой строки", "Название не влезает: нота ждёт первых слов.",
-                frames(song(listOf(line(1600, 2800, "Начали")), 3400, withFx))),
+                frames(song(listOf(line(1600, 2800, "Начали")), 3400, withFx), lead = true)),
         )
     }
 
@@ -165,8 +166,15 @@ class AtlasExport {
         return LyricLine(s, e, w.joinToString(" ") { it.first }, w)
     }
 
-    private fun frames(s: Song, beat: BeatGrid? = BeatGrid(500.0, 0.0)): List<FloatArray> =
-        (0 until s.end step STEP).map { s.frameAt(it.toDouble(), beat?.at(it.toDouble())) }
+    /**
+     * The song's frames from its first words: the moment before them (the note waiting for the words, «До первой строки»)
+     * is left out unless [lead], or a clip would flash the note at every loop (owner, 14.12.2026: «зачем она там?»).
+     */
+    private fun frames(s: Song, beat: BeatGrid? = BeatGrid(500.0, 0.0), lead: Boolean = false): List<FloatArray> {
+        val wait = s.fx.firstOrNull { it.type == FxType.REST && it.lone && it.s == 0L }
+        val from = if (lead || wait == null) 0L else (wait.e / STEP) * STEP
+        return (from until s.end step STEP).map { s.frameAt(it.toDouble(), beat?.at(it.toDouble())) }
+    }
 
     private fun draw(len: Long, f: (Buf, Double) -> Unit): List<FloatArray> =
         (0 until len step STEP).map { t -> Buf().also { f(it, t.toDouble()) }.a }
