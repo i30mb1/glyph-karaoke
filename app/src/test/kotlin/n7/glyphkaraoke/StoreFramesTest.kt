@@ -3,6 +3,8 @@ package n7.glyphkaraoke
 import java.io.File
 import n7.glyph.ui.matrix.MatrixCanvas
 import n7.glyphkaraoke.game.Buf
+import n7.glyphkaraoke.game.Inter
+import n7.glyphkaraoke.game.inter
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.Pic
 import n7.glyphkaraoke.game.pict
@@ -27,6 +29,7 @@ class StoreFramesTest {
         LyricLine(2000, 4000, "Звёзды сияют", listOf("Звёзды" to 2000L, "сияют" to 3000L)),
         LyricLine(5000, 6500, "Sing along", listOf("Sing" to 5000L, "along" to 5600L)),
         LyricLine(9000, 10000, "Моя любовь", listOf("Моя" to 9000L, "любовь" to 9400L)),
+        LyricLine(13000, 14500, "Secret", listOf("Secret" to 13000L)),
     )
 
     /** The engine at [ms] into the made-up song. */
@@ -51,7 +54,15 @@ class StoreFramesTest {
     ) + mapOf(Pic.STAR to 900.0, Pic.FIRE to 900.0, Pic.RAIN to 900.0, Pic.MONEY to 600.0, Pic.LIGHT to 900.0, Pic.MOON to 900.0).entries.associate { (p, t) ->
         // The accent pictures for the grid shot, each at the moment it looks most like itself (the coin shows its $ at 600 ms).
         p.name.lowercase() to Buf().also { pict(p, it, t, 1700.0) }.a.map { v -> Math.round(v * MatrixCanvas.MAX) }.toIntArray()
-    }
+    } + mapOf(
+        // The pause scenes for the "to the beat" shot, each mid-move: the cow halfway up the beam, the dancer in a pose.
+        Inter.UFO to 3.4, Inter.DANCER to 1.0, Inter.BUNNIES to 0.3, Inter.SPEAKERS to 0.05, Inter.DISCO to 2.2, Inter.VINYL to 2.0,
+    ).entries.associate { (k, beat) ->
+        "scene_" + k.name.lowercase() to Buf().also { inter(k, it, 3000.0, 8000.0, beat) }.a.map { v -> Math.round(v * MatrixCanvas.MAX) }.toIntArray()
+    } + linkedMapOf(
+        // A word too long for the big font, whole in the small one.
+        "small" to at(13260),
+    )
 
     @Test
     fun `writes the store frames`() {

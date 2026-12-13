@@ -1,22 +1,29 @@
-Play a song and its words light up on the back of your Nothing Phone (3): one by one, in time, on the Glyph Matrix.
+Play a song and its words light up one by one, in time with the music: on the Glyph Matrix of your Nothing Phone (3) and in a home screen widget on any Android phone.
 
-SINGS ALONG
-Turn on music in any player. Glyph Karaoke sees which song plays and shows its words exactly when they are sung. Long words fit on two lines or run as a marquee.
+SINGS ALONG WITH YOU
+Play music in any app. Glyph Karaoke sees which song is playing and shows every word exactly when it is sung. A long word gets a smaller font or two lines, so it reads at a glance.
+
+A WIDGET FOR ANY PHONE
+The 4×2 widget shows the same lights as the Glyph Matrix, with the line being sung and the one after it. Tap the dots to pause or play.
 
 PICTURES ON THE BIG WORDS
-Love brings a heart, stars bring stars, fire burns, rain falls, money rains coins. 24 pictures in Russian and English songs, for every form of the word.
+Love brings a heart, stars shine, fire burns, rain falls, money comes down in coins. 24 pictures on the big words of Russian and English songs, in any form of the word.
 
-ANIMATIONS IN THE PAUSES
-In the intro and the solos the matrix keeps playing: a vinyl record, fireworks, a heartbeat, a spinning cube and more, with a countdown before the words come back. The chorus lights up the whole disc.
+DANCE TO THE BEAT
+In the intro and the solos, scenes come out: a flying saucer takes a cow, a dancer, hopping bunnies, pumping speakers, a disco ball, a spinning record. Turn on "Move to the beat" and they move in time with the music you hear. The app only measures the tempo of the sound the phone plays: nothing is recorded or sent.
+
+NEVER DARK
+Between lines the last word crumbles away and three dots breathe in the beat; one animation flows into the next.
+
+YOUR OWN FILES
+Song not found online? Choose your music folder: .lrc files next to the songs and the words inside MP3 and FLAC files work too.
 
 PAUSE FROM THE BACK
-Long press the Glyph button to pause or play the music.
+On Nothing Phone (3), long press the Glyph button to pause or play.
 
 IN TIME WITH BLUETOOTH
-Headphones add a delay: the app shifts the words for it, and you can nudge every song earlier or later.
+Headphones add a delay: the app shifts the words for it by itself, with nothing to set up.
 
 The words come from lrclib.net, the open lyrics database, and belong to their authors. Songs without timed words get their title and animations.
 
-Needs a Nothing Phone (3) and notification access (only to see which song plays; notifications are never read). No ads, no accounts.
-
-Made for the Nothing Phone (3) Glyph Matrix.
+Needs notification access, only to see what is playing (notifications are not read). The widget works on any phone with Android 13 or newer; the Glyph Toy needs a Nothing Phone (3). No ads, no account.

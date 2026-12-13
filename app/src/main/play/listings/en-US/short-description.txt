@@ -1,1 +1,1 @@
-The words of the song you play light up on the Glyph Matrix, in time.
+Song words light up in time: on the Glyph Matrix and in a home screen widget.

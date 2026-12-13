@@ -1,12 +1,17 @@
 {
   "name": "Glyph Karaoke",
+  "_screens": "store/screens/*.png are emulator screenshots of the debug build with a made-up song (FakePlayerActivity --es lrc): never real lyrics",
   "icon": { "frame": "icon", "signal": [[10, 15]] },
   "toys": [ { "drawable": "toy_preview", "frame": "icon", "signal": [] } ],
-  "feature": { "title": ["GLYPH", "KARAOKE"], "sub": "The words of your song on the back of your Nothing Phone (3).", "frame": "word" },
+  "feature": { "title": ["GLYPH", "KARAOKE"], "sub": "The words of your song, in time: on the Glyph Matrix and on your home screen.", "frame": "word" },
   "shots": [
-    { "layout": "phone", "headline": ["SING", "ALONG"], "sub": "The words of the song you play, in time.", "frame": "word" },
+    { "layout": "phone", "headline": ["SING", "ALONG"], "sub": "The words of the song you play light up in time.", "frame": "word" },
+    { "layout": "screen", "headline": ["ON ANY", "PHONE"], "sub": "A home screen widget with the same lights, word by word.", "image": "store/screens/widget.png" },
+    { "layout": "grid", "headline": ["DANCE TO", "THE BEAT"], "sub": "In the pauses, scenes move with the music you hear.", "frames": ["scene_ufo", "scene_dancer", "scene_bunnies", "scene_speakers", "scene_disco", "scene_vinyl"], "labels": ["UFO", "DANCER", "BUNNIES", "SPEAKERS", "DISCO", "VINYL"] },
     { "layout": "zoom", "headline": ["BIG", "WORDS"], "sub": "A big heart after the word love.", "frame": "heart" },
     { "layout": "grid", "headline": ["24", "PICTURES"], "sub": "On the big words of Russian and English songs.", "frames": ["star", "fire", "rain", "money", "light", "moon"], "labels": ["STARS", "FIRE", "RAIN", "MONEY", "LIGHT", "NIGHT"] },
-    { "layout": "steps", "headline": ["TURN", "IT ON"], "sub": "Three steps and any player works.", "steps": ["Allow notification access", "Add Glyph Karaoke to Glyph Toys", "Play a song"], "frame": "icon" }
+    { "layout": "zoom", "headline": ["LONG", "WORDS"], "sub": "A smaller font keeps a long word whole.", "frame": "small" },
+    { "layout": "screen", "headline": ["ANY", "PLAYER"], "sub": "It sees what plays in any music app and finds the words.", "image": "store/screens/app.png" },
+    { "layout": "steps", "headline": ["TURN", "IT ON"], "sub": "Three steps and any player works.", "steps": ["Allow notification access", "Add the widget or the Glyph Toy", "Play a song"], "frame": "icon" }
   ]
 }

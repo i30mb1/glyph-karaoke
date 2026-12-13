@@ -12,12 +12,17 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.SystemClock
+import java.io.File
+import java.security.MessageDigest
+import n7.glyphkaraoke.lyrics.TrackInfo
+import org.json.JSONObject
 
 /**
  * Debug builds only. Pretends to be a music player: publishes a media session with the given track, playing from the given
  * position, with no sound. `adb shell am start -n n7.glyphkaraoke/.debug.FakePlayerActivity --es title T --es artist A
  * --el duration MS --el position MS`; `--ez stop true` ends it. `--ei bpm 128` also plays a drum loop at that tempo (to test
- * "Move to the beat" on the emulator).
+ * "Move to the beat" on the emulator). `--es lrc "[00:01.00]First line|[00:04.00]Second"` puts made-up timed words for the track
+ * into the lyrics cache first ('|' between lines), so store screenshots never show real lyrics.
  */
 class FakePlayerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,14 +32,18 @@ class FakePlayerActivity : Activity() {
         drums?.let { it.stop(); it.release() }
         drums = null
         if (intent.getBooleanExtra("stop", false)) { finish(); return }
+        val title = intent.getStringExtra("title") ?: "Blinding Lights"
+        val artist = intent.getStringExtra("artist") ?: "The Weeknd"
+        val duration = intent.getLongExtra("duration", 200_000)
+        intent.getStringExtra("lrc")?.let { lrc -> cacheLyrics(TrackInfo(title, artist, intent.getStringExtra("album") ?: "", duration), lrc.replace('|', '\n')) }
         val s = MediaSession(applicationContext, "fake")
         val playing = !intent.getBooleanExtra("paused", false)
         s.setMetadata(
             MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, intent.getStringExtra("title") ?: "Blinding Lights")
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, intent.getStringExtra("artist") ?: "The Weeknd")
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, intent.getStringExtra("album") ?: "")
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, intent.getLongExtra("duration", 200_000))
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, duration)
                 .build(),
         )
         s.setPlaybackState(
@@ -48,6 +57,16 @@ class FakePlayerActivity : Activity() {
         val bpm = intent.getIntExtra("bpm", 0)
         if (bpm > 0) drums = drumLoop(bpm)
         finish()
+    }
+
+    /** Writes [lrc] where the lyrics cache keeps [track] (see Lrclib), as if lrclib.net had answered with it. */
+    private fun cacheLyrics(track: TrackInfo, lrc: String) {
+        val dir = File(filesDir, "lyrics").apply { mkdirs() }
+        val h = MessageDigest.getInstance("SHA-1").digest(track.key.toByteArray()).joinToString("") { "%02x".format(it) }
+        File(dir, "$h.json").writeText(
+            JSONObject().put("id", 0).put("trackName", track.title).put("artistName", track.artist).put("duration", track.durationMs / 1000.0)
+                .put("instrumental", false).put("syncedLyrics", lrc).put("lyricsfile", JSONObject.NULL).toString(),
+        )
     }
 
     /** Kick on every beat, snare on 2 and 4, hats on eighths, looped: one bar of 16-bit mono at 48 kHz. */
