@@ -9,7 +9,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
-    <uses-feature android:name="com.nothing.feature" android:required="true" />
+    <!-- the Glyph toy needs a Nothing phone; the home-screen widget works on any phone -->
+    <uses-feature android:name="com.nothing.feature" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -59,5 +60,16 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".widget.KaraokeWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/karaoke_widget" />
+        </receiver>
     </application>
 </manifest>

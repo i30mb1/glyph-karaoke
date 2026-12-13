@@ -36,6 +36,8 @@ object BeatListener {
     private val tracker = BeatTracker()
     private var retryAt = 0L
     private var silentSince = 0L
+    private var loggedAt = 0L
+    private var captures = 0L
 
     /** [holder] wants the beat (or no longer does, [on] false). Starts and stops the Visualizer as needed. */
     fun hold(context: Context, holder: Any, on: Boolean) {
@@ -88,7 +90,13 @@ object BeatListener {
             energy += m
         }
         if (energy > 0) silentSince = now
-        val beat = tracker.add(now.toDouble(), detector.process(mags, rate))
+        val onset = detector.process(mags, rate)
+        val beat = tracker.add(now.toDouble(), onset)
+        captures++
+        if (n7.glyphkaraoke.BuildConfig.DEBUG && now - loggedAt > 2000) {
+            Log.d(TAG, "captures ${captures * 1000 / (now - loggedAt)}/s energy $energy rate $rate fit ${"%.2f".format(tracker.lastScore)} at ${"%.1f".format(tracker.lastBpm)} beat ${beat?.bpm}")
+            loggedAt = now; captures = 0
+        }
         // some phones give only zeros: say so after 10 s of silence while something should be playing
         val status = if (now - silentSince > 10_000) Status.UNAVAILABLE else Status.LISTENING
         val s = State(status, beat)

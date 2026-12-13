@@ -129,6 +129,11 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     var toyOpened by rememberSaveable { mutableStateOf(toyOpenedBefore) }
+    // the Glyph toy only on a Nothing phone; the widget everywhere
+    val glyph = remember { context.packageManager.hasSystemFeature("com.nothing.feature") }
+    val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
+    val widgetName = android.content.ComponentName(context, n7.glyphkaraoke.widget.KaraokeWidget::class.java)
+    var hasWidget by remember { mutableStateOf(widgets.getAppWidgetIds(widgetName).isNotEmpty()) }
     var access by remember { mutableStateOf(NowPlaying.hasAccess(context)) }
     val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause) }
     val feeder = remember { EngineFeeder(context, engine) }
@@ -137,7 +142,10 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
         val observer = LifecycleEventObserver { _, e ->
             when (e) {
                 Lifecycle.Event.ON_START -> feeder.start()
-                Lifecycle.Event.ON_RESUME -> { access = NowPlaying.hasAccess(context); NowPlaying.refresh() }
+                Lifecycle.Event.ON_RESUME -> {
+                    access = NowPlaying.hasAccess(context); NowPlaying.refresh()
+                    hasWidget = widgets.getAppWidgetIds(widgetName).isNotEmpty()
+                }
                 Lifecycle.Event.ON_STOP -> feeder.stop()
                 else -> {}
             }
@@ -182,7 +190,12 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                     }
                     val left: @Composable ColumnScope.() -> Unit = {
                         if (!access) SetupCard(R.string.access_title, R.string.access_text, R.string.access_button, onOpenAccess)
-                        if (!toyOpened) SetupCard(R.string.setup_title, R.string.setup_text, R.string.setup_button, openGlyphToys)
+                        if (glyph && !toyOpened) SetupCard(R.string.setup_title, R.string.setup_text, R.string.setup_button, openGlyphToys)
+                        if (!hasWidget && widgets.isRequestPinAppWidgetSupported) {
+                            SetupCard(R.string.widget_card_title, R.string.widget_card_text, R.string.widget_card_button) {
+                                widgets.requestPinAppWidget(widgetName, null, null)
+                            }
+                        }
                         // The toy itself, live: the same engine as on the back, fed by the same player.
                         ToyStage(
                             engine = engine,
@@ -196,7 +209,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                         SettingsCard(settings, onChanged = feeder::reloadSettings)
                         HowCard()
                         Text(stringResource(R.string.lyrics_credit), style = N7Type.Caption, color = N7Colors.InkSubtle)
-                        if (toyOpened) {
+                        if (glyph && toyOpened) {
                             N7Button(
                                 text = stringResource(R.string.glyph_toys),
                                 variant = N7ButtonVariant.Secondary,

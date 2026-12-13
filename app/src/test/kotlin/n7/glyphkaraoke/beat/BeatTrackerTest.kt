@@ -50,7 +50,7 @@ class BeatTrackerTest {
         val r = Random(seed)
         var t = 0.0
         while (true) {
-            t += 47.0 + r.nextDouble() * 4
+            t += 50.0 + r.nextDouble() * 4 // 19 a second, as measured on the emulator
             if (r.nextDouble() < 0.05) continue
             val end = (t / 1000 * sr).toInt()
             if (end >= audio.size) break
@@ -62,7 +62,7 @@ class BeatTrackerTest {
 
     @Test
     fun `finds tempo and phase of drum loops at 20 captures a second`() {
-        for ((i, bpm) in listOf(92.0, 104.0, 120.0, 128.0, 140.0, 150.0).withIndex()) {
+        for ((i, bpm) in listOf(92.0, 104.0, 120.0, 128.0, 140.0, 150.0, 171.0).withIndex()) {
             val (tr, end) = track(song(bpm, 20.0, i), i)
             println("bpm $bpm: score ${tr.lastScore} at ${tr.lastBpm}")
             val b = assertNotNullBeat(tr.beat, bpm)

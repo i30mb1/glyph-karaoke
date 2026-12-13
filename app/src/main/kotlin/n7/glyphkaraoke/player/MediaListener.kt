@@ -7,6 +7,10 @@ import android.service.notification.NotificationListenerService
  * notification listener). It does not read, keep or answer any notification.
  */
 class MediaListener : NotificationListenerService() {
-    override fun onListenerConnected() = NowPlaying.refresh()
+    override fun onListenerConnected() {
+        NowPlaying.refresh()
+        // the process is alive again (after a reboot or an update): the home-screen widget starts drawing
+        n7.glyphkaraoke.widget.WidgetDriver.kick(this)
+    }
     override fun onListenerDisconnected() = NowPlaying.refresh()
 }

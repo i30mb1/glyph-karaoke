@@ -69,7 +69,7 @@ class LocalLyrics(context: Context) {
     private fun read(e: Entry): List<LyricLine>? {
         if (e.ext == "lrc") {
             val text = resolver.openInputStream(e.uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return null
-            return LyricsFormats.parseLrc(text.removePrefix("﻿")).takeIf { l -> l.any { it.text.isNotBlank() } }
+            return LyricsFormats.parseLrc(text.removePrefix("\uFEFF")).takeIf { l -> l.any { it.text.isNotBlank() } }
         }
         resolver.openInputStream(e.uri)?.use { input ->
             val first = ByteArray(10)

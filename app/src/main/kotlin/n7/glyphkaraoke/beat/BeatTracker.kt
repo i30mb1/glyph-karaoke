@@ -72,7 +72,7 @@ data class Beat(val periodMs: Double, val anchorMs: Double, val confidence: Doub
 class BeatTracker(
     private val windowMs: Double = 8000.0,
     private val minBpm: Double = 78.0,
-    private val maxBpm: Double = 165.0,
+    private val maxBpm: Double = 180.0,
 ) {
     private val times = ArrayDeque<Double>()
     private val strengths = ArrayDeque<Double>()
