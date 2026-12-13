@@ -39,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
+import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,7 @@ import n7.glyph.ui.theme.N7Type
 import n7.glyph.ui.toy.ToyStage
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.LongWords
+import n7.glyphkaraoke.beat.BeatListener
 import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.player.EngineFeeder
@@ -280,6 +282,8 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
             SectionLabel(stringResource(R.string.settings_title))
             SwitchRow(stringResource(R.string.setting_fx), fx) { fx = it; settings.fx = it; onChanged() }
             N7Divider()
+            BeatRow(settings, onChanged)
+            N7Divider()
             SwitchRow(stringResource(R.string.setting_bt), bt) { bt = it; settings.bluetoothDelay = it; onChanged() }
             N7Divider()
             val order = listOf(LongWords.MIX, LongWords.MARQUEE, LongWords.CHUNKS)
@@ -288,7 +292,6 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
                 LongWords.CHUNKS -> R.string.long_chunks
                 else -> R.string.long_mix
             }
-            N7Divider()
             MusicFolderRow()
             N7Divider()
             Row(
@@ -305,6 +308,40 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
                 Text(stringResource(name), style = N7Type.BodyS, color = N7Colors.InkMuted)
             }
         }
+    }
+}
+
+/** "Move to the beat": asks for the record-audio permission, then shows the tempo it hears while the screen is open. */
+@Composable
+private fun BeatRow(settings: Settings, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    var on by rememberSaveable { mutableStateOf(settings.beatSync) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) { on = true; settings.beatSync = true; onChanged() }
+    }
+    val playing = Karaoke.state.collectAsState().value.playback?.playing == true
+    val holder = remember { Any() }
+    DisposableEffect(on, playing) {
+        BeatListener.hold(context, holder, on && playing)
+        onDispose { BeatListener.hold(context, holder, false) }
+    }
+    val beat by BeatListener.state.collectAsState()
+    Column(Modifier.fillMaxWidth()) {
+        SwitchRow(stringResource(R.string.setting_beat), on) { want ->
+            if (want && context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                ask.launch(android.Manifest.permission.RECORD_AUDIO)
+            } else { on = want; settings.beatSync = want; onChanged() }
+        }
+        val b = beat.beat
+        val hint = when {
+            !on -> stringResource(R.string.beat_hint)
+            beat.status == BeatListener.Status.UNAVAILABLE -> stringResource(R.string.beat_unavailable)
+            beat.status == BeatListener.Status.NO_PERMISSION -> stringResource(R.string.beat_permission)
+            !playing -> stringResource(R.string.beat_play)
+            b != null -> stringResource(R.string.beat_heard, b.bpm.roundToInt())
+            else -> stringResource(R.string.beat_listening)
+        }
+        Text(hint, style = N7Type.Caption, color = N7Colors.InkSubtle, modifier = Modifier.padding(bottom = 10.dp))
     }
 }
 

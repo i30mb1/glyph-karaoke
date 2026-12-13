@@ -46,6 +46,22 @@ class KaraokeEngine(
     var mode = ToyMode.NO_ACCESS
         private set
 
+    private var beatPeriod = 0.0
+    private var beatAnchorClock = 0.0
+
+    /**
+     * The beat heard right now: one every [periodMs], the last one [msSinceBeat] ago; null when there is none (the pause
+     * animations then run as drawn and the scenes keep 120 BPM).
+     */
+    fun setBeat(periodMs: Double?, msSinceBeat: Double = 0.0) {
+        beatPeriod = periodMs ?: 0.0
+        beatAnchorClock = clock - msSinceBeat
+    }
+
+    /** The beat in the time of the song at [t]: the engine clock and the song move together while it plays. */
+    private fun beatAt(t: Double): BeatGrid? =
+        if (beatPeriod > 0 && player.playing) BeatGrid(beatPeriod, t - (clock - beatAnchorClock)) else null
+
     private var player = PlayerState(access = false, track = null, playing = false, positionMs = 0.0)
     private var pos = 0.0
     private var clock = 0.0
@@ -126,7 +142,7 @@ class KaraokeEngine(
 
     private fun drawSong(s: Song): FloatArray {
         val t = pos - offsetMs
-        val out = s.frameAt(t)
+        val out = s.frameAt(t, beatAt(t))
         val end = s.items.lastOrNull()?.e ?: return out
         if (supporter && t >= end && t < end + THANKS_MS) {
             val b = Buf()

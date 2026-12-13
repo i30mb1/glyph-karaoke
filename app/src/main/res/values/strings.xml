@@ -22,6 +22,13 @@
     <string name="lyrics_loading">Looking for the words…</string>
     <string name="lyrics_words">Words found, timed word by word</string>
     <string name="lyrics_lines">Words found, timed line by line</string>
+    <string name="setting_beat">Move to the beat</string>
+    <string name="beat_hint">Animations in the pauses move on the beat of the music. The phone only looks at the sound it plays: nothing is recorded or sent</string>
+    <string name="beat_permission">Needs the permission to look at the sound</string>
+    <string name="beat_unavailable">This phone does not share its sound right now; the animations keep their own beat</string>
+    <string name="beat_play">Turn the music on</string>
+    <string name="beat_listening">Listening for the beat…</string>
+    <string name="beat_heard">Hearing the beat: %1$d BPM</string>
     <string name="lyrics_file">Words from your file in the music folder</string>
     <string name="setting_folder">Music folder</string>
     <string name="folder_choose">Choose</string>

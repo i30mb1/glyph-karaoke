@@ -19,6 +19,13 @@
     <string name="lyrics_loading">Ищу слова…</string>
     <string name="lyrics_words">Слова найдены, время каждого слова</string>
     <string name="lyrics_lines">Слова найдены, время по строкам</string>
+    <string name="setting_beat">В такт музыке</string>
+    <string name="beat_hint">Анимации в паузах двигаются в такт. Телефон только смотрит на звук, который играет сам: ничего не записывается и никуда не уходит</string>
+    <string name="beat_permission">Нужно разрешение смотреть на звук</string>
+    <string name="beat_unavailable">Телефон сейчас не даёт звук — анимации идут в своём ритме</string>
+    <string name="beat_play">Включи музыку</string>
+    <string name="beat_listening">Слушаю ритм…</string>
+    <string name="beat_heard">Слышу ритм: %1$d BPM</string>
     <string name="lyrics_file">Слова из твоего файла в папке с музыкой</string>
     <string name="setting_folder">Папка с музыкой</string>
     <string name="folder_choose">Выбрать</string>

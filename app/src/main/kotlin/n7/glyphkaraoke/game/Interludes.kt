@@ -14,18 +14,29 @@ enum class Inter {
     RIPPLE, VINYL, EQ, WARP, COMET, FIREWORKS, SPIRAL, ECG, RAIN, CUBE, WAVE,
 
     // Supporter only: animations after the other n7 apps (FamilyInterludes.kt). Not in the prototype.
-    FLAME, HOURGLASS, FISH;
+    FLAME, HOURGLASS, FISH,
+
+    // Scenes that move on the beat (Scenes.kt). Not in the prototype.
+    UFO, DANCER, BUNNIES, SPEAKERS, DISCO;
 
     companion object {
-        /** The rotation everybody gets, in the prototype's order. */
+        /** The rotation of the prototype, in its order. */
         val BASIC: List<Inter> = entries.take(11)
+        val FAMILY = listOf(FLAME, HOURGLASS, FISH)
+        val SCENES = listOf(UFO, DANCER, BUNNIES, SPEAKERS, DISCO)
+
+        /** What takes turns in the pauses: scenes between the prototype's interludes, the family ones for supporters. */
+        fun pool(scenes: Boolean, supporter: Boolean): List<Inter> = buildList {
+            val extra = (if (scenes) SCENES else emptyList()) + (if (supporter) FAMILY else emptyList())
+            for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
+        }
     }
 }
 
 private val ECG_Y = intArrayOf(12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 4, 18, 11, 12, 12, 11, 11, 12, 12, 12, 12, 12, 12, 12)
 
 /** Interludes (about every 20 s, in pauses between lines); [d] is the pause length, ms. Port of the prototype, cell for cell. */
-internal fun inter(kind: Inter, b: Buf, t: Double, d: Double) {
+internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t / 500) {
     val f = clamp(min(t / 200, (d - t) / 200), 0.0, 1.0)
     when (kind) {
         Inter.RIPPLE -> Grid.each { x, y ->
@@ -119,6 +130,7 @@ internal fun inter(kind: Inter, b: Buf, t: Double, d: Double) {
             }
         }
         Inter.FLAME, Inter.HOURGLASS, Inter.FISH -> familyInter(kind, b, t, d, f)
+        Inter.UFO, Inter.DANCER, Inter.BUNNIES, Inter.SPEAKERS, Inter.DISCO -> scene(kind, b, t, d, beat, f)
         Inter.WAVE -> for (x in 0 until 25) {
             b.put(x, 12 + rnd(5 * sin(x * 0.42 - t * 0.007)), f)
             b.put(x, 12 + rnd(5 * sin(x * 0.42 - t * 0.007 + 2.1)), 0.4 * f)

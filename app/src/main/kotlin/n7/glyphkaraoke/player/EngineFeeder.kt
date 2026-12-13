@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import n7.glyphkaraoke.Settings
+import n7.glyphkaraoke.beat.BeatListener
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.PlayerState
 
@@ -45,6 +46,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         scope?.cancel() ?: return
         scope = null
         main.removeCallbacks(tick)
+        BeatListener.hold(app, this, false)
         Karaoke.stop()
     }
 
@@ -77,9 +79,15 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
             }
             engine.offsetMs = settings.totalOffset(track.key, NowPlaying.bluetoothOutput(app))
         }
+        // the beat, heard only while music plays and the owner turned it on
+        BeatListener.hold(app, this, settings.beatSync && p?.playing == true)
+        val heard = BeatListener.heard(if (NowPlaying.bluetoothOutput(app)) Settings.BT_DELAY_MS else SPEAKER_MS)
+        engine.setBeat(heard?.first, heard?.second ?: 0.0)
     }
 
     private companion object {
         const val RESYNC_MS = 1000L
+        /** From the output mix to the phone's speaker. */
+        const val SPEAKER_MS = 40.0
     }
 }

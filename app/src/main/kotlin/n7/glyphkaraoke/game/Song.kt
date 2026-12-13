@@ -1,6 +1,7 @@
 package n7.glyphkaraoke.game
 
 import kotlin.math.ceil
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -20,7 +21,30 @@ data class SongOptions(
     val noInterlude: Boolean = false,
     /** Bought Supporter: three more interludes after the other n7 apps join the rotation. */
     val supporter: Boolean = false,
+    /** The scenes that dance on the beat join the rotation (the app; the prototype has none). */
+    val scenes: Boolean = false,
 )
+
+/** The beat in song time: a beat every [periodMs], one of them at [anchorMs]. */
+data class BeatGrid(val periodMs: Double, val anchorMs: Double) {
+    /** Beats since the anchor, with the fraction. */
+    fun count(t: Double) = (t - anchorMs) / periodMs
+
+    /** Song time to animation time: a lurch forward on every beat, slowing to the next; the same speed on average. */
+    fun warp(t: Double): Double {
+        val x = count(t)
+        val n = floor(x)
+        val ph = x - n
+        val e = 1 - ph
+        return anchorMs + periodMs * (n + 1 - e * e * e)
+    }
+
+    /** Brightness of the pause animations: full on the beat, a quarter lower just before the next. */
+    fun pulse(t: Double): Double {
+        val x = count(t)
+        return 0.75 + 0.25 * exp(-(x - floor(x)) * 4)
+    }
+}
 
 /** How the words of a line come in. */
 enum class Entry { CUT, UP, DROP, DISSOLVE, TYPE }
@@ -68,6 +92,8 @@ class Song internal constructor(
         const val MIN_SHOW = 240L
         /** About this often something happens when the words leave no pause. */
         const val PAUSE_MIN = 3000L
+        /** The longest one animation runs. */
+        const val PAUSE_MAX = 12000L
 
         fun build(src: SongSource, opt: SongOptions): Song = SongBuilder(src, opt).build()
     }
@@ -223,7 +249,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         gaps += Gap(prevEnd, song.end, prevLast, null, song.lineItems.isEmpty())
         // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
         var rot = song.title.sumOf { it.code }
-        val pool = if (opt.supporter) Inter.entries else Inter.BASIC
+        val pool = Inter.pool(opt.scenes, opt.supporter)
         val pick = { pool[(rot++) % pool.size] }
         for (g in gaps) {
             var a = g.a
@@ -246,7 +272,12 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             // an animation only where nobody sings (intro, solo, outro): one for the whole pause, never over the words
             val len = b - a
             val cd = if (g.before != null && len >= 4000) 1500L else 0L
-            if (len >= Song.PAUSE_MIN) fx += Fx(FxType.INTER, a, b - (if (cd > 0) cd else 100L), inter = pick(), long = true)
+            if (len >= Song.PAUSE_MIN) {
+                // a long pause (or a song without words) changes the animation every 12 s at most
+                val e = b - (if (cd > 0) cd else 100L)
+                val n = maxOf(1L, (e - a + Song.PAUSE_MAX - 1) / Song.PAUSE_MAX)
+                for (k in 0 until n) fx += Fx(FxType.INTER, a + (e - a) * k / n, a + (e - a) * (k + 1) / n, inter = pick(), long = true)
+            }
             if (cd > 0) fx += Fx(FxType.COUNT, b - cd, b)
         }
         return fx.sortedBy { it.s }
@@ -258,9 +289,10 @@ internal fun titleText(song: Song) = Words.display("${song.artist} - ${song.titl
 internal fun titleDur(song: Song): Long = rnd((Font.width(titleText(song)) + 25) / 16.0 * 1000).toLong()
 
 /** Draws the song at [t] ms: 625 values 0..1. Pure: the same song and time always give the same frame. */
-fun Song.frameAt(t: Double): FloatArray {
+fun Song.frameAt(t: Double, beat: BeatGrid? = null): FloatArray {
     val text = Buf()
     val dec = Buf()
+    val moving = Buf()
     val it = items.firstOrNull { t >= it.s && t < it.e }
     val inv = if (it != null) drawItem(this, it, t, text, dec) else false
     for (f in fx) {
@@ -270,7 +302,13 @@ fun Song.frameAt(t: Double): FloatArray {
         when (f.type) {
             FxType.PICT -> pict(f.pic!!, dec, tau, d)
             FxType.BURST -> inter(Inter.RIPPLE, dec, tau * 1.6, d * 1.6)
-            FxType.INTER -> inter(f.inter!!, dec, tau, d)
+            FxType.INTER -> {
+                val k = f.inter!!
+                val bc = beat?.count(t) ?: (t / 500)
+                // on the beat: scenes dance to the beat count, the rest step in time; without one they run as drawn
+                if (beat == null || k in Inter.SCENES) inter(k, moving, tau, d, bc)
+                else inter(k, moving, beat.warp(t) - beat.warp(f.s.toDouble()), beat.warp(f.e.toDouble()) - beat.warp(f.s.toDouble()), bc)
+            }
             FxType.COUNT -> {
                 val lit = 3 - floor(3 * tau / d).toInt()
                 for (k in 0 until lit) dec.sprite(SQUARE3, 5 + k * 6, 11, 0.8)
@@ -278,6 +316,8 @@ fun Song.frameAt(t: Double): FloatArray {
             FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
         }
     }
+    val pulse = beat?.pulse(t)?.toFloat() ?: 1f
+    for (i in dec.a.indices) { val v = moving.a[i] * pulse; if (v > dec.a[i]) dec.a[i] = v }
     val out = FloatArray(Grid.N * Grid.N)
     val tx = text.a
     if (inv) {

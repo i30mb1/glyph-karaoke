@@ -22,12 +22,17 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_BT, true)
         set(v) = prefs.edit { putBoolean(KEY_BT, v) }
 
+    /** Pause animations move on the beat of the music heard (needs the record-audio permission). */
+    var beatSync: Boolean
+        get() = prefs.getBoolean(KEY_BEAT, false)
+        set(v) = prefs.edit { putBoolean(KEY_BEAT, v) }
+
     /** Per-song shift of the words, ms: positive shows them later. */
     fun offset(trackKey: String): Int = prefs.getInt(KEY_OFFSET + trackKey, 0)
 
     fun setOffset(trackKey: String, ms: Int) = prefs.edit { if (ms == 0) remove(KEY_OFFSET + trackKey) else putInt(KEY_OFFSET + trackKey, ms) }
 
-    fun options() = SongOptions(mode = longWords, fx = fx)
+    fun options() = SongOptions(mode = longWords, fx = fx, scenes = true)
 
     /** Total shift for a song: its own offset plus the Bluetooth delay when it applies. */
     fun totalOffset(trackKey: String, bluetooth: Boolean): Double = offset(trackKey) + if (bluetooth && bluetoothDelay) BT_DELAY_MS else 0.0
@@ -37,6 +42,7 @@ class Settings(context: Context) {
         private const val KEY_FX = "fx_on"
         private const val KEY_LONG = "long_mode"
         private const val KEY_BT = "bt_delay"
+        private const val KEY_BEAT = "beat_sync"
         private const val KEY_OFFSET = "offset_"
     }
 }

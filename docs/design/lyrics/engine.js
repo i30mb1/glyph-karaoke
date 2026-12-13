@@ -317,7 +317,7 @@
     'light', 'eyes', 'phone', 'clock', 'car', 'sky', 'skull', 'crown', 'bolt', 'smile', 'flower', 'home']);
   const titleText = song => display(`${song.artist} - ${song.title}`).s;
   const titleDur = song => Math.round((textWidth(titleText(song)) + 25) / 16 * 1000);
-  const PAUSE_MIN = 3000;
+  const PAUSE_MIN = 3000, PAUSE_MAX = 12000;
 
   function buildFx(song, opt) {
     const fx = [];
@@ -341,7 +341,11 @@
       if (opt.noInterlude) continue;
       // an animation only where nobody sings (intro, solo, outro): one for the whole pause, never over the words
       const len = b - a, cd = g.before && len >= 4000 ? 1500 : 0;
-      if (len >= PAUSE_MIN) fx.push({ type: 'inter', kind: pick(), long: true, s: a, e: b - (cd || 100) });
+      if (len >= PAUSE_MIN) {
+        // a long pause (or a song without words) changes the animation every 12 s at most
+        const e = b - (cd || 100), n = Math.max(1, Math.ceil((e - a) / PAUSE_MAX));
+        for (let k = 0; k < n; k++) fx.push({ type: 'inter', kind: pick(), long: true, s: a + Math.floor((e - a) * k / n), e: a + Math.floor((e - a) * (k + 1) / n) });
+      }
       if (cd) fx.push({ type: 'count', s: b - cd, e: b });
     }
     fx.sort((p, q) => p.s - q.s);
