@@ -30,7 +30,7 @@ internal fun cockpit(b: Buf, beat: Double, f: Double) {
     val jump = when (bar) { 5 -> ph * 0.4; 6 -> 0.4 + ph * 0.6; 7 -> 1.0; 0 -> 1 - ease(ph * 2); else -> 0.0 }
     val cx = 12.0
     val cy = 9.5
-    val run = lurch(beat)
+    val run = glide(beat)
     for (j in 0 until 22) {
         val th = hash(j) * 2 * PI
         val sp = 0.5 + hash(j + 7) * 0.8
@@ -68,7 +68,7 @@ internal fun subway(b: Buf, beat: Double, f: Double) {
     val bar = ((n % 8) + 8) % 8
     val cx = 12.0
     val cy = 11.0
-    val run = lurch(beat) * 0.5
+    val run = glide(beat) * 0.5
     // the station: the light at the end grows over the bar, and on its last beat everything is lit
     val station = if (bar == 7) 1 - ph else 0.0
     b.disc(cx, cy, 0.3 + bar * 0.12, (0.35 + bar * 0.08) * f)
@@ -100,7 +100,7 @@ internal fun kaleidoscope(b: Buf, beat: Double, f: Double) {
     val n = floor(beat).toInt()
     val ph = phase(beat)
     val e = ease(ph / 0.45)
-    val turn = lurch(beat) * PI / 12
+    val turn = glide(beat) * PI / 12
     // seven bits: where they lay before the beat and where they settle; each has its size and shade
     val px = DoubleArray(5)
     val py = DoubleArray(5)
@@ -141,12 +141,12 @@ internal fun kaleidoscope(b: Buf, beat: Double, f: Double) {
 // --- the helix ------------------------------------------------------------------------------------------------------------
 
 /**
- * A double helix turning, a jolt on every beat: the strand in front bright, the one behind dim, rungs between them; every four beats a spark runs along it lighting the rungs one by one.
+ * A double helix turning smoothly, a pulse on every beat: the strand in front bright, the one behind dim, rungs between them; every four beats a spark runs along it lighting the rungs one by one.
  */
 internal fun helix(b: Buf, beat: Double, f: Double) {
     val n = floor(beat).toInt()
     val ph = phase(beat)
-    val turn = lurch(beat) * PI / 3
+    val turn = glide(beat) * PI / 3
     val amp = 6.0
     fun y(x: Double, s: Int) = 12 + amp * sin(x * 0.3 + turn + s * PI)
     fun z(x: Double, s: Int) = cos(x * 0.3 + turn + s * PI)

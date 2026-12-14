@@ -41,26 +41,39 @@ class EngineBeatTest {
         assertTrue(hits > 30)
     }
 
+    /** Runs [ms] in frames of 16 ms; returns the biggest step of the count in one frame. */
+    private fun KaraokeEngine.run(ms: Int): Double {
+        var most = 0.0
+        repeat(ms / 16) { val a = animBeat()!!.count; frame(16); most = maxOf(most, animBeat()!!.count - a) }
+        return most
+    }
+
     @Test
-    fun `a hit lands when its sound is heard, not before`() {
+    fun `a hit is caught up with smoothly, not jumped to`() {
         val e = playing()
+        e.run(800)
+        // heard at 0.6 of a beat: the count runs faster till the beat is on the hit, never more than twice the pace a frame
+        val at = e.animBeat()!!.count
+        val ph = at - floor(at)
         e.kick(0.0, 500.0)
-        e.frame(16)
-        val start = e.beatNow()!!.count
-        e.frame(200) // 0.4 of a beat: the next hit, 100 ms ahead, has not landed yet
-        e.kick(100.0, 500.0)
-        e.frame(50)
-        assertEquals(start + 0.5, e.beatNow()!!.count, 0.05)
-        e.frame(60)
-        // late in the beat: on to the next one
-        assertEquals(floor(start) + 1, floor(e.beatNow()!!.count), 0.0)
-        assertTrue(e.beatNow()!!.phase < 0.05)
-        // early in the beat: back to its start, the same beat
-        e.frame(100)
+        val most = e.run(400)
+        assertTrue("step $most", most <= 2 * 16 / 500.0 + 1e-9)
+        val b = e.beatNow()!!
+        // 400 ms after the hit: 0.8 of a beat past it
+        val want = (if (ph > 0.5) floor(at) + 1 else floor(at)) + 0.8
+        assertEquals(want, b.count, 0.03)
+    }
+
+    @Test
+    fun `the count runs on with no beat heard, so a pause never jumps when one is found`() {
+        val e = playing()
+        assertNull(e.beatNow())
+        val a = e.animBeat()!!.count
+        e.run(1000)
+        assertEquals(a + 2, e.animBeat()!!.count, 0.05)
         e.kick(0.0, 500.0)
-        e.frame(16)
-        assertEquals(floor(start) + 1, floor(e.beatNow()!!.count), 0.0)
-        assertTrue(e.beatNow()!!.phase < 0.05)
+        val most = e.run(500)
+        assertTrue("step $most", most <= 2 * 16 / 500.0 + 1e-9)
     }
 
     @Test

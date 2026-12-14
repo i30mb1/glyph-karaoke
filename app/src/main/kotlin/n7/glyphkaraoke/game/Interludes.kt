@@ -84,12 +84,15 @@ internal fun leave(how: String, src: Buf, b: Buf, q: Double) {
 /** A kick: 1 on the beat, dying out quickly. */
 internal fun kick(beat: Double) = exp(-phase(beat) * 5)
 
-/** Beats so far with a lurch: a jump forward right after each beat, slowing into the next; the same on average. */
-internal fun lurch(beat: Double): Double {
-    val n = floor(beat)
-    val e = 1 - (beat - n)
-    return n + 1 - e * e * e
-}
+/**
+ * Beats so far, gliding: a little faster right after each beat, a little slower into the next, never stopping; the same as
+ * [beat] on every beat. Things that turn or run go by it and pulse with [kick]. It was a jolt on the beat and a stop before
+ * the next: the owner found it jerky (14.12.2026, "земля вертится и пульсации в такт").
+ */
+internal fun glide(beat: Double) = beat + SURGE * sin(2 * PI * beat) / (2 * PI)
+
+/** How much faster than average right on the beat (and slower half a beat later). */
+private const val SURGE = 0.25
 
 /** The pulse of the heart trace, one sample per column, 12 columns a beat: the spike on the beat. */
 private val ECG_BEAT = intArrayOf(4, 18, 11, 12, 12, 11, 11, 12, 12, 12, 12, 10)
@@ -141,7 +144,7 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
         Inter.ECG -> monitor(b, beat, f)
         Inter.RAIN -> storm(b, beat, f)
         Inter.CUBE -> hypercube(b, beat, f)
-        // the wave swells on the beat and calms till the next, running on in jolts
+        // the wave swells on the beat and calms till the next, running on smoothly
         Inter.WAVE -> sea(b, beat, f)
         Inter.TENNIS -> pong(b, beat, f)
         Inter.GLOBE -> globe(b, beat, f)
@@ -152,14 +155,14 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
         Inter.DNA -> helix(b, beat, f)
         Inter.TUNNEL -> subway(b, beat, f)
         Inter.KALEIDO -> kaleidoscope(b, beat, f)
-        Inter.MATRIX -> matrix(b, lurch(beat) * 500, f * (0.7 + 0.3 * k))
+        Inter.MATRIX -> matrix(b, glide(beat) * 500, f * (0.7 + 0.3 * k))
         Inter.UFO, Inter.FLAME -> scene(kind, b, t, d, beat, f)
     }
 }
 
 /**
- * The digital rain: the picture of "code" for a whole pause, fed a time that lurches on the beat ([lurch]) so it jolts forward
- * on every beat. Every other pause animation is drawn with its own little story (PauseArt.kt, StarterArt.kt, LateArt.kt).
+ * The digital rain: the picture of "code" for a whole pause, fed a time that glides on ([glide]), a little faster on the
+ * beat. Every other pause animation is drawn with its own little story (PauseArt.kt, StarterArt.kt, LateArt.kt).
  */
 private fun matrix(b: Buf, t: Double, f: Double) {
     val tmp = Buf()
@@ -218,7 +221,7 @@ private fun orbit(b: Buf, beat: Double, f: Double) {
     // the orbit: an ellipse with the sun at a focus, nearest it below, farthest up near the rim; Kepler's equation by Newton
     val a = 8.0
     val e = 0.55
-    val m = 2 * PI * lurch(beat) / 4
+    val m = 2 * PI * glide(beat) / 4
     var ea = m
     repeat(5) { ea -= (ea - e * sin(ea) - m) / (1 - e * cos(ea)) }
     val px = 12 + a * sqrt(1 - e * e) * sin(ea)
@@ -244,14 +247,14 @@ private fun orbit(b: Buf, beat: Double, f: Double) {
 // --- the galaxy -----------------------------------------------------------------------------------------------------------
 
 /**
- * Two broad arms of light wound round a bright core, turning in jolts, a sixth of a turn a beat; on every beat the core flares
+ * Two broad arms of light wound round a bright core, turning smoothly, a sixth of a turn a beat; on every beat the core flares
  * and a wave of light runs out along the arms to the rim.
  */
 private fun galaxy(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
     val ph = phase(beat)
     val n = floor(beat).toInt()
-    val rot = -lurch(beat) * PI / 3
+    val rot = -glide(beat) * PI / 3
     Grid.each { x, y ->
         val r = hypot(x - 12.0, y - 12.0)
         val a = atan2(y - 12.0, x - 12.0)

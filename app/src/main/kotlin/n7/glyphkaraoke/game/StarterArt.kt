@@ -98,7 +98,7 @@ internal fun fishPond(b: Buf, beat: Double, f: Double) {
         if (age < 0.2) b.disc(cx, cy, 0.8, (1 - age * 5) * f)
     }
     // the fish: a lap in eight beats, a dart on every beat, the tail swishing
-    val a = lurch(beat) * PI / 4
+    val a = glide(beat) * PI / 4
     val swish = sin(beat * 2 * PI * 2) * (0.3 + 0.7 * kick(beat))
     for (s in 0..6) {
         val back = a - s * 0.16
@@ -129,7 +129,7 @@ internal fun fishPond(b: Buf, beat: Double, f: Double) {
 internal fun blackHole(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
     val ph = phase(beat)
-    val run = lurch(beat)
+    val run = glide(beat)
     for (j in 0 until 18) {
         val life = (run * 0.22 + hash(j * 3)) % 1.0
         val r = 3.4 + 9.2 * (1 - life) * (1 - life)
@@ -281,7 +281,7 @@ internal fun nightSky(b: Buf, beat: Double, f: Double) {
 internal fun snowman(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
     val n = floor(beat).toInt()
     val k = kick(beat)
-    val l = lurch(beat)
+    val l = glide(beat)
     for (j in 0 until 14) {
         val sp = 0.7 + hash(j * 3 + 1) * 0.8
         val y = (hash(j * 3 + 2) * 28 + l * sp) % 28 - 2

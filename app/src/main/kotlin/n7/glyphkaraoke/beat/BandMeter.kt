@@ -2,6 +2,7 @@ package n7.glyphkaraoke.beat
 
 import kotlin.math.log10
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 
 /**
@@ -44,7 +45,8 @@ class BandMeter {
         for (b in 0 until BANDS) {
             val ref = max(peak[b], top - SPREAD) + HEADROOM
             val want = if (db[b].isInfinite()) 0f else ((db[b] - (ref - RANGE)) / RANGE).coerceIn(0.0, 1.0).toFloat()
-            bar[b] = if (want >= bar[b]) want else max(want, bar[b] - (BAR_FALL * dt).toFloat())
+            bar[b] = if (want >= bar[b]) bar[b] + (want - bar[b]) * min(1.0, dt / RISE).toFloat()
+            else max(want, bar[b] - (BAR_FALL * dt).toFloat())
             if (bar[b] >= cap[b]) { cap[b] = bar[b]; capSpeed[b] = 0f } else {
                 capSpeed[b] += (CAP_GRAVITY * dt).toFloat()
                 cap[b] = max(bar[b], cap[b] - capSpeed[b] * dt.toFloat())
@@ -64,8 +66,10 @@ class BandMeter {
         const val SPREAD = 18.0
         /** How fast the loudest of a band is forgotten, dB a second: a few seconds of a quiet part and the bars grow again. */
         const val PEAK_FALL_DB = 4.0
-        /** A whole bar sinks in a quarter of a second: down between two hits. */
-        const val BAR_FALL = 4.0
+        /** A bar climbs to a new height in about this many seconds: it grows, it does not flick up. */
+        const val RISE = 0.06
+        /** A whole bar sinks in about 0.4 s: well down between two hits, but gliding. */
+        const val BAR_FALL = 2.5
         /** Whole heights a second per second: a cap from the top lands in about 0.9 s. */
         const val CAP_GRAVITY = 2.5
     }

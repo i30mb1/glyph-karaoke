@@ -96,13 +96,14 @@ internal fun fireworks(b: Buf, beat: Double, f: Double) {
 // --- the turning Earth ----------------------------------------------------------------------------------------------------
 
 /**
- * A lit globe turns in jolts, a twelfth of a turn a beat: continents and ice caps go round and over the edge, lit from the
- * upper left with a dark side. Its air glows round it on the beat, and a moon goes round it, behind it and back in front.
+ * A lit globe turns on smoothly, a twelfth of a turn a beat: continents and ice caps go round and over the edge, lit from the
+ * upper left with a dark side. On the beat it swells a little and its air glows round it, and a moon goes round it, behind it and back in front.
  */
 internal fun globe(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
-    val rot = lurch(beat) * PI / 6
-    val r = 8.6
+    val rot = glide(beat) * PI / 6
+    // it breathes with the beat: a little bigger on it, back by the next
+    val r = 8.4 + 0.6 * k
     val ll = hypot(hypot(-0.55, -0.6), 0.6)
     val lx = -0.55 / ll
     val ly = -0.6 / ll
@@ -132,7 +133,7 @@ internal fun globe(b: Buf, beat: Double, f: Double) {
     // the air: a thin glow that flares on the beat
     b.ring(12.0, 12.0, r + 1.4, 0.7, (0.1 + 0.45 * k) * f)
     // the moon: round in eight beats on a tilted orbit, hidden while it is behind the globe
-    val a = lurch(beat) * PI / 4 + 1
+    val a = glide(beat) * PI / 4 + 1
     val mx = 12 + 11.2 * cos(a)
     val my = 12 + 4.0 * sin(a)
     if (!(sin(a) < 0 && hypot(mx - 12, my - 12) < r + 1.2)) {
@@ -344,11 +345,11 @@ internal fun cradle(b: Buf, beat: Double, f: Double) {
 // --- the cube within a cube -----------------------------------------------------------------------------------------------
 
 /**
- * A cube turns in jolts, a turn on every beat, and inside it a smaller one turns the other way, joined corner to corner (a
+ * A cube turns on smoothly, a turn on every beat, and inside it a smaller one turns the other way, joined corner to corner (a
  * hypercube's shadow); the near edges bright, the far ones dim; the inner cube swells on the beat.
  */
 internal fun hypercube(b: Buf, beat: Double, f: Double) {
-    val l = lurch(beat)
+    val l = glide(beat)
     val k = kick(beat)
     fun cube(ax: Double, ay: Double, size: Double): Array<DoubleArray> = Array(8) { n ->
         val cx = if (n and 4 != 0) 1.0 else -1.0
@@ -375,12 +376,12 @@ internal fun hypercube(b: Buf, beat: Double, f: Double) {
 // --- a record on the turntable --------------------------------------------------------------------------------------------
 
 /**
- * A record turns in jolts, a quarter turn a beat: its grooves catch a fixed sheen of light while a scratch on it goes round;
+ * A record turns on smoothly, a quarter turn a beat: its grooves catch a fixed sheen of light while a scratch on it goes round;
  * the label flashes on the beat. The tonearm rests on it from the upper right and its needle jumps with the beat.
  */
 internal fun vinyl(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
-    val rot = lurch(beat) * PI / 2
+    val rot = glide(beat) * PI / 2
     Grid.each { x, y ->
         val dist = hypot(x - 12.0, y - 12.0)
         val a = atan2(y - 12.0, x - 12.0)
@@ -410,12 +411,12 @@ internal fun vinyl(b: Buf, beat: Double, f: Double) {
 // --- radar ----------------------------------------------------------------------------------------------------------------
 
 /**
- * A radar screen: the beam sweeps round in jolts, a quarter turn a beat, a green-glass afterglow behind it; the contacts it
+ * A radar screen: the beam sweeps round smoothly, a quarter turn a beat, a green-glass afterglow behind it; the contacts it
  * passes light up and fade till it comes round again, one of them a plane crossing the screen. A ping rings out on the beat.
  */
 internal fun radar(b: Buf, beat: Double, f: Double) {
     val ph = phase(beat)
-    val sweep = lurch(beat) * PI / 2 - PI / 2
+    val sweep = glide(beat) * PI / 2 - PI / 2
     Grid.each { x, y ->
         val dx = x - 12.0
         val dy = y - 12.0
@@ -457,7 +458,7 @@ internal fun radar(b: Buf, beat: Double, f: Double) {
  */
 internal fun lava(b: Buf, t: Double, beat: Double, f: Double) {
     val k = kick(beat)
-    val l = lurch(beat)
+    val l = glide(beat)
     fun hw(y: Int): Double = when {
         y < 4 -> 1.8 + (y - 1) * 0.4
         y <= 17 -> 3.0 + (y - 4) * 0.27
@@ -499,13 +500,13 @@ internal fun lava(b: Buf, t: Double, beat: Double, f: Double) {
 // --- a sailing boat on the waves ------------------------------------------------------------------------------------------
 
 /**
- * A little sailing boat rides the sea: the waves run on in jolts and swell on the beat, the boat climbs and tilts with the
+ * A little sailing boat rides the sea: the waves run on and swell on the beat, the boat climbs and tilts with the
  * water under it, a calmer swell behind; the sea below the surface glints here and there on the beat.
  */
 internal fun sea(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
     val n = floor(beat).toInt()
-    val run = lurch(beat) * 2.2
+    val run = glide(beat) * 2.2
     val amp = 1.6 + 1.6 * k
     fun front(x: Double) = 14.5 + amp * sin(x * 0.42 - run) + 0.6 * sin(x * 0.95 + run * 0.6)
     fun back(x: Double) = 11.5 + 0.6 * amp * sin(x * 0.33 - run * 0.7 + 2.1)

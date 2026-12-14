@@ -36,7 +36,7 @@ class ScenesTest {
     @Test
     fun `every animation hits on the beat`() {
         // the same moment of the pause, once just after a beat and once just before the next: the picture differs, and
-        // more cells are lit or brighter just after the beat than the lurch alone would give
+        // more cells are lit or brighter just after the beat than the glide alone would give
         for (k in Inter.entries) {
             var differ = 0
             for (n in 3..9) {
@@ -49,11 +49,16 @@ class ScenesTest {
     }
 
     @Test
-    fun `the lurch jumps after the beat and never runs back`() {
-        for (n in 0..5) assertEquals(n.toDouble(), lurch(n.toDouble()), 1e-9)
-        assertTrue(lurch(0.2) > 0.45)
-        var last = Double.NEGATIVE_INFINITY
-        for (i in 0..3000) { val l = lurch(i / 500.0); assertTrue(l >= last - 1e-12); last = l }
+    fun `the glide never stops and never jumps`() {
+        for (n in 0..5) assertEquals(n.toDouble(), glide(n.toDouble()), 1e-9)
+        // a frame of 40 ms at 120 BPM moves it between 0.6 and 1.4 times the even pace: no stop before the beat, no leap after
+        var last = glide(0.0)
+        for (i in 1..3000) {
+            val l = glide(i * 0.08)
+            val step = (l - last) / 0.08
+            assertTrue("step $step at ${i * 0.08}", step in 0.6..1.4)
+            last = l
+        }
     }
 
     @Test

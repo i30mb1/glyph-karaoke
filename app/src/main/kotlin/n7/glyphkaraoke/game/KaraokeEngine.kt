@@ -105,27 +105,37 @@ class KaraokeEngine(
 
     private fun beatOn() = clock - lastKick < BEAT_LOST_MS
 
+    /** Beats the count is still to gain (+) or lose (-) to sit on the last beat heard: made up over the next frames. */
+    private var beatErr = 0.0
+
+    /**
+     * The count always runs, at the last tempo heard (120 BPM before any), so the pause animations never jump when a beat is
+     * found or lost. A beat heard pulls it onto itself: a little forward when it came late in the beat, back to the start of
+     * the same one when early, but not at once (that jerked every picture on every beat): the count runs up to twice as
+     * fast or down to half as fast till it is there, so it never jumps and never runs back.
+     */
     private fun stepBeat(dtMs: Long) {
-        if (beatOn()) beatCount += dtMs / beatPeriod
+        val even = dtMs / beatPeriod
+        val fix = (beatErr * min(1.0, dtMs / CATCH_MS)).coerceIn(-even / 2, even)
+        beatCount += even + fix
+        beatErr -= fix
         while (dueKicks.isNotEmpty() && dueKicks.first() <= clock) {
             val at = dueKicks.removeFirst()
             val since = (clock - at) / beatPeriod
-            val atKick = beatCount - since
-            // on the beat: a little forward when it came late in the beat, back to the start of the same one when early;
-            // the whole count never goes down, so a dancer's pose never flicks back
-            val snapped = when {
-                !beatOn() -> floor(beatCount) + 1
-                atKick - floor(atKick) > 0.5 -> ceil(atKick)
-                else -> floor(atKick)
-            }
-            beatCount = snapped + since
+            val atKick = beatCount + beatErr - since
+            val target = (if (atKick - floor(atKick) > 0.5) ceil(atKick) else floor(atKick)) + since
+            beatErr = target - beatCount
             lastKick = at
         }
     }
 
-    /** The beat at the frame drawn now; null when none was heard lately (the scenes then keep 120 BPM). */
+    /** The beat heard at the frame drawn now; null when none was heard lately. */
     internal fun beatNow(): BeatNow? =
         if (player.playing && beatOn()) BeatNow(beatCount, beatPeriod, beatLevel) else null
+
+    /** The beat the pauses move to: the one heard, else the count running on at its own pace, full bright. */
+    internal fun animBeat(): BeatNow? =
+        if (player.playing) BeatNow(beatCount, beatPeriod, if (beatOn()) beatLevel else 1.0) else null
 
     private var player = PlayerState(access = false, track = null, playing = false, positionMs = 0.0)
     private var pos = 0.0
@@ -256,7 +266,7 @@ class KaraokeEngine(
         val t = pos - offsetMs
         // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
         if (t < 0 || t >= s.end) return drawIdle()
-        val out = s.frameAt(t, beatNow(), if (player.playing) spectrum() else null)
+        val out = s.frameAt(t, animBeat(), if (player.playing) spectrum() else null)
         val end = s.items.lastOrNull()?.e ?: return out
         // the song's own picture or flash after its last word is covered by the heart past its end (the heart fades out into
         // what comes next), so it never peeps out after it
@@ -310,6 +320,9 @@ class KaraokeEngine(
 
         /** No beat heard this long (a break, a quiet song, the switch off): the pauses run as drawn again. */
         const val BEAT_LOST_MS = 2500.0
+
+        /** A beat heard is caught up with in about this long. */
+        private const val CATCH_MS = 150.0
 
         private val NOTE = listOf(
             "....###",

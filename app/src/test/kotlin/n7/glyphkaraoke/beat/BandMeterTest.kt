@@ -47,6 +47,6 @@ class BandMeterTest {
             val kick = (sin(PI * (1 - ph)).let { if (ph < 0.15) 1.0 else 0.05 }).toFloat()
             m.feed(FloatArray(n) { i -> if (i in 1..3) kick else 0.01f }, rate, 20.0)[0]
         }.drop(50)
-        assertTrue("bass ranges ${heights.min()}..${heights.max()}", heights.max() > 0.85f && heights.min() < 0.4f)
+        assertTrue("bass ranges ${heights.min()}..${heights.max()}", heights.max() > 0.6f && heights.min() < 0.4f)
     }
 }
