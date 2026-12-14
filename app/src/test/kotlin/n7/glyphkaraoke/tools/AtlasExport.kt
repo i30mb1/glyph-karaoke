@@ -1,7 +1,8 @@
 package n7.glyphkaraoke.tools
 
 import java.io.File
-import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import n7.glyphkaraoke.game.BeatGrid
 import n7.glyphkaraoke.game.FxType
@@ -40,7 +41,8 @@ import org.junit.Test
  * - `atlas is current` fails when the engine draws anything differently from `docs/design/atlas/atlas.js`, or when a picture,
  *   animation or toy state has no clip: re-export and look at what changed.
  * - Re-export: `ATLAS_WRITE=1 ./gradlew.bat :app:testDebugUnitTest --tests n7.glyphkaraoke.tools.AtlasExport --rerun -q`.
- *   A clip whose frames changed gets today's date, which the page marks.
+ *   A clip whose frames changed gets the time of this export (to the minute), and the page marks only the clips of the last
+ *   export: a day of edits gets one badge per round, not one for the whole day (the owner could not find what was new).
  */
 class AtlasExport {
 
@@ -317,7 +319,7 @@ class AtlasExport {
     }
 
     private fun write(file: File, clips: List<Clip>, old: Map<String, Pair<String, String>>) {
-        val today = LocalDate.now().toString()
+        val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
         fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
         val mask = Grid.VIS.joinToString("") { if (it) "1" else "0" }
         file.parentFile.mkdirs()
@@ -327,7 +329,7 @@ class AtlasExport {
             append(sections.joinToString(",\n") { "{\"id\":${q(it.id)},\"title\":${q(it.title)},\"text\":${q(it.text)}}" })
             append("\n],\n\"clips\":[\n")
             append(clips.joinToString(",\n") { c ->
-                val upd = old[c.id]?.takeIf { it.second == c.code }?.first ?: today
+                val upd = old[c.id]?.takeIf { it.second == c.code }?.first ?: now
                 "{\"id\":${q(c.id)},\"sec\":${q(c.sec)},\"title\":${q(c.title)},\"text\":${q(c.text)},\"upd\":\"$upd\",\"f\":\"${c.code}\"}"
             })
             append("\n]};\n")

@@ -79,9 +79,10 @@ const A = window.ATLAS, N = 625, DPR = Math.min(2, window.devicePixelRatio || 1)
 const MASK = [...A.mask].map(c => c === '1');
 const clips = A.clips.map(c => ({ ...c, n: c.f.length / N }));
 const latest = clips.reduce((m, c) => c.upd > m ? c.upd : m, '');
-// a date badge only on what changed last; on the first export everything is new, so nothing is marked
+// a badge only on what the last export changed; on the first export everything is new, so nothing is marked
 const marked = c => c.upd === latest && clips.some(o => o.upd !== latest);
-const ru = d => d.split('-').reverse().join('.');
+// "2026-12-14 12:05" -> "14.12.2026 12:05" (older exports carry the date alone)
+const ru = d => { const [day, time] = d.split(' '); return day.split('-').reverse().join('.') + (time ? ' ' + time : ''); };
 
 function drawMatrix(cv, f, k) {
   const css = cv.clientWidth || 160, W = Math.round(css * DPR);
