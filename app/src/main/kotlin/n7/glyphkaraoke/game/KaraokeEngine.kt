@@ -159,12 +159,31 @@ class KaraokeEngine(
         updateMode()
     }
 
+    // The album cover of the track [coverKey] (null: it has none) and the last lyrics asked for, to build them again with it.
+    private var coverKey: String? = null
+    private var coverNow: Cover? = null
+    private var asked: Pair<TrackInfo, Lyrics?>? = null
+
+    /**
+     * The album cover of the track [trackKey], or null when it has none. It opens the song ([FxType.COVER]); a cover that comes
+     * after the words is built in while the start of the song is still to come, never later (a new song cross-fades).
+     */
+    fun setCover(trackKey: String, cover: Cover?) {
+        if (trackKey == coverKey && cover === coverNow) return
+        coverKey = trackKey
+        coverNow = cover
+        val (t, l) = asked ?: return
+        if (t.key == trackKey && t.key == player.track?.key && l != null && pos - offsetMs < Cover.SHOW_MS) setLyrics(t, l)
+    }
+
     /** Lyrics of [track]; null while they are being fetched. Ignored when the player has moved on to another track. */
     fun setLyrics(track: TrackInfo, lyrics: Lyrics?) {
         if (track.key != player.track?.key) return
+        asked = track to lyrics
         // the job reads only what is captured here: it may run on another thread
         val options = options
         val grid = wordGrid
+        val cover = if (coverKey == track.key) coverNow else null
         val end = songEnd(track, lyrics as? Lyrics.Synced)
         val gen = ++buildGen
         building = true
@@ -172,10 +191,10 @@ class KaraokeEngine(
             when (lyrics) {
                 null -> null
                 // lines without word times go on the beat heard, if there is one
-                is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, end, lyrics.lines),
+                is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, end, lyrics.lines, cover),
                     options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid))
                 // no words: the title once, then interludes back to back
-                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList()), options)
+                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options)
             }
         }) { built ->
             // a newer song was asked for, or the player moved on

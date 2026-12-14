@@ -17,8 +17,8 @@ import kotlin.math.sin
 /** A lyric line as it comes from LRCLIB: start, optional end, text, and word starts when the record has word sync. */
 class LyricLine(val s: Long, val e: Long?, val text: String, val words: List<Pair<String, Long>>? = null)
 
-/** A song's lyrics: [end] is the song length in ms. */
-class SongSource(val title: String, val artist: String, val end: Long, val lines: List<LyricLine>)
+/** A song's lyrics: [end] is the song length in ms. [cover]: the album cover from the player, shown at the start. */
+class SongSource(val title: String, val artist: String, val end: Long, val lines: List<LyricLine>, val cover: Cover? = null)
 
 /** What the song is drawn with. [wordSync] uses LRCLIB's word times when there are any, else words are spread by syllables. */
 data class SongOptions(
@@ -106,7 +106,7 @@ internal class Item(
     var pv = 0
 }
 
-internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, REST }
+internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, REST, COVER }
 
 /** REST: [after] is the word that stays through the pause; [lone] when there is none just before it (a note waits instead). */
 internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = null, val inter: Inter? = null, val long: Boolean = false, val lone: Boolean = false, val after: Item? = null,
@@ -125,6 +125,8 @@ class Song internal constructor(
     internal val opt: SongOptions,
     internal val lineItems: List<List<Item>>,
     internal val items: List<Item>,
+    /** The album cover, shown at the start of the song when the words leave room ([FxType.COVER]). */
+    internal val cover: Cover? = null,
 ) {
     internal var fx: List<Fx> = emptyList()
 
@@ -330,7 +332,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             item.pv = n % (PIC_LOOKS[p] ?: 1)
             seen[p] = n + 1
         }
-        val song = Song(src.title, src.artist, end, opt, lineItems, lineItems.flatten())
+        val song = Song(src.title, src.artist, end, opt, lineItems, lineItems.flatten(), src.cover)
         song.pulse = opt.grid?.takeIf { it.periodMs > 0 } ?: BeatGrid(clamp(rnd(pace * 2).toDouble(), 340.0, 720.0), lines.firstOrNull()?.s?.toDouble() ?: 0.0)
         song.fx = buildFx(song)
         return song
@@ -404,6 +406,14 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             val pic = pk
             if (pic != null && b - a >= 600) { lastPic = pic; lastPicAt = a; shot(FxType.PICT, pic, null, 1700L, pv) }
             else if (l != null && l.chorus && b - a >= 600) shot(FxType.BURST, null, Song.BURSTS[(nb++) % Song.BURSTS.size], 700L)
+            // the album cover opens the song when the words leave room; with too little left for anything after it, it stays
+            // up to the words
+            val cv = song.cover
+            if (g.intro && cv != null && opt.fx && b - a >= Cover.MIN_MS) {
+                val d = if (b - a - Cover.SHOW_MS < Song.PAUSE_MIN) b - a else Cover.SHOW_MS
+                fx += Fx(FxType.COVER, a, a + d, toWords = a + d >= b)
+                a = if (a + d < b) a + d - Cover.LEAVE_MS.toLong() else b
+            }
             // the title runs off to the left while what follows fades in under its tail
             if (g.intro && song.title.isNotEmpty() && !opt.noTitle) {
                 val td = titleDur(song)
@@ -544,6 +554,7 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null): Fl
             FxType.COUNT -> count(f.count, dec, tau, d)
             FxType.REST -> rest(this, f, tau, d, dec)
             FxType.TITLE -> Font.draw(text, titleText(this), 24 - floor(tau * 16 / 1000).toInt(), 9, 1.0) // its first column at once
+            FxType.COVER -> cover(cover!!, dec, tau, d, beat?.count ?: (t / 500), crumble = !f.toWords)
         }
     }
     val bright = beat?.brightness()?.toFloat() ?: 1f

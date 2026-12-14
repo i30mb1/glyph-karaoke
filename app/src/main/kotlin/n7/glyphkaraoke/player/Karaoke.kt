@@ -11,16 +11,22 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import n7.glyphkaraoke.BuildConfig
+import n7.glyphkaraoke.game.Cover
 import n7.glyphkaraoke.lyrics.Lrclib
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.MoreLyrics
 import n7.glyphkaraoke.lyrics.TrackInfo
 
-/** The playing track and its lyrics ([lyrics] null while they are fetched). */
-data class KaraokeState(val playback: Playback?, val lyricsFor: TrackInfo?, val lyrics: Lyrics?)
+/**
+ * The playing track and its lyrics ([lyrics] null while they are fetched); the album cover of the track with the key [coverFor]
+ * ([cover] null: it has none the matrix can show).
+ */
+data class KaraokeState(val playback: Playback?, val lyricsFor: TrackInfo?, val lyrics: Lyrics?, val coverFor: String? = null, val cover: Cover? = null)
 
 /**
  * The playing song with its lyrics, shared by the toy and the app screen: follows [NowPlaying] and fetches the lyrics of every
@@ -58,6 +64,15 @@ object Karaoke {
             NowPlaying.state.distinctUntilChangedBy { it?.track?.key }.collect { p -> onTrack(p?.track) }
         }
         s.launch { NowPlaying.upNext.collect(::lookAhead) }
+        // the album cover, made into brightness off the main thread
+        s.launch {
+            NowPlaying.art.collectLatest { art ->
+                if (art == null) return@collectLatest
+                val c = withContext(Dispatchers.Default) { CoverReader.read(app, art) }
+                if (BuildConfig.DEBUG) Log.d(TAG, "cover of ${art.trackKey}: ${if (c != null) "yes" else "none"} (picture ${art.bitmap != null}, uri ${art.uri})")
+                _state.value = _state.value.copy(coverFor = art.trackKey, cover = c)
+            }
+        }
     }
 
     /** Looks up the songs waiting in the queue, after the playing one has its words: they are on at once when they come. */

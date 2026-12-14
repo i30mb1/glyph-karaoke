@@ -90,6 +90,8 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
             ),
         )
         val track = p?.track
+        // before the words: they are built with it
+        if (track != null && st.coverFor == track.key) engine.setCover(track.key, st.cover)
         if (track != null && st.lyricsFor?.key == track.key) {
             // a new Song is built only when the lyrics themselves change
             val key = track.key to st.lyrics

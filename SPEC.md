@@ -244,6 +244,20 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   cross-fade over 350 ms.
 - Brightness: words 100 %; decorations 40-80 %, so the word always leads.
 
+## 4a. Album cover at the start
+
+Owner, 14.12.2026. When the player gives an album cover (`MediaMetadata` picture: album art, art or display icon; else a
+`content:` address of one; a web address is never fetched) and the first words are at least 2.5 s away, the song opens with it
+(`Cover.kt`, `FxType.COVER`): an iris opens it from the middle (the song ends with one closing), it glides back from 118 % to 100 %
+and breathes a little on the beat, then crumbles away cell by cell under the title or the first animation (3.2 s; the title starts
+0.6 s before its end). With less than 3 s left after it for anything else, it stays up to the words and the first word cuts in over
+it whole (crumbled, it left dark frames). The picture: the middle square, light averaged to 75×75 (three samples a cell, so it glides
+between cells), levels stretched over the disc (2-98 %), then to the LED's light (^1.8); every cell the mean of 3×3 points, sharpened a
+little against its neighbours, below 0.05 off. A cover of about one colour (spread under 0.12) is not shown. Built off the main thread
+(`CoverReader`), once a track (again only while the player had none yet); a cover that comes after the words rebuilds the song only
+while its start is still ahead. Not stored, not sent; the policy says so. Atlas: «Обложка альбома», «Обложка до первых слов»
+(a made-up sunset); `CoverTest`.
+
 ## 5a. Supporter
 
 Owner-approved (13.12.2026): the family coffee and sparkles (from the kit), plus a big heart after the last word of every song (it
@@ -341,4 +355,4 @@ reported for static frames); how often `getActiveSessions` needs re-subscribing 
 
 ## 13. Not in version 1
 
-Background mode without the toy (`todo.md`), swear-word censor (`todo.md`), album-art intro (25×25 dithered cover), Phone (4a) Pro 13×13, real audio-reactive visualizer (needs RECORD_AUDIO).
+Background mode without the toy (`todo.md`), swear-word censor (`todo.md`), Phone (4a) Pro 13×13, real audio-reactive visualizer (needs RECORD_AUDIO).
