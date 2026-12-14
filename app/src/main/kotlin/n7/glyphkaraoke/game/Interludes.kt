@@ -101,16 +101,17 @@ private const val ECG_COLS = 12
  * prototype, the timing is the app's own (since 14.12.2026). In for 200 ms, out the animation's own way ([EXIT]) in its last
  * half second.
  */
-internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t / 500) {
+internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t / 500, look: Int = 0) {
     val x = min(500.0, d * 0.2)
-    if (t <= d - x) { inter0(kind, b, t, d, beat); return }
+    if (t <= d - x) { inter0(kind, b, t, d, beat, look); return }
     val tmp = Buf()
-    inter0(kind, tmp, t, d, beat)
+    inter0(kind, tmp, t, d, beat, look)
     leave(EXIT[kind] ?: "dissolve", tmp, b, (t - (d - x)) / x)
 }
 
-private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double) {
+private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look: Int) {
     val f = clamp(t / 200, 0.0, 1.0)
+    if (look > 0) { interLook(kind, look, b, t, d, beat, f); return }
     val ph = phase(beat)
     val k = kick(beat)
     when (kind) {

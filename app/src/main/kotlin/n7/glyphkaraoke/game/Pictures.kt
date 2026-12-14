@@ -145,7 +145,7 @@ internal fun deco(pic: Pic, b: Buf, t: Double, pv: Int = 0) {
             }
         }
         Pic.PHONE -> {
-            val j = flr(t / 45) % 2
+            val j = buzz(t)
             b.sprite(PHONE3, 11 + j, 18, 0.75)
             if (flr(t / 150) % 2 != 0) for (y in 19..21) { b.put(8 + j, y, 0.5); b.put(16 + j, y, 0.5) }
         }
@@ -400,6 +400,9 @@ private fun decoVar(pic: Pic, pv: Int, b: Buf, t: Double) {
 }
 
 /** The groove: a word with nothing of its own moves with the beat, one way a line. [ph] is how far into beat [n] it is. */
+/** A phone buzzing: 1 LED aside every 80 ms for half a second, then still (a shake every frame read as a flicker). */
+private fun buzz(t: Double) = if (flr(t / 500) % 2 == 0) flr(t / 80) % 2 else 0
+
 internal fun groove(k: Int, b: Buf, ph: Double, n: Int, sm: Boolean) {
     when (k) {
         0 -> for (x in 4..20 step 2) { // an equaliser under the word, its echo over it
@@ -570,7 +573,7 @@ internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) {
             }
         }
         Pic.PHONE -> {
-            val j = flr(t / 40) % 2
+            val j = buzz(t)
             Grid.each { x, y ->
                 val px = x - j
                 if (px >= 8 && px <= 16 && y >= 4 && y <= 20 && (px == 8 || px == 16 || y == 4 || y == 20)) b.put(x, y, dim(0.9))

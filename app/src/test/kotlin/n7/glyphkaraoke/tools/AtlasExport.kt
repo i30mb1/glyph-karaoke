@@ -20,6 +20,7 @@ import n7.glyphkaraoke.game.SongSource
 import n7.glyphkaraoke.game.ToyMode
 import n7.glyphkaraoke.game.Trick
 import n7.glyphkaraoke.game.EXIT
+import n7.glyphkaraoke.game.INTER_LOOKS
 import n7.glyphkaraoke.game.PIC_LOOKS
 import n7.glyphkaraoke.game.WordFrame
 import n7.glyphkaraoke.game.frameAt
@@ -59,7 +60,7 @@ class AtlasExport {
         Section("trick", "Фокусы на словах", "Слово само делает то, что значит: падает, трескается, шепчет, мерцает. Вместе с картинкой, если она у слова тоже есть."),
         Section("pict", "Картинки на словах", "Слово остаётся ярким, картинка идёт над и под ним; если в строке было слово с картинкой и дальше пауза — большая картинка на всю матрицу до следующих слов (одна и та же — не чаще раза в 10 с). У пяти самых частых по три вида, песня показывает их по очереди."),
         Section("pause", "Паузы между строками", "Пока песня играет, матрица не гаснет: короткая пауза держит последнее слово, длинная — анимация с отсчётом перед словами; отсчёты и вспышки сменяют друг друга."),
-        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 8 с), по очереди. Первые одиннадцать бьют в такт: здесь 120 BPM, с «В такт музыке» — доли играющей песни. Каждая уходит по-своему, следующая проявляется поверх."),
+        Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 8 с); у каждой песни свой порядок. Все бьют в такт: здесь 120 BPM, с «В такт музыке» — доли играющей песни. У пяти, открытых с первого дня, по 2–3 вида — песня показывает их по очереди. Каждая уходит по-своему, следующая проявляется поверх."),
     )
 
     // ---------- the clips
@@ -73,7 +74,12 @@ class AtlasExport {
         addAll(pictures())
         addAll(pauses())
         // in the order they take turns in the app
-        for (k in Inter.pool(own = true)) add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
+        for (k in Inter.pool(own = true)) {
+            add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
+            // its other looks, dealt in turn through a song
+            for (v in 1 until (INTER_LOOKS[k] ?: 1)) add(Clip("inter_" + k.name.lowercase() + "_" + (v + 1), "inter", INTER_RU.getValue(k) + " — вид ${v + 1}",
+                INTER_LOOKS_RU.getValue(k)[v - 1] + " " + leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500, v) }))
+        }
     }
 
     private fun leaves(k: Inter) = "Уходит: " + EXIT_RU.getValue(EXIT.getValue(k)) + "."
@@ -285,6 +291,7 @@ class AtlasExport {
         assertEquals("clip ids are unique", clips.size, ids.size)
         for (p in Pic.entries) assertTrue("no atlas clip for $p", "pic_" + p.name.lowercase() in ids)
         for (k in Inter.entries) assertTrue("no atlas clip for $k", ids.any { it.endsWith("_" + k.name.lowercase()) })
+        for ((k, n) in INTER_LOOKS) for (v in 1 until n) assertTrue("no atlas clip for look ${v + 1} of $k", "inter_${k.name.lowercase()}_${v + 1}" in ids)
         for (m in LongWords.entries) assertTrue("no atlas clip for $m", "mode_" + m.name.lowercase() in ids)
         val modes = mapOf(ToyMode.NO_ACCESS to "toy_no_access", ToyMode.IDLE to "toy_idle", ToyMode.LOADING to "toy_loading",
             ToyMode.LYRICS to "toy_loaded", ToyMode.NO_LYRICS to "toy_no_lyrics", ToyMode.PAUSED to "toy_paused")
@@ -441,6 +448,14 @@ class AtlasExport {
         )
 
         /** The second and third looks of the frequent pictures: round the word; on the whole disc. */
+        /** The other looks of a pause animation ([INTER_LOOKS]), from the second. */
+        val INTER_LOOKS_RU = mapOf(
+            Inter.RIPPLE to listOf("Капли: на каждую долю падает капля в новом месте, круг от неё расходится три доли.", "Внутрь: круги бегут от края и сходятся в середине на долю — она вспыхивает."),
+            Inter.EQ to listOf("Зеркало: тонкие столбики растут от средней строки вверх и вниз, как форма голоса.", "Круг: шестнадцать лучей вокруг кольца выстреливают на долю, кольцо поворачивается на щелчок."),
+            Inter.COMET to listOf("Метеоры: на каждую долю через небо летит звезда, каждый раз с другой стороны и под другим углом."),
+            Inter.RAIN to listOf("Снег: хлопья падают, покачиваясь, на долю — порыв ветра; внизу понемногу растёт сугроб."),
+            Inter.WAVE to listOf("Струна: качается вверх-вниз, взмах на долю, сильнее всего на ней; каждые четыре доли — следующий обертон.", "Кольцо: по краю бежит рябь рывками и вздувается на долю, внутри — спокойное кольцо."),
+        )
         val LOOKS_RU = mapOf(
             Pic.HEART to listOf("Сердечки по углам загораются крест-накрест; большое — наполняется снизу.", "Стрела Амура летит сквозь сердечко; большое — сердечки всплывают по всему кругу."),
             Pic.NOTE to listOf("Нота качается над словом, под ним прыгает эквалайзер; большое — колонка пульсирует.", "Ноты бегут по нотному стану; большое — три большие ноты прыгают."),

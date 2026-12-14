@@ -52,14 +52,18 @@ internal class Face(src: Map<Char, String>, same: Map<Char, Char>) {
         return w + maxOf(0, n - 1)
     }
 
-    /** Draws [s] with its top-left at ([x0], [y0]); [dy] moves glyph i up or down; at most [n] glyphs (typewriter). */
-    fun draw(b: Buf, s: String, x0: Int, y0: Int, v: Double, dy: ((Int) -> Int)? = null, n: Int = Int.MAX_VALUE) {
+    /**
+     * Draws [s] with its top-left at ([x0], [y0]); [dy] moves glyph i up or down; at most [n] glyphs (typewriter). [sway] is a
+     * lasting move (a bounce, a hop on the beat): it never takes a glyph past the round edge of the disc.
+     */
+    fun draw(b: Buf, s: String, x0: Int, y0: Int, v: Double, dy: ((Int) -> Int)? = null, n: Int = Int.MAX_VALUE, sway: ((Int) -> Int)? = null) {
         var x = x0
         var i = 0
         for (c in s) {
             val g = glyphs[c] ?: continue
             if (i >= n) break
-            val oy = dy?.invoke(i) ?: 0
+            val base = dy?.invoke(i) ?: 0
+            val oy = base + (sway?.let { Grid.fitDy(x, x + g[0].length - 1, y0 + base, g.size, it(i)) } ?: 0)
             for (r in g.indices) for (k in g[r].indices) if (g[r][k] == '#') b.put(x + k, y0 + r + oy, v)
             x += g[0].length + 1
             i++

@@ -114,8 +114,10 @@ internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, REST }
 internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = null, val inter: Inter? = null, val long: Boolean = false, val lone: Boolean = false, val after: Item? = null,
     /** COUNT: which countdown ([Song.COUNTS]). */
     val count: Int = 0,
-    /** PICT: which look of the picture ([PIC_LOOKS]). */
-    val pv: Int = 0)
+    /** PICT: which look of the picture ([PIC_LOOKS]); INTER: which look of the animation ([INTER_LOOKS]). */
+    val pv: Int = 0,
+    /** BURST: the next words come straight after it. */
+    val toWords: Boolean = false)
 
 /** A song ready to draw: every word with its time and look, and the effects in the pauses. Build once per track. */
 class Song internal constructor(
@@ -182,6 +184,12 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         return times.map { Word(it.first, it.second) } to end
     }
 
+    /** [raw] shows as one still picture: one line or two, no pieces, no marquee. */
+    private fun onePicture(raw: String): Boolean {
+        val f = Words.layout(Words.display(raw).s, opt.mode)
+        return f.size == 1 && f[0].marquee == null
+    }
+
     fun build(): Song {
         // other alphabets are folded once, here: everything below sees only letters the font has
         val lines = src.lines.filter { it.text.isNotEmpty() }
@@ -224,8 +232,9 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 val s = words[i].s
                 var e = words[i].e
                 val adlib = words[i].adlib
-                // too quick to read alone ("А я не" in 80 ms): glue to the next word while it still fits one line
-                while (e - s < Song.MIN_SHOW && i + 1 < words.size && Font.width(Words.display(raw + " " + words[i + 1].raw).s) <= 25) {
+                // too quick to read alone ("А я не" in 80 ms): glue to the next word while they still fit one picture, small or
+                // on two lines if need be (a quick rock line left words on for 100 ms, two or three frames)
+                while (e - s < Song.MIN_SHOW && i + 1 < words.size && onePicture(raw + " " + words[i + 1].raw)) {
                     raw += " " + words[i + 1].raw
                     e = words[i + 1].e
                     i++
@@ -251,12 +260,13 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             items.last().last = true
             // a mirror word needs the room under it for its reflection: a marquee, never two lines
             items.forEach { it.frames = Words.layout(it.text, if (it.trick == Trick.MIRROR && opt.mode == LongWords.MIX) LongWords.MARQUEE else opt.mode) }
-            // a word too short to read takes time from the next one ("Я" 50 ms before "взорву")
+            // a word too short to read takes time from the next one ("Я" 50 ms before "взорву") while that one stays readable
+            // too; in a run of quick words each one hands the delay on to the next
             for (k in 0 until items.size - 1) {
                 val it = items[k]
                 val nx = items[k + 1]
                 val need = Song.MIN_SHOW - (it.e - it.s)
-                if (need > 0 && nx.e - nx.s - need >= 400) { it.e += need; nx.s += need }
+                if (need > 0 && nx.e - nx.s - need >= Song.MIN_SHOW) { it.e += need; nx.s += need }
             }
             // a word that needs reading time (pieces, two lines, a marquee) takes it from a long-held neighbour: from the next
             // word first, so it still comes in when it is sung; from the word before (coming in early) only when the next word
@@ -358,10 +368,17 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             for (g in gaps) if (g.b > g.a) fx += Fx(FxType.REST, g.a, g.b, lone = g.after == null, after = g.after)
             return fx
         }
-        // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
-        var rot = song.title.sumOf { it.code }
-        val pool = Inter.pool(opt.scenes, opt.open)
-        val pick = { pool[(rot++) % pool.size] }
+        // a song has few wordless pauses: each song deals them in its own order and with its own looks (from its title), so
+        // songs differ (in one fixed order every song showed the same runs: tennis, globe, radar, code...)
+        val rot = song.title.sumOf { it.code }
+        val order = Inter.pool(opt.scenes, opt.open).sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
+        var np = 0
+        val looks = HashMap<Inter, Int>()
+        fun pick(): Pair<Inter, Int> {
+            val k = order[(np++) % order.size]
+            val n = looks.merge(k, 1, Int::plus)!! - 1
+            return k to (n + rot) % (INTER_LOOKS[k] ?: 1)
+        }
         var nb = rot
         var nc = rot
         var lastPic: Pic? = null
@@ -374,7 +391,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             fun shot(type: FxType, pic: Pic?, burst: Inter?, max: Long, pv: Int = 0) {
                 var d = min(b - a, max)
                 if (opt.noInterlude || b - a - d < Song.PAUSE_MIN) d = b - a
-                fx += Fx(type, a, a + d, pic = pic, inter = burst, pv = pv)
+                fx += Fx(type, a, a + d, pic = pic, inter = burst, pv = pv, toWords = a + d >= b)
                 a = if (a + d < b) a + d - 150 else b
             }
             // the picture of the line: its last word that has one (not the one just shown, unless 10 s went by)
@@ -403,7 +420,10 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 val e = b - cd
                 val n = maxOf(1L, (e - a + Song.PAUSE_MAX - 1) / Song.PAUSE_MAX)
                 // one animation leaves (LEAVE) while the next comes in over it
-                for (k in 0 until n) fx += Fx(FxType.INTER, a + (e - a) * k / n, a + (e - a) * (k + 1) / n + (if (k < n - 1 || cd > 0) Song.LEAVE else Song.XF), inter = pick(), long = true)
+                for (k in 0 until n) {
+                    val (kind, look) = pick()
+                    fx += Fx(FxType.INTER, a + (e - a) * k / n, a + (e - a) * (k + 1) / n + (if (k < n - 1 || cd > 0) Song.LEAVE else Song.XF), inter = kind, long = true, pv = look)
+                }
             } else if (len > 0) fx += Fx(FxType.REST, a, b, lone = a != g.a || l == null, after = l)
             if (cd > 0) fx += Fx(FxType.COUNT, b - cd, b, count = (nc++) % Song.COUNTS.size)
         }
@@ -501,16 +521,23 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
         val d = (f.e - f.s).toDouble()
         when (f.type) {
             FxType.PICT -> pict(f.pic!!, dec, tau, d, f.pv)
-            FxType.BURST -> if (f.inter == Inter.RIPPLE) ripple(dec, tau * 1.6, d * 1.6) else inter(f.inter!!, dec, tau * 1.6, d * 1.6)
+            FxType.BURST -> {
+                // a flash right before the words never runs out to black (a dark frame or two just before the word): the
+                // word cuts in over its last look
+                val dd = d * 1.6
+                val cap = if (!f.toWords) dd else if (f.inter == Inter.RIPPLE) dd - 100 else dd - 0.4 * min(500.0, dd * 0.2)
+                val bt = min(tau * 1.6, cap)
+                if (f.inter == Inter.RIPPLE) ripple(dec, bt, dd) else inter(f.inter!!, dec, bt, dd)
+            }
             FxType.INTER -> {
                 val k = f.inter!!
                 val bc = beat?.count ?: (t / 500)
                 // each one hits on the beat: the beats heard, or 120 BPM when none are
-                inter(k, moving, tau, d, bc)
+                inter(k, moving, tau, d, bc, f.pv)
             }
             FxType.COUNT -> count(f.count, dec, tau, d)
             FxType.REST -> rest(this, f, tau, d, dec)
-            FxType.TITLE -> Font.draw(text, titleText(this), 25 - floor(tau * 16 / 1000).toInt(), 9, 1.0)
+            FxType.TITLE -> Font.draw(text, titleText(this), 24 - floor(tau * 16 / 1000).toInt(), 9, 1.0) // its first column at once
         }
     }
     val bright = beat?.brightness()?.toFloat() ?: 1f
@@ -597,7 +624,7 @@ private fun bigText(b: Buf, s: String, sc: Int, v: Double) {
 }
 
 /** Draws the word [it] at [t] into [text] (letters) and [dec] (decorations); true when it is drawn inverted. */
-private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boolean {
+internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boolean {
     val fx = song.opt.fx
     val tau = t - it.s
     val dd = (it.e - it.s).toDouble()
@@ -636,7 +663,7 @@ private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Bool
     if (style == Entry.TYPE) nMax = max(1, ceil(k * Font.count(all)).toInt())
     if (fx && it.ex && tau < 350) dx = SHAKE.getOrElse(floor(tau / 50).toInt()) { 0 }
     if (fx && pic == Pic.BOOM && tau < dd - 450) dx = rnd((hash(floor(t / 60)) - 0.5) * 2)
-    if (tr == Trick.LOUD && tau < 420) dx = if (flr(tau / 60) % 2 != 0) -1 else 1
+    if (tr == Trick.LOUD && tau < 480) dx = if (flr(tau / 80) % 2 != 0) -1 else 1 // two frames a side: at 60 ms it jittered unevenly
     if (tr == Trick.DRUNK) dx += rnd(1.5 * sin(t / 420))
     if (tr == Trick.FAST && tau < 180) dx += rnd(25 * (1 - tau / 180).pow(2))
     if (tr == Trick.SHIVER) dx += rnd((hash(floor(t / 70) + 3) - 0.5) * 1.6)
@@ -648,6 +675,12 @@ private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Bool
     val room = one || marquee != null
     val sm = fr.small // the small font: rows 10..14 alone, 7..11 and 13..17 on two lines
     val face = if (sm) Small else Font
+    // a word as wide as the matrix shakes only as far as the matrix goes (a column of its letters fell off the edge); a quick
+    // word still flies in from the right
+    if (one && tr != Trick.FAST) {
+        val x0 = floor((25 - face.width(fr.lines[0])) / 2.0).toInt()
+        dx = dx.coerceIn(min(0, -x0), max(0, 25 - face.width(fr.lines[0]) - x0))
+    }
     val bounce = fx && (it.wave || pic == Pic.SMILE)
     val vib = fx && it.held && one && tau > 300
     // the groove (one of five ways a line) for a word with nothing of its own; on the beat the word may hop
@@ -664,7 +697,7 @@ private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Bool
     val vx = (if (tr == Trick.PULSE && !(pb < 0.15 || (pb > 0.28 && pb < 0.4))) 0.6 else 1.0) *
         (if (tr == Trick.FLICKER && hash(floor(t / 90) * 3 + it.s) < 0.2) 0.25 else 1.0) *
         (if (fx && it.dots && !inv) 1 - 0.6 * clamp((tau - dd * 0.6) / (dd * 0.4), 0.0, 1.0) else 1.0) *
-        (if (stOn && tau % 200 >= 120) 0.0 else 1.0)
+        (if (stOn && tau % 200 >= 120) 0.15 else 1.0) // the letter blinks down, the matrix never goes black
     // the same word again and again: from half brightness up to full
     val v = (if (!styled && tau < 60 && !inv) 0.55 else 1.0) * (if (it.adlib) 0.45 else 1.0) * (if (tr == Trick.WHISPER) 0.4 else 1.0) *
         (if (fx && it.reps > 0) 0.5 + 0.5 * it.rep / (it.reps - 1) else 1.0) * vx
@@ -683,10 +716,16 @@ private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Bool
     }
     fun dyFor(s: String): (Int) -> Int {
         val n = Font.count(s)
+        return { i ->
+            trickDy(i) + (if (style == Entry.CASCADE) -rnd(7 * (1 - clamp((k - 0.5 * i / n) / 0.5, 0.0, 1.0))) else 0) // letters drop in one after another
+        }
+    }
+    // the lasting moves stay on the disc: a word as wide as the matrix bouncing lost its edge letters to the round rim
+    fun swayFor(s: String): (Int) -> Int {
+        val n = Font.count(s)
         val run = it.run
         return { i ->
-            (if (bounce) rnd(1.5 * sin(t / 110 - i * 0.9)) else 0) + (if (vib && i == n - 1) rnd(sin(t / 55)) else 0) + trickDy(i) + gdy +
-                (if (style == Entry.CASCADE) -rnd(7 * (1 - clamp((k - 0.5 * i / n) / 0.5, 0.0, 1.0))) else 0) + // letters drop in one after another
+            (if (bounce) rnd(1.5 * sin(t / 110 - i * 0.9)) else 0) + (if (vib && i == n - 1) rnd(sin(t / 55)) else 0) + gdy +
                 (if (fx && run != null && s == it.text && i >= run.first && i < run.second) rnd(1.5 * sin(t / 90 - i * 1.1)) else 0)
         }
     }
@@ -694,17 +733,17 @@ private fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Bool
     if (marquee != null) {
         val w = Font.width(marquee)
         val p = clamp((ft / fD - 0.15) / 0.7, 0.0, 1.0)
-        Font.draw(tmp, marquee, rnd((25 - w) * p) + dx, 9 + oy, v, dyFor(marquee), nMax)
+        Font.draw(tmp, marquee, rnd((25 - w) * p) + dx, 9 + oy, v, dyFor(marquee), nMax, swayFor(marquee))
     } else if (one) {
         // "big" starts in the small font and grows out of it; "little" shrinks into it
         val smd = sm || (tr == Trick.GROW && tau < min(300.0, dd * 0.25)) || (tr == Trick.SHRINK && tau >= min(400.0, dd * 0.35))
         val f1 = if (smd) Small else Font
         val w = f1.width(fr.lines[0])
-        f1.draw(tmp, fr.lines[0], floor((25 - w) / 2.0).toInt() + dx, (if (smd) 10 else 9) + oy, v, dyFor(fr.lines[0]), nMax)
+        f1.draw(tmp, fr.lines[0], floor((25 - w) / 2.0).toInt() + dx, (if (smd) 10 else 9) + oy, v, dyFor(fr.lines[0]), nMax, swayFor(fr.lines[0]))
     } else {
         val n0 = Font.count(fr.lines[0])
         fr.lines.forEachIndexed { j, s ->
-            face.draw(tmp, s, floor((25 - face.width(s)) / 2.0).toInt() + dx, (if (j > 0) 13 else if (sm) 7 else 5) + oy, v, dyFor(s), if (j > 0) max(0, nMax - n0) else min(nMax, n0))
+            face.draw(tmp, s, floor((25 - face.width(s)) / 2.0).toInt() + dx, (if (j > 0) 13 else if (sm) 7 else 5) + oy, v, dyFor(s), if (j > 0) max(0, nMax - n0) else min(nMax, n0), swayFor(s))
         }
     }
     val ta = tmp.a

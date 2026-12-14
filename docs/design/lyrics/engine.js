@@ -97,12 +97,22 @@
     return w + Math.max(0, n - 1);
   }
   // dy(i): vertical offset of glyph i (for the wave); returns the lit cells too, for halo and shatter
-  function drawText(b, s, x0, y0, v, dy, n, small) {
+  // [dy] cut back towards 0 until the box x0..x1 x y..y+h-1 moved by it is all on the disc; a box off the disc stays put
+  function fitDy(x0, x1, y, h, dy) {
+    const on = d => vis(x0, y + d) && vis(x1, y + d) && vis(x0, y + d + h - 1) && vis(x1, y + d + h - 1);
+    if (!on(0)) return 0;
+    let d = dy;
+    while (d !== 0 && !on(d)) d -= d > 0 ? 1 : -1;
+    return d;
+  }
+  // sway(i): a lasting move (a bounce, a hop on the beat) that never takes a glyph past the round edge of the disc
+  function drawText(b, s, x0, y0, v, dy, n, small, sway) {
     let x = x0, i = 0;
     for (const c of s) {
       const g = (small ? SMALL : FONT)[c]; if (!g) continue;
       if (n !== undefined && i >= n) break;
-      const oy = dy ? dy(i) : 0;
+      const base = dy ? dy(i) : 0;
+      const oy = base + (sway ? fitDy(x, x + g[0].length - 1, y0 + base, g.length, sway(i)) : 0);
       for (let r = 0; r < g.length; r++) for (let k = 0; k < g[r].length; k++) if (g[r][k] === '#') put(b, x + k, y0 + r + oy, v);
       x += g[0].length + 1; i++;
     }
@@ -460,8 +470,10 @@
       const items = [], lineCaps = l.text === l.text.toUpperCase();
       for (let i = 0; i < words.length; i++) {
         let raw = words[i].raw, s = words[i].s, e = words[i].e; const adlib = words[i].adlib;
-        // too quick to read alone ("А я не" in 80 ms): glue to the next word while it still fits one line
-        while (e - s < MIN_SHOW && i + 1 < words.length && textWidth(display(raw + ' ' + words[i + 1].raw).s) <= 25) {
+        // too quick to read alone ("А я не" in 80 ms): glue to the next word while they still fit one picture, small or on two
+        // lines if need be (a quick rock line left words on for 100 ms, two or three frames)
+        const onePicture = r => { const f = layout(display(r).s, opt.mode || 'chunks'); return f.length === 1 && !f[0].marquee; };
+        while (e - s < MIN_SHOW && i + 1 < words.length && onePicture(raw + ' ' + words[i + 1].raw)) {
           raw += ' ' + words[i + 1].raw; e = words[i + 1].e; i++;
         }
         // "п-п-прощай": the stutter is played by the first letter, the word itself is drawn whole
@@ -476,10 +488,11 @@
       items[0].first = true; items[items.length - 1].last = true;
       // a mirror word needs the room under it for its reflection: a marquee, never two lines
       items.forEach(it => { it.frames = layout(it.text, it.trick === 'mirror' && opt.mode === 'mix' ? 'marquee' : opt.mode || 'chunks'); });
-      // a word too short to read takes time from the next one ("Я" 50 ms before "взорву")
+      // a word too short to read takes time from the next one ("Я" 50 ms before "взорву") while that one stays readable too;
+      // in a run of quick words each one hands the delay on to the next
       for (let i = 0; i + 1 < items.length; i++) {
         const it = items[i], nx = items[i + 1], need = MIN_SHOW - (it.e - it.s);
-        if (need > 0 && nx.e - nx.s - need >= 400) { it.e += need; nx.s += need; }
+        if (need > 0 && nx.e - nx.s - need >= MIN_SHOW) { it.e += need; nx.s += need; }
       }
       // a word that needs reading time (pieces, two lines, a marquee) takes it from a long-held neighbour: from the next word
       // first, so it still comes in when it is sung and only stays longer; from the word before (coming in early) only when the
@@ -573,10 +586,14 @@
     gaps.push({ a: prevEnd, b: song.end, after: prevLast, line: prevLine, before: null, intro: !song.lineItems.length });
     // words only: the last word stays between lines
     if (!opt.fx) { for (const g of gaps) if (g.b > g.a) fx.push({ type: 'rest', s: g.a, e: g.b, lone: !g.after, after: g.after }); return fx; }
-    // a song has few wordless pauses: each song starts the rotation at its own place (from its title), so songs differ
+    // a song has few wordless pauses: each song deals them in its own order (from its title), so songs differ (in one fixed
+    // order every song showed the same runs)
     let rot = 0; const title = song.title || '';
     for (let i = 0; i < title.length; i++) rot += title.charCodeAt(i);
-    const pick = () => INTER[(rot++) % INTER.length];
+    const key = k => hash(rot * 7 + INTER.indexOf(k) * 13);
+    const order = INTER.slice().sort((p, q) => key(p) - key(q));
+    let np = 0;
+    const pick = () => order[(np++) % order.length];
     let nb = rot, nc = rot, lastPic = null, lastPicAt = -1e9;
     for (const g of gaps) {
       let a = g.a; const b = g.b;
@@ -584,7 +601,7 @@
       // a picture or a flash: on to the next words when no animation would follow it, else fading out over the animation
       const shot = (type, kind, max) => {
         let d = Math.min(b - a, max); if (opt.noInterlude || b - a - d < PAUSE_MIN) d = b - a;
-        fx.push(kind ? { type, kind, s: a, e: a + d } : { type, s: a, e: a + d });
+        fx.push(kind ? { type, kind, s: a, e: a + d, toWords: a + d >= b } : { type, s: a, e: a + d });
         a = a + d < b ? a + d - 150 : b;
       };
       // the picture of the line: its last word that has one (not the one just shown, unless 10 s went by)
@@ -635,6 +652,8 @@
   function plus(b, x, y, v) { put(b, x, y, v); if (v > 0.3) { put(b, x - 1, y, v * 0.5); put(b, x + 1, y, v * 0.5); put(b, x, y - 1, v * 0.5); put(b, x, y + 1, v * 0.5); } }
   function each(fn) { for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) if (VIS[y * 25 + x]) fn(x, y); }
 
+  // a phone buzzing: 1 LED aside every 80 ms for half a second, then still (a shake every frame read as a flicker)
+  const buzz = t => Math.floor(t / 500) % 2 === 0 ? Math.floor(t / 80) % 2 : 0;
   // small decorations in the empty caps above and below the word
   function deco(kind, b, t, v) {
     if (v) { decoVar(kind + v, b, t); return; }
@@ -685,7 +704,7 @@
         break;
       }
       case 'phone': {
-        const j = Math.floor(t / 45) % 2;
+        const j = buzz(t);
         sprite(b, ['###', '#.#', '#.#', '#.#', '###'], 11 + j, 18, 0.75);
         if (Math.floor(t / 150) % 2) for (let y = 19; y <= 21; y++) { put(b, 8 + j, y, 0.5); put(b, 16 + j, y, 0.5); }
         break;
@@ -1070,7 +1089,7 @@
         break;
       }
       case 'phone': {
-        const j = Math.floor(t / 40) % 2;
+        const j = buzz(t);
         each((x, y) => {
           const X = x - j;
           if (X >= 8 && X <= 16 && y >= 4 && y <= 20 && (X === 8 || X === 16 || y === 4 || y === 20)) put(b, x, y, V(0.9));
@@ -1851,12 +1870,13 @@
       if (t < f.s || t >= f.e) continue;
       const tau = t - f.s, D = f.e - f.s;
       if (f.type === 'pict') { pict(f.kind, dec, tau, D, f.pv); labels.push('картинка в паузе: ' + KIND_RU[f.kind]); }
-      if (f.type === 'burst') { inter(f.kind, dec, tau * 1.6, D * 1.6); labels.push('конец строки припева: вспышка — ' + INTER_RU[f.kind]); }
+      // a flash right before the words never runs out to black: the word cuts in over its last look
+      if (f.type === 'burst') { const dd = D * 1.6, cap = !f.toWords ? dd : f.kind === 'ripple' ? dd - 100 : dd - 0.4 * Math.min(500, dd * 0.2); inter(f.kind, dec, Math.min(tau * 1.6, cap), dd); labels.push('конец строки припева: вспышка — ' + INTER_RU[f.kind]); }
       if (f.type === 'inter') { inter(f.kind, dec, tau, D); labels.push('пауза без слов: ' + INTER_RU[f.kind]); }
       if (f.type === 'rest') { rest(song, f, tau, D, dec); labels.push(f.lone ? 'до первой строки: нота' : 'пауза между строками: слово остаётся'); }
       if (f.type === 'count') { count(f.kind, dec, tau, D); labels.push('отсчёт до строки: ' + COUNT_RU[f.kind]); }
       if (f.type === 'title') {
-        const s = titleText(song); drawText(text, s, 25 - Math.floor(tau * 16 / 1000), 9, 1);
+        const s = titleText(song); drawText(text, s, 24 - Math.floor(tau * 16 / 1000), 9, 1); // its first column at once
         labels.push('начало песни: исполнитель и название');
       }
     }
@@ -1926,7 +1946,7 @@
     if (style === 'type') nMax = Math.max(1, Math.ceil(k * [...all].filter(c => FONT[c]).length));
     if (fx && it.ex && tau < 350) dx = [1, -1, 1, -1, 1, -1, 0][Math.floor(tau / 50)] || 0;
     if (fx && it.acc === 'boom' && tau < D - 450) dx = Math.round((hash(Math.floor(t / 60)) - 0.5) * 2);
-    if (tr === 'loud' && tau < 420) dx = Math.floor(tau / 60) % 2 ? -1 : 1;
+    if (tr === 'loud' && tau < 480) dx = Math.floor(tau / 80) % 2 ? -1 : 1; // two frames a side: at 60 ms it jittered unevenly
     if (tr === 'drunk') dx += Math.round(1.5 * Math.sin(t / 420));
     if (tr === 'fast' && tau < 180) dx += Math.round(25 * Math.pow(1 - tau / 180, 2));
     if (tr === 'shiver') dx += Math.round((hash(Math.floor(t / 70) + 3) - 0.5) * 1.6);
@@ -1935,6 +1955,9 @@
     if (stOn) nMax = 1;
     const one = !fr.marquee && fr.lines.length === 1, room = one || !!fr.marquee;
     const sm = !!fr.small; // the small font: rows 10..14 alone, 7..11 and 13..17 on two lines
+    // a word as wide as the matrix shakes only as far as the matrix goes (a column of its letters fell off the edge); a quick
+    // word still flies in from the right
+    if (one && tr !== 'fast') { const w1 = textWidth(fr.lines[0], sm), x0 = Math.floor((25 - w1) / 2); dx = clamp(dx, Math.min(0, -x0), Math.max(0, 25 - w1 - x0)); }
     const bounce = fx && (it.wave || it.acc === 'smile');
     const vib = fx && it.held && one && tau > 300;
     // the groove (one of five ways a line) for a word with nothing of its own; on the beat the word may hop
@@ -1945,7 +1968,7 @@
     // a living word beats like a heart, a dark one flickers like neon, a word that trails off ("...") fades, a stuttered letter blinks
     const pb = (tau % 800) / 800;
     const vx = (tr === 'pulse' && !(pb < 0.15 || (pb > 0.28 && pb < 0.4)) ? 0.6 : 1) * (tr === 'flicker' && hash(Math.floor(t / 90) * 3 + it.s) < 0.2 ? 0.25 : 1)
-      * (fx && it.dots && !inv ? 1 - 0.6 * clamp((tau - D * 0.6) / (D * 0.4), 0, 1) : 1) * (stOn && tau % 200 >= 120 ? 0 : 1);
+      * (fx && it.dots && !inv ? 1 - 0.6 * clamp((tau - D * 0.6) / (D * 0.4), 0, 1) : 1) * (stOn && tau % 200 >= 120 ? 0.15 : 1); // the letter blinks down, the matrix never goes black
     // the same word again and again: from half brightness up to full
     const v = (!styled && tau < 60 && !inv ? 0.55 : 1) * (it.adlib ? 0.45 : 1) * (tr === 'whisper' ? 0.4 : 1) * (fx && it.reps ? 0.5 + 0.5 * it.rep / (it.reps - 1) : 1) * vx;
     const count = s => [...s].filter(c => FONT[c]).length;
@@ -1958,20 +1981,22 @@
       if ((tr === 'fall' || tr === 'rise') && late) { const q = (tau - end - i * 70) / 300; return q > 0 ? Math.round(q * q * 18) * (tr === 'fall' ? 1 : -1) : 0; }
       return 0;
     };
-    const dyFor = s => { const n = count(s); return i => (bounce ? Math.round(1.5 * Math.sin(t / 110 - i * 0.9)) : 0) + (vib && i === n - 1 ? Math.round(Math.sin(t / 55)) : 0) + trickDy(i) + gdy
-      + (style === 'cascade' ? -Math.round(7 * (1 - clamp((k - 0.5 * i / n) / 0.5, 0, 1))) : 0) // letters drop in one after another
+    const dyFor = s => { const n = count(s); return i => trickDy(i)
+      + (style === 'cascade' ? -Math.round(7 * (1 - clamp((k - 0.5 * i / n) / 0.5, 0, 1))) : 0); }; // letters drop in one after another
+    // the lasting moves stay on the disc: a word as wide as the matrix bouncing lost its edge letters to the round rim
+    const swayFor = s => { const n = count(s); return i => (bounce ? Math.round(1.5 * Math.sin(t / 110 - i * 0.9)) : 0) + (vib && i === n - 1 ? Math.round(Math.sin(t / 55)) : 0) + gdy
       + (fx && it.run && s === it.text && i >= it.run[0] && i < it.run[1] ? Math.round(1.5 * Math.sin(t / 90 - i * 1.1)) : 0); };
     const tmp = buf();
     if (fr.marquee) {
       const w = textWidth(fr.marquee), p = clamp((ft / fD - 0.15) / 0.7, 0, 1);
-      drawText(tmp, fr.marquee, Math.round((25 - w) * p) + dx, 9 + oy, v, dyFor(fr.marquee), nMax);
+      drawText(tmp, fr.marquee, Math.round((25 - w) * p) + dx, 9 + oy, v, dyFor(fr.marquee), nMax, false, swayFor(fr.marquee));
     } else if (one) {
       // "big" starts in the small font and grows out of it; "little" shrinks into it
       const smd = sm || (tr === 'grow' && tau < Math.min(300, D * 0.25)) || (tr === 'shrink' && tau >= Math.min(400, D * 0.35));
-      const w = textWidth(fr.lines[0], smd); drawText(tmp, fr.lines[0], Math.floor((25 - w) / 2) + dx, (smd ? 10 : 9) + oy, v, dyFor(fr.lines[0]), nMax, smd);
+      const w = textWidth(fr.lines[0], smd); drawText(tmp, fr.lines[0], Math.floor((25 - w) / 2) + dx, (smd ? 10 : 9) + oy, v, dyFor(fr.lines[0]), nMax, smd, swayFor(fr.lines[0]));
     } else {
       const n0 = count(fr.lines[0]);
-      fr.lines.forEach((s, j) => drawText(tmp, s, Math.floor((25 - textWidth(s, sm)) / 2) + dx, (j ? 13 : sm ? 7 : 5) + oy, v, dyFor(s), j ? Math.max(0, nMax - n0) : Math.min(nMax, n0), sm));
+      fr.lines.forEach((s, j) => drawText(tmp, s, Math.floor((25 - textWidth(s, sm)) / 2) + dx, (j ? 13 : sm ? 7 : 5) + oy, v, dyFor(s), j ? Math.max(0, nMax - n0) : Math.min(nMax, n0), sm, swayFor(s)));
     }
     if (style === 'dissolve') for (let i = 0; i < 625; i++) if (hash(i * 7 + it.s) > 0.35 + 0.65 * k) tmp[i] = 0;
     if (style === 'wipe') { // from the word's own left edge

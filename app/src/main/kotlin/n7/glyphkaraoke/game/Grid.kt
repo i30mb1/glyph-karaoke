@@ -16,6 +16,18 @@ internal object Grid {
 
     fun vis(x: Int, y: Int) = x in 0 until N && y in 0 until N && VIS[y * N + x]
 
+    /**
+     * [dy] cut back towards 0 until the box [x0]..[x1] x [y]..[y]+[h]-1 moved by it is all on the disc (the disc is convex: its
+     * corners are enough). A box that is off the disc where it stands is not moved at all.
+     */
+    fun fitDy(x0: Int, x1: Int, y: Int, h: Int, dy: Int): Int {
+        fun on(d: Int) = vis(x0, y + d) && vis(x1, y + d) && vis(x0, y + d + h - 1) && vis(x1, y + d + h - 1)
+        if (!on(0)) return 0
+        var d = dy
+        while (d != 0 && !on(d)) d -= if (d > 0) 1 else -1
+        return d
+    }
+
     /** Visible cells with a hidden neighbour, sorted by angle around the centre. */
     val RIM: List<RimCell> = buildList {
         for (y in 0 until N) for (x in 0 until N) {
