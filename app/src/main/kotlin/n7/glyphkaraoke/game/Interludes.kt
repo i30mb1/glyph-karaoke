@@ -19,14 +19,17 @@ enum class Inter {
     TENNIS, GLOBE, RADAR, MATRIX, DNA, LAVA, SNAKE, CRADLE, TUNNEL, KALEIDO,
 
     // The app's own, not in the prototype (Scenes.kt).
-    UFO, FLAME;
+    UFO, FLAME,
+
+    // More of the app's own scenes (Scenes2.kt, 15.12.2026).
+    BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE;
 
     companion object {
         /** The rotation of the prototype, in its order (the parity tests build songs with it). */
         val BASIC: List<Inter> = entries.take(21)
 
         /** The app's own animations: they join the rotation in the app. */
-        val OWN = listOf(UFO, FLAME)
+        val OWN = listOf(UFO, FLAME, BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE)
 
         /** What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone). */
         fun pool(own: Boolean): List<Inter> = buildList {
@@ -48,6 +51,7 @@ internal val EXIT: Map<Inter, String> = mapOf(
     Inter.KALEIDO to "iris",
     // the app's own
     Inter.UFO to "rise", Inter.FLAME to "sink",
+    Inter.BIRDS to "rise", Inter.WHALE to "sink", Inter.CAT to "iris", Inter.ROCKET to "rise", Inter.LIGHTHOUSE to "sweep",
 )
 
 /** Draws [src] leaving [how] into [b]; [q] 0..1 how far it has gone. */
@@ -149,6 +153,7 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
         Inter.KALEIDO -> kaleidoscope(b, beat, f)
         Inter.MATRIX -> matrix(b, glide(beat) * 500, f * (0.7 + 0.3 * k))
         Inter.UFO, Inter.FLAME -> scene(kind, b, t, d, beat, f)
+        Inter.BIRDS, Inter.WHALE, Inter.CAT, Inter.ROCKET, Inter.LIGHTHOUSE -> scene2(kind, b, t, d, beat, f)
     }
 }
 

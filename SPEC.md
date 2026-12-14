@@ -255,12 +255,18 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   stays a word.
 - **Repeats**: the same word several times in a row within a line («hey, hey, hey») goes from half brightness up to full; the last
   one flashes the rim.
-- **Pauses without words** (23 animations in turn: ripple, vinyl record, equaliser, warp through stars, comet round a sun, fireworks,
+- **Pauses without words** (28 animations in turn: ripple, vinyl record, equaliser, warp through stars, comet round a sun, fireworks,
   galaxy, heart monitor, storm, wireframe cube, wave — since 14.12.2026 each of these eleven hits on the beat in its own way, the beats
   heard or 120 BPM, so they no longer match the prototype frame for frame; the atlas shows them — then tennis (a ball between two
   rackets), wire globe, radar, digital rain — the pause pictures of game, world, search and code for a whole pause — DNA helix, lava
   lamp (three blobs merge and part), snake (crawls to an apple, eats it, the next one appears), Newton's cradle, tunnel of turning
-  square frames, kaleidoscope, still as the prototype draws them; plus the app's own flying saucer and flame between them): a pause
+  square frames, kaleidoscope, still as the prototype draws them; plus the app's own scenes between them — flying saucer, flame
+  (Scenes.kt) and, since 15.12.2026 (Scenes2.kt), birds on four wires like notes on a staff (one hops to the next wire on each
+  beat, the wire it left bounces; all fly to a new tune every eighth beat), a whale (comes up, blows a spout that opens into
+  glittering spray on every beat, dives with its tail flukes last), a cat on the windowsill (tail swings in time, a star falls
+  every third beat and its head follows), a rocket (3-2-1 with steam on the beat, lift-off, the flame pulses, stars stream past,
+  the Earth shrinks to a ball) and a lighthouse (the lamp turns every four beats and pulses on each, a boat lit as the beam
+  passes)): a pause
   ≥ 3 s (intro, solo, outro) gets one interlude for all of it (a new one every 8 s at most), then the 1.5 s countdown before the
   words. The countdowns take turns (`COUNTS`): three squares go out, the digits 3-2-1, the rim runs out round the clock with a
   blinking centre. Every interlude leaves its own way in its last 0.5 s (`EXIT`: shrinks to a point, flies apart, sinks, floats up,
