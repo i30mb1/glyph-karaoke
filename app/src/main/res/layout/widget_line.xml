@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wide widget, 4x1: only the line being sung (the sung part white) and play/pause. A tap on the line opens the
+     full screen stage. The line always holds two lines and starts at the top, so nothing jumps from line to line. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight">
+
+    <TextView
+        android:id="@+id/widget_line"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/geist"
+        android:gravity="center_vertical"
+        android:lines="2"
+        android:text="@string/widget_preview_line"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/widget_play"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/widget_play_bg"
+        android:contentDescription="@string/control_play"
+        android:padding="7dp"
+        android:src="@drawable/ic_play"
+        android:tint="#FF000000" />
+</LinearLayout>

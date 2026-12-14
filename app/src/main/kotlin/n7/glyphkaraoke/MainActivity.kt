@@ -157,7 +157,9 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val glyph = remember { context.packageManager.hasSystemFeature("com.nothing.feature") }
     val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
     val widgetName = android.content.ComponentName(context, n7.glyphkaraoke.widget.KaraokeWidget::class.java)
-    var hasWidget by remember { mutableStateOf(widgets.getAppWidgetIds(widgetName).isNotEmpty()) }
+    // any of the three kinds counts: whoever has one knows where the others are
+    val anyWidget = { n7.glyphkaraoke.widget.KaraokeWidget.KINDS.any { widgets.getAppWidgetIds(android.content.ComponentName(context, it)).isNotEmpty() } }
+    var hasWidget by remember { mutableStateOf(anyWidget()) }
     var access by remember { mutableStateOf(NowPlaying.hasAccess(context)) }
     val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background) }
     val feeder = remember { EngineFeeder(context, engine) }
@@ -171,7 +173,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                 Lifecycle.Event.ON_START -> feeder.start()
                 Lifecycle.Event.ON_RESUME -> {
                     access = NowPlaying.hasAccess(context); NowPlaying.refresh()
-                    hasWidget = widgets.getAppWidgetIds(widgetName).isNotEmpty()
+                    hasWidget = anyWidget()
                 }
                 Lifecycle.Event.ON_STOP -> feeder.stop()
                 else -> {}

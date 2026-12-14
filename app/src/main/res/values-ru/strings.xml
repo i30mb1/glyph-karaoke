@@ -30,6 +30,10 @@
     <string name="widget_name">Караоке</string>
     <string name="widget_description">Слова играющей песни, слово за словом, с анимациями Glyph</string>
     <string name="widget_matrix">Пауза или play</string>
+    <string name="widget_matrix_name">Караоке: матрица</string>
+    <string name="widget_matrix_description">Только матрица: слова и анимации Glyph, нажатие — пауза</string>
+    <string name="widget_line_name">Караоке: строка</string>
+    <string name="widget_line_description">Только строка, которую поют, слово за словом; нажатие — на весь экран</string>
     <string name="widget_no_access">Открой Glyph Karaoke и дай ему видеть, что играет</string>
     <string name="widget_nothing">Включи музыку</string>
     <string name="widget_loading">Ищу слова…</string>

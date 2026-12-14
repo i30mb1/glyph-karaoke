@@ -33,6 +33,10 @@
     <string name="widget_name">Karaoke</string>
     <string name="widget_description">The words of the song playing, word by word, with the Glyph animations</string>
     <string name="widget_matrix">Play or pause</string>
+    <string name="widget_matrix_name">Karaoke: matrix</string>
+    <string name="widget_matrix_description">Only the matrix: the words and the Glyph animations, a tap pauses</string>
+    <string name="widget_line_name">Karaoke: line</string>
+    <string name="widget_line_description">Only the line being sung, word by word; a tap opens it on the whole screen</string>
     <string name="widget_no_access">Open Glyph Karaoke and let it see what plays</string>
     <string name="widget_nothing">Turn on some music</string>
     <string name="widget_loading">Looking for the words…</string>

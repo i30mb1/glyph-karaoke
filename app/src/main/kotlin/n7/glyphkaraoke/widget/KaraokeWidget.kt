@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import n7.glyphkaraoke.MainActivity
 import n7.glyphkaraoke.R
 import n7.glyphkaraoke.Settings
+import n7.glyphkaraoke.StageActivity
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.ToyMode
 import n7.glyphkaraoke.lyrics.Lyrics
@@ -33,7 +34,7 @@ import n7.glyphkaraoke.player.EngineFeeder
 import n7.glyphkaraoke.player.Karaoke
 import n7.glyphkaraoke.player.NowPlaying
 
-/** The home-screen widget, 4x2: the matrix with the same words and animations as the Glyph toy, the line being sung, and back, play/pause, next. */
+/** The home-screen widget, 4x2 (see also [MatrixWidget] and [LineWidget]): the matrix with the same words and animations as the Glyph toy, the line being sung, and back, play/pause, next. */
 class KaraokeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = WidgetDriver.kick(context)
     override fun onEnabled(context: Context) = WidgetDriver.kick(context)
@@ -55,10 +56,26 @@ class KaraokeWidget : AppWidgetProvider() {
     }
 
     companion object {
+        /** Every kind of karaoke widget; [WidgetDriver] draws them all from one engine. */
+        val KINDS = listOf(KaraokeWidget::class.java, MatrixWidget::class.java, LineWidget::class.java)
         const val ACTION_TOGGLE = "n7.glyphkaraoke.widget.TOGGLE"
         const val ACTION_PREV = "n7.glyphkaraoke.widget.PREV"
         const val ACTION_NEXT = "n7.glyphkaraoke.widget.NEXT"
     }
+}
+
+/** The small widget, 2x2: only the matrix. */
+class MatrixWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = WidgetDriver.kick(context)
+    override fun onEnabled(context: Context) = WidgetDriver.kick(context)
+    override fun onDisabled(context: Context) = WidgetDriver.kick(context)
+}
+
+/** The wide widget, 4x1: only the line being sung. */
+class LineWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = WidgetDriver.kick(context)
+    override fun onEnabled(context: Context) = WidgetDriver.kick(context)
+    override fun onDisabled(context: Context) = WidgetDriver.kick(context)
 }
 
 /**
@@ -68,6 +85,8 @@ class KaraokeWidget : AppWidgetProvider() {
  */
 object WidgetDriver {
     private const val FRAME_MS = 40L
+    /** With only line widgets nothing moves but the light along the line: ten frames a second are plenty. */
+    private const val LINE_FRAME_MS = 100L
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
     private var engine: KaraokeEngine? = null
@@ -81,6 +100,9 @@ object WidgetDriver {
     private var screenOn = true
     private var covered = false
     private var openApp: PendingIntent? = null
+    private var openStage: PendingIntent? = null
+    /** Which kinds have widgets on the home screen, asked again on every [kick]. */
+    private var kinds: List<Class<*>> = emptyList()
     private var toggle: PendingIntent? = null
     private var prev: PendingIntent? = null
     private var next: PendingIntent? = null
@@ -104,7 +126,9 @@ object WidgetDriver {
     fun kick(context: Context) {
         val a = context.applicationContext
         app = a
-        if (ids(a).isEmpty()) { shutDown(a); return }
+        val mgr = AppWidgetManager.getInstance(a)
+        kinds = KaraokeWidget.KINDS.filter { mgr.getAppWidgetIds(ComponentName(a, it)).isNotEmpty() }
+        if (kinds.isEmpty()) { shutDown(a); return }
         if (engine == null) {
             val e = KaraokeEngine(Settings(a).options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background)
             engine = e
@@ -115,6 +139,7 @@ object WidgetDriver {
             scope = s
             s.launch { Karaoke.state.collect { schedule() } }
             openApp = PendingIntent.getActivity(a, 0, Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+            openStage = PendingIntent.getActivity(a, 4, Intent(a, StageActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
             toggle = PendingIntent.getBroadcast(a, 1, Intent(a, KaraokeWidget::class.java).setAction(KaraokeWidget.ACTION_TOGGLE), PendingIntent.FLAG_IMMUTABLE)
             prev = PendingIntent.getBroadcast(a, 2, Intent(a, KaraokeWidget::class.java).setAction(KaraokeWidget.ACTION_PREV), PendingIntent.FLAG_IMMUTABLE)
             next = PendingIntent.getBroadcast(a, 3, Intent(a, KaraokeWidget::class.java).setAction(KaraokeWidget.ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE)
@@ -132,8 +157,6 @@ object WidgetDriver {
         engine = null
         runCatching { a.unregisterReceiver(screen) }
     }
-
-    private fun ids(a: Context): IntArray = AppWidgetManager.getInstance(a).getAppWidgetIds(ComponentName(a, KaraokeWidget::class.java))
 
     /** Draw now; keep drawing while something moves. */
     private fun schedule() {
@@ -157,43 +180,80 @@ object WidgetDriver {
         if (moving) {
             // the next beat after this one; if this frame ran late past it, the one after that, never a burst
             val up = SystemClock.uptimeMillis()
-            due += FRAME_MS
-            if (due <= up) due = up + FRAME_MS - (up - due) % FRAME_MS
+            val step = if (kinds == listOf(LineWidget::class.java)) LINE_FRAME_MS else FRAME_MS
+            due += step
+            if (due <= up) due = up + step - (up - due) % step
             main.postAtTime(frame, due)
         }
     }
 
     private fun render(a: Context, e: KaraokeEngine, values: IntArray) {
-        val views = RemoteViews(a.packageName, R.layout.widget_karaoke)
-        views.setImageViewBitmap(R.id.widget_matrix, matrix.draw(values))
-        views.setOnClickPendingIntent(R.id.widget_root, openApp)
-        views.setOnClickPendingIntent(R.id.widget_matrix, toggle)
+        val mgr = AppWidgetManager.getInstance(a)
         val st = Karaoke.state.value
         val track = st.playback?.track
-        // the buttons: only while there is a player to drive
-        views.setViewVisibility(R.id.widget_controls, if (track == null || e.mode == ToyMode.NO_ACCESS) View.INVISIBLE else View.VISIBLE)
         val playing = st.playback?.let { it.playing || it.starting } == true
+        // the matrix is drawn once a frame, and only when some widget shows it
+        val bitmap = if (kinds.any { it != LineWidget::class.java }) matrix.draw(values) else null
+        val texts = texts(a, e)
+        for (kind in kinds) {
+            val views = when (kind) {
+                MatrixWidget::class.java -> RemoteViews(a.packageName, R.layout.widget_matrix).apply {
+                    setImageViewBitmap(R.id.widget_matrix, bitmap)
+                    setOnClickPendingIntent(R.id.widget_root, toggle)
+                    setOnClickPendingIntent(R.id.widget_matrix, toggle)
+                }
+                LineWidget::class.java -> RemoteViews(a.packageName, R.layout.widget_line).apply {
+                    setTextViewText(R.id.widget_line, texts.line)
+                    setOnClickPendingIntent(R.id.widget_root, openStage)
+                    setOnClickPendingIntent(R.id.widget_line, openStage)
+                    play(a, this, track != null && e.mode != ToyMode.NO_ACCESS, playing)
+                }
+                else -> RemoteViews(a.packageName, R.layout.widget_karaoke).apply {
+                    setImageViewBitmap(R.id.widget_matrix, bitmap)
+                    setOnClickPendingIntent(R.id.widget_root, openApp)
+                    setOnClickPendingIntent(R.id.widget_matrix, toggle)
+                    // the buttons: only while there is a player to drive
+                    setViewVisibility(R.id.widget_controls, if (track == null || e.mode == ToyMode.NO_ACCESS) View.INVISIBLE else View.VISIBLE)
+                    play(a, this, true, playing)
+                    setOnClickPendingIntent(R.id.widget_prev, prev)
+                    setOnClickPendingIntent(R.id.widget_next_track, next)
+                    // every view keeps its place whatever is in it: an empty one stays as a blank line
+                    setTextViewText(R.id.widget_head, texts.head)
+                    setTextViewText(R.id.widget_line, texts.line)
+                    setTextViewText(R.id.widget_next, texts.next.orEmpty())
+                }
+            }
+            mgr.updateAppWidget(ComponentName(a, kind), views)
+        }
+    }
+
+    private fun play(a: Context, views: RemoteViews, shown: Boolean, playing: Boolean) {
+        views.setViewVisibility(R.id.widget_play, if (shown) View.VISIBLE else View.INVISIBLE)
         views.setImageViewResource(R.id.widget_play, if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         views.setContentDescription(R.id.widget_play, a.getString(if (playing) R.string.control_pause else R.string.control_play))
         views.setOnClickPendingIntent(R.id.widget_play, toggle)
-        views.setOnClickPendingIntent(R.id.widget_prev, prev)
-        views.setOnClickPendingIntent(R.id.widget_next_track, next)
-        when {
-            e.mode == ToyMode.NO_ACCESS -> texts(views, "", a.getString(R.string.widget_no_access), null)
-            track == null -> texts(views, "", a.getString(R.string.widget_nothing), null)
+    }
+
+    private class Texts(val head: String, val line: CharSequence, val next: String?)
+
+    private fun texts(a: Context, e: KaraokeEngine): Texts {
+        val st = Karaoke.state.value
+        val track = st.playback?.track
+        return when {
+            e.mode == ToyMode.NO_ACCESS -> Texts("", a.getString(R.string.widget_no_access), null)
+            track == null -> Texts("", a.getString(R.string.widget_nothing), null)
             else -> {
                 val head = listOf(track.artist, track.title).filter { it.isNotBlank() }.joinToString(" — ")
                 val lyrics = if (st.lyricsFor?.key == track.key) st.lyrics else null
                 val t = (st.playback?.positionAt(SystemClock.elapsedRealtime()) ?: 0.0) - e.offsetMs
                 val line = (lyrics as? Lyrics.Synced)?.let { LineAt.of(it.lines, t) }
                 when {
-                    lyrics == null -> texts(views, head, a.getString(R.string.widget_loading), null)
-                    line == null -> texts(views, head, a.getString(R.string.widget_no_words), null)
-                    else -> texts(views, head, sung(line), line.next)
+                    lyrics == null -> Texts(head, a.getString(R.string.widget_loading), null)
+                    line == null -> Texts(head, a.getString(R.string.widget_no_words), null)
+                    else -> Texts(head, sung(line), line.next)
                 }
             }
         }
-        AppWidgetManager.getInstance(a).updateAppWidget(ComponentName(a, KaraokeWidget::class.java), views)
     }
 
     /** The line with its sung part white and the rest grey. */
@@ -203,12 +263,5 @@ object WidgetDriver {
         s.setSpan(ForegroundColorSpan(Color.WHITE), 0, line.sung, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         s.setSpan(ForegroundColorSpan(0xFF6B6B6B.toInt()), line.sung, line.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return s
-    }
-
-    private fun texts(views: RemoteViews, head: String, line: CharSequence, next: String?) {
-        // every view keeps its place whatever is in it: an empty one stays as a blank line
-        views.setTextViewText(R.id.widget_head, head)
-        views.setTextViewText(R.id.widget_line, line)
-        views.setTextViewText(R.id.widget_next, next.orEmpty())
     }
 }
