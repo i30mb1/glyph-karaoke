@@ -12,6 +12,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import n7.glyphkaraoke.beat.BandMeter
 import n7.glyphkaraoke.game.BeatGrid
+import n7.glyphkaraoke.game.Cover
 import n7.glyphkaraoke.game.FxType
 import n7.glyphkaraoke.game.Buf
 import n7.glyphkaraoke.game.Entry
@@ -248,9 +249,39 @@ class AtlasExport {
             Clip("count_ring", "pause", "Отсчёт кольцом", "Ещё следующая: край круга тает, в центре мигает точка.", frames(longPause("b"))),
             Clip("pause_title", "pause", "Название песни", "В начале песни, если до слов есть время: «исполнитель — название» бегущей строкой.",
                 frames(Song.build(SongSource("Sing Along", "The Dots", 13500 + TAIL, listOf(line(12000, 13000, "Поехали"))), SongOptions()), lead = true)),
+            Clip("pause_cover", "pause", "Обложка альбома", "Плеер дал обложку и до слов не меньше 2,5 с: она раскрывается из центра, медленно отъезжает и дышит в такт, потом рассыпается под названием. Обложка выдуманная: закат над морем.",
+                frames(Song.build(SongSource("Sing Along", "The Dots", 13500 + TAIL, listOf(line(12000, 13000, "Поехали")), madeUpCover()), SongOptions()), lead = true).take(90)),
+            Clip("pause_cover_words", "pause", "Обложка до первых слов", "До слов меньше 6 с: обложка стоит до них, первое слово встаёт поверх неё.",
+                frames(Song.build(SongSource("Sing Along", "The Dots", 5000 + TAIL, listOf(line(4200, 5000, "Поехали")), madeUpCover()), SongOptions()), lead = true)),
             Clip("pause_note", "pause", "До первой строки", "Название не влезает: нота ждёт первых слов.",
                 frames(song(listOf(line(1600, 2800, "Начали")), 3400, withFx), lead = true)),
         )
+    }
+
+    /** A made-up album cover: a sun going down into the sea, its path of light on the water, one bright star. */
+    private fun madeUpCover(): Cover {
+        val n = 300
+        val px = IntArray(n * n) { i ->
+            val x = i % n
+            val y = i / n
+            val sea = 180
+            var r: Int
+            var g: Int
+            var b: Int
+            if (y < sea) {
+                val k = y / sea.toDouble()
+                r = (40 + 200 * k).toInt(); g = (20 + 100 * k).toInt(); b = (80 - 30 * k).toInt()
+                if (Math.hypot(x - 150.0, y - 180.0) < 62) { r = 255; g = 230; b = 160 }
+                if (Math.hypot(x - 70.0, y - 60.0) < 8) { r = 255; g = 255; b = 255 }
+            } else {
+                r = 12; g = 18; b = 40
+                // the path of light: broken stripes, narrower further off
+                val half = 20 + (y - sea) * 0.6
+                if (kotlin.math.abs(x - 150) < half && (y - sea) % 18 < 7) { r = 230; g = 190; b = 120 }
+            }
+            (0xff shl 24) or (r.coerceIn(0, 255) shl 16) or (g.coerceIn(0, 255) shl 8) or b.coerceIn(0, 255)
+        }
+        return Cover.fromArgb(n, n, px)!!
     }
 
     /** A long pause before words; the title only turns the rotation ("c", "a", "b": the three countdowns). */

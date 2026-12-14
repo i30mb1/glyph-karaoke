@@ -177,7 +177,7 @@ class SimSongs {
             FxType.INTER -> "${f.inter}${if (f.pv > 0) "/${f.pv}" else ""}"
             FxType.COUNT -> Song.COUNTS[f.count]
             FxType.REST -> if (f.lone) "note" else "hold '${f.after?.text}'"
-            FxType.TITLE -> ""
+            FxType.TITLE, FxType.COVER -> ""
         }))
 
         // --- frame by frame at 25 fps

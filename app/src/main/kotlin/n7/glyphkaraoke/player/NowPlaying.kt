@@ -2,6 +2,7 @@ package n7.glyphkaraoke.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -39,6 +40,12 @@ data class Playback(
     }
 }
 
+/**
+ * The album art the player gives with the track [trackKey]: a picture, else a `content:` address of one; both null when it
+ * gives none.
+ */
+class Art(val trackKey: String, val bitmap: Bitmap?, val uri: String?)
+
 /** A song waiting in the player's queue, as the queue names it (no length: queues do not give it). */
 data class QueuedSong(val title: String, val artist: String)
 
@@ -63,6 +70,10 @@ object NowPlaying {
     private val _upNext = MutableStateFlow<List<QueuedSong>>(emptyList())
     val upNext: StateFlow<List<QueuedSong>> = _upNext.asStateFlow()
     private const val UP_NEXT = 3
+
+    /** The album art of the playing track: taken once a track, again only while it had none (some players send it later). */
+    private val _art = MutableStateFlow<Art?>(null)
+    val art: StateFlow<Art?> = _art.asStateFlow()
     private var lastQueueLog = ""
 
     private val main = Handler(Looper.getMainLooper())
@@ -162,6 +173,7 @@ object NowPlaying {
         current = null
         _state.value = null
         _upNext.value = emptyList()
+        _art.value = null
     }
 
     private fun follow(list: List<MediaController>) {
@@ -180,6 +192,14 @@ object NowPlaying {
             ?: all.firstOrNull { it.playbackState!!.state == PlaybackState.STATE_PAUSED }
         current = pick
         _state.value = pick?.let(::toPlayback)?.let(::steady)
+        val key = _state.value?.track?.key
+        if (pick != null && key != null) {
+            val had = _art.value
+            if (had?.trackKey != key || had.bitmap == null && had.uri == null) {
+                val a = artOf(pick, key)
+                if (had?.trackKey != key || a.bitmap != null || a.uri != null) _art.value = a
+            }
+        }
         val next = pick?.let(::upNextOf).orEmpty()
         if (next != _upNext.value) _upNext.value = next
     }
@@ -203,6 +223,18 @@ object NowPlaying {
             val title = item.description.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             QueuedSong(title, item.description.subtitle?.toString().orEmpty())
         }
+    }
+
+    private fun artOf(c: MediaController, key: String): Art {
+        val md = c.metadata ?: return Art(key, null, null)
+        val bitmap = try {
+            md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        } catch (_: Exception) { null }
+        // only pictures on the phone: a web address would be one more site the app talks to
+        val uri = listOf(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+            .firstNotNullOfOrNull { k -> md.getString(k)?.takeIf { it.startsWith("content:") || it.startsWith("android.resource:") } }
+        return Art(key, bitmap, uri)
     }
 
     /**
