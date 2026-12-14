@@ -461,6 +461,7 @@ private val CROWN_TIPS = arrayOf(5 to 7, 12 to 4, 19 to 7)
 internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) {
     val fade = clamp(min(t / 80, (d - t) / 150), 0.0, 1.0)
     fun dim(v: Double) = v * (0.5 + 0.5 * fade)
+    if (pv > 0 && bigLook(pic, pv, b, t) { dim(it) }) return
     if (pv > 0) { pictVar(pic, pv, b, t, d) { dim(it) }; return }
     if (pv == 0 && bigPic(pic, b, t, d) { dim(it) }) return
     when (pic) {

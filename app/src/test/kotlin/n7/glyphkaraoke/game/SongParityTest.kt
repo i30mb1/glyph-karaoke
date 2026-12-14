@@ -79,7 +79,7 @@ class SongParityTest {
                 // and so do the chorus flashes drawn with them (the rings stay the prototype's)
                 if (song.fx.any { it.type == FxType.BURST && it.inter != Inter.RIPPLE && t >= it.s && t < it.e }) continue
                 // and the big pictures the app draws its own way (a lone pause shows the note)
-                if (song.fx.any { t >= it.s && t < it.e && ((it.type == FxType.PICT && it.pv == 0 && it.pic in OWN_PICS) || (it.type == FxType.REST && it.lone)) }) continue
+                if (song.fx.any { t >= it.s && t < it.e && ((it.type == FxType.PICT && (if (it.pv == 0) it.pic in OWN_PICS else (it.pic!! to it.pv) in OWN_LOOKS)) || (it.type == FxType.REST && it.lone)) }) continue
                 val want = FloatArray(625)
                 if (r[3].isNotEmpty()) r[3].split(',').forEach { c -> want[c.substringBefore(':').toInt()] = c.substringAfter(':').toInt() / 1000f }
                 val got = song.frameAt(t)

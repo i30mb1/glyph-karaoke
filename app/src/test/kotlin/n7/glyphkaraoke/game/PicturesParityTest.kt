@@ -53,7 +53,11 @@ class PicturesParityTest {
         var decos = 0
         for (c in cases) {
             // the big pictures the app draws its own way (BigPics.kt, 14.12.2026): the atlas shows them
-            if (c.type == "pict" && !c.kind.contains(':') && Pic.valueOf(c.kind.uppercase()) in OWN_PICS) continue
+            if (c.type == "pict") {
+                val p = Pic.valueOf(c.kind.substringBefore(':').uppercase())
+                val v = c.kind.substringAfter(':', "0").toInt()
+                if (if (v == 0) p in OWN_PICS else (p to v) in OWN_LOOKS) continue
+            }
             val b = render(c)
             val diffs = (0 until Grid.N * Grid.N).filter { abs(b.a[it] - c.cells[it]) > 0.002f }
             if (diffs.isEmpty()) {
