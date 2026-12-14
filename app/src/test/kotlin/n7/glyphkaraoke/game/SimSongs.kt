@@ -119,17 +119,14 @@ class SimSongs {
 
     private val silent = Spec("Тишина в эфире", "Без слов", 120.0, false, emptyList(), tail = 90)
 
-    /** Every song for a new player (five animations open) and for a supporter (all of them). */
+    /** Every song. */
     private fun runAll(): Pair<String, List<String>> {
         val out = StringBuilder()
         val hard = ArrayList<String>()
-        for (open in listOf<Set<Inter>?>(Unlocks.START.toSet(), null)) {
-            out.appendLine("=================== open = ${open?.joinToString { it.name } ?: "ALL"}")
-            for (spec in songs + silent) {
-                val r = run(spec, open, noLyrics = spec === silent)
-                out.append(r.first)
-                hard += r.second.map { "${spec.title}: $it" }
-            }
+        for (spec in songs + silent) {
+            val r = run(spec, noLyrics = spec === silent)
+            out.append(r.first)
+            hard += r.second.map { "${spec.title}: $it" }
         }
         return out.toString() to hard
     }
@@ -148,11 +145,11 @@ class SimSongs {
     }
 
     /** The report of [spec], and its bugs that fail the check. */
-    private fun run(spec: Spec, open: Set<Inter>?, noLyrics: Boolean = false): Pair<String, List<String>> {
+    private fun run(spec: Spec, noLyrics: Boolean = false): Pair<String, List<String>> {
         val (ls, end) = lines(spec)
         val period = 60000.0 / spec.bpm
         val grid = BeatGrid(period, 0.0)
-        val opt = SongOptions(mode = LongWords.MIX, fx = true, scenes = true, open = open, wordSync = true, grid = if (spec.wordSync) null else grid)
+        val opt = SongOptions(mode = LongWords.MIX, fx = true, scenes = true, wordSync = true, grid = if (spec.wordSync) null else grid)
         val song = Song.build(SongSource(spec.title, spec.artist, end, if (noLyrics) emptyList() else ls), opt)
         val sb = StringBuilder()
         sb.appendLine("\n### ${spec.artist} - ${spec.title}  (${spec.bpm.roundToInt()} BPM, ${end / 1000}s, ${ls.size} lines, wordSync=${spec.wordSync})")

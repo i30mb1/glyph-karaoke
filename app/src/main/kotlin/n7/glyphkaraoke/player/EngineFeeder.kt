@@ -10,7 +10,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import n7.glyphkaraoke.Settings
-import n7.glyphkaraoke.UnlockStore
 import n7.glyphkaraoke.beat.BeatListener
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.game.PlayerState
@@ -23,7 +22,6 @@ import n7.glyphkaraoke.game.Song
 class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     private val app = context.applicationContext
     private val settings = Settings(app)
-    private val unlocks = UnlockStore(app)
     private val supporter = n7.glyph.ui.support.Supporter.state(app)
     private val main = Handler(Looper.getMainLooper())
     private var scope: CoroutineScope? = null
@@ -92,8 +90,6 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
             ),
         )
         val track = p?.track
-        // a song plays and we show it: the day counts, and the pause animation it opens joins from the next song on
-        if (track != null && p.playing && unlocks.used()) engine.setOptions(settings.options(), now = false)
         if (track != null && st.lyricsFor?.key == track.key) {
             // a new Song is built only when the lyrics themselves change
             val key = track.key to st.lyrics

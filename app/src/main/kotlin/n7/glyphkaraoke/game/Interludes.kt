@@ -28,18 +28,10 @@ enum class Inter {
         /** The app's own animations: they join the rotation in the app. */
         val OWN = listOf(UFO, FLAME)
 
-        /**
-         * What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone).
-         * [open] leaves only the ones the player has opened ([Unlocks]); null is all of them.
-         */
-        fun pool(own: Boolean, open: Set<Inter>? = null): List<Inter> {
-            val all = buildList {
-                val extra = if (own) OWN else emptyList()
-                for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
-            }
-            if (open == null) return all
-            // never an empty rotation, whatever the set says
-            return all.filter { it in open }.ifEmpty { all.filter { it in Unlocks.START } }.ifEmpty { all }
+        /** What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone). */
+        fun pool(own: Boolean): List<Inter> = buildList {
+            val extra = if (own) OWN else emptyList()
+            for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
         }
     }
 }

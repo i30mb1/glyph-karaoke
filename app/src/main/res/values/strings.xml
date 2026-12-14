@@ -27,9 +27,6 @@
     <string name="lyrics_loading">Looking for the words…</string>
     <string name="lyrics_words">Words found, word by word</string>
     <string name="lyrics_lines">Words found, line by line</string>
-    <string name="widget_card_title">Karaoke on the home screen</string>
-    <string name="widget_card_text">A widget with the same words and animations, and the line being sung</string>
-    <string name="widget_card_button">Add the widget</string>
     <string name="widget_name">Karaoke</string>
     <string name="widget_description">The words of the song playing, word by word, with the Glyph animations</string>
     <string name="widget_matrix">Play or pause</string>
@@ -58,21 +55,9 @@
 
 
     <string name="glyph_toys">Glyph Toys</string>
-    <string name="supporter_perk">Every pause animation open at once. And a heart when a song ends</string>
+    <string name="supporter_perk">A heart when a song ends</string>
     <!-- The board of the pause animations -->
     <string name="board_title">Pause animations</string>
-    <string name="board_count">%1$d / %2$d</string>
-    <string name="board_play">Play a song and a new one opens. One for every day with music.</string>
-    <string name="board_opened_today">Opened today: %1$s. The next one comes on your next day with music.</string>
-    <string name="board_all_free">All open.</string>
-    <string name="board_all_supporter">All open. Thank you for the coffee!</string>
-    <string name="board_next">next</string>
-    <string name="board_locked">Animation not opened yet</string>
-    <string name="board_open_all">Open them all at once</string>
-    <plurals name="board_wait">
-        <item quantity="one">%d more day with music and it opens. One new animation opens a day. Or all at once for a coffee.</item>
-        <item quantity="other">%d more days with music and it opens. One new animation opens a day. Or all at once for a coffee.</item>
-    </plurals>
     <string name="inter_ripple">Ripples</string>
     <string name="inter_vinyl">Vinyl</string>
     <string name="inter_eq">EQ</string>
@@ -96,4 +81,14 @@
     <string name="inter_kaleido">Mosaic</string>
     <string name="inter_flame">Flame</string>
     <string name="inter_ufo">UFO</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widget_add">Add to the home screen</string>
+    <string name="widget_placed">Already on the home screen</string>
+    <string name="widget_kind_full">Matrix and line · 4×2</string>
+    <string name="widget_kind_full_text">The words, the animations, the line and the buttons</string>
+    <string name="widget_kind_matrix">Matrix · 2×2</string>
+    <string name="widget_kind_matrix_text">Only the words and the animations; a tap pauses</string>
+    <string name="widget_kind_line">Line · 4×1</string>
+    <string name="widget_kind_line_text">Only the line being sung; a tap opens the full screen</string>
+    <string name="board_hint">All of them play in the pauses. Tap one to see it.</string>
 </resources>

@@ -1,5 +1,15 @@
 package n7.glyphkaraoke
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import n7.glyphkaraoke.widget.KaraokeWidget
+import n7.glyphkaraoke.widget.LineWidget
+import n7.glyphkaraoke.widget.MatrixWidget
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
@@ -156,10 +166,9 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     // the Glyph toy only on a Nothing phone; the widget everywhere
     val glyph = remember { context.packageManager.hasSystemFeature("com.nothing.feature") }
     val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
-    val widgetName = android.content.ComponentName(context, n7.glyphkaraoke.widget.KaraokeWidget::class.java)
-    // any of the three kinds counts: whoever has one knows where the others are
-    val anyWidget = { n7.glyphkaraoke.widget.KaraokeWidget.KINDS.any { widgets.getAppWidgetIds(android.content.ComponentName(context, it)).isNotEmpty() } }
-    var hasWidget by remember { mutableStateOf(anyWidget()) }
+    // the kinds of widget already on the home screen: their rows say so
+    val placedNow = { KaraokeWidget.KINDS.filter { widgets.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }.toSet() }
+    var placed by remember { mutableStateOf(placedNow()) }
     var access by remember { mutableStateOf(NowPlaying.hasAccess(context)) }
     val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background) }
     val feeder = remember { EngineFeeder(context, engine) }
@@ -173,7 +182,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                 Lifecycle.Event.ON_START -> feeder.start()
                 Lifecycle.Event.ON_RESUME -> {
                     access = NowPlaying.hasAccess(context); NowPlaying.refresh()
-                    hasWidget = anyWidget()
+                    placed = placedNow()
                 }
                 Lifecycle.Event.ON_STOP -> feeder.stop()
                 else -> {}
@@ -220,11 +229,6 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                     val left: @Composable ColumnScope.() -> Unit = {
                         if (!access) SetupCard(R.string.access_title, R.string.access_text, R.string.access_button, onOpenAccess)
                         if (glyph && !toyOpened) SetupCard(R.string.setup_title, R.string.setup_text, R.string.setup_button, openGlyphToys)
-                        if (!hasWidget && widgets.isRequestPinAppWidgetSupported) {
-                            SetupCard(R.string.widget_card_title, R.string.widget_card_text, R.string.widget_card_button) {
-                                widgets.requestPinAppWidget(widgetName, null, null)
-                            }
-                        }
                         // The toy itself, live: the same engine as on the back, fed by the same player. In the empty corner the
                         // round matrix leaves, a small button opens it on the whole screen.
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -245,6 +249,9 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                         NowPlayingCard(access)
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
+                        if (widgets.isRequestPinAppWidgetSupported) {
+                            WidgetsCard(placed) { kind -> widgets.requestPinAppWidget(ComponentName(context, kind), null, null) }
+                        }
                         SettingsCard(settings, onChanged = feeder::reloadSettings)
                         if (glyph && toyOpened) {
                             N7Button(
@@ -261,15 +268,88 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = right)
                         }
                         // the board of pause animations: the whole width under both columns, eight tiles to a row
-                        AnimationsBoard(supporter, perks, Modifier.fillMaxWidth())
+                        AnimationsBoard(Modifier.fillMaxWidth())
                     } else {
                         left()
-                        AnimationsBoard(supporter, perks, Modifier.fillMaxWidth())
+                        AnimationsBoard(Modifier.fillMaxWidth())
                         right()
                     }
                     MoreFromN7(Modifier.fillMaxWidth())
                     SignatureLabel(Modifier.align(Alignment.CenterHorizontally))
                 }
+            }
+        }
+    }
+}
+
+/** The three widgets, each put on the home screen from here: the launcher asks where. */
+@Composable
+private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
+    val kinds = listOf(
+        Triple(KaraokeWidget::class.java, R.string.widget_kind_full, R.string.widget_kind_full_text),
+        Triple(MatrixWidget::class.java, R.string.widget_kind_matrix, R.string.widget_kind_matrix_text),
+        Triple(LineWidget::class.java, R.string.widget_kind_line, R.string.widget_kind_line_text),
+    )
+    N7Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            SectionLabel(stringResource(R.string.widgets_title))
+            kinds.forEachIndexed { i, (kind, name, text) ->
+                if (i > 0) N7Divider()
+                val add = stringResource(R.string.widget_add)
+                val on = kind in placed
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClickLabel = add) { onAdd(kind) }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    WidgetShape(kind, Modifier.size(width = 56.dp, height = 40.dp))
+                    Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(name), style = N7Type.BodyS, color = N7Colors.Ink)
+                        Text(stringResource(if (on) R.string.widget_placed else text), style = N7Type.Caption, color = N7Colors.InkSubtle,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box(
+                        Modifier.padding(start = 12.dp).size(36.dp).clip(CircleShape).border(1.dp, N7Colors.ControlBorder, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = N7Colors.Ink, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A small drawing of a widget's look: the matrix as a circle, the line as bars, in the widget's proportions. */
+@Composable
+private fun WidgetShape(kind: Class<*>, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val (w, h) = when (kind) {
+            MatrixWidget::class.java -> size.height to size.height
+            LineWidget::class.java -> size.width to size.height * 0.5f
+            else -> size.width to size.height
+        }
+        val left = (size.width - w) / 2
+        val top = (size.height - h) / 2
+        val r = 6.dp.toPx()
+        drawRoundRect(N7Colors.ControlBorder, Offset(left, top), Size(w, h), CornerRadius(r), style = Stroke(1.dp.toPx()))
+        val pad = 4.dp.toPx()
+        val bar = { x: Float, y: Float, len: Float, light: Boolean ->
+            drawRoundRect(if (light) N7Colors.Ink else N7Colors.InkSubtle, Offset(x, y), Size(len, 2.5.dp.toPx()), CornerRadius(2.dp.toPx()))
+        }
+        when (kind) {
+            MatrixWidget::class.java -> drawCircle(N7Colors.Ink, (h - 2 * pad) / 2, Offset(left + w / 2, top + h / 2), style = Stroke(1.5.dp.toPx()))
+            LineWidget::class.java -> {
+                bar(left + 2 * pad, top + h / 2 - 1.25.dp.toPx(), w * 0.42f, true)
+                bar(left + 2 * pad + w * 0.45f, top + h / 2 - 1.25.dp.toPx(), w * 0.2f, false)
+            }
+            else -> {
+                val d = h * 0.62f
+                drawCircle(N7Colors.Ink, d / 2, Offset(left + pad + d / 2, top + h / 2), style = Stroke(1.5.dp.toPx()))
+                val x = left + 2.5f * pad + d
+                val room = left + w - pad * 1.5f - x
+                bar(x, top + h * 0.36f, room, true)
+                bar(x, top + h * 0.58f, room * 0.6f, false)
             }
         }
     }

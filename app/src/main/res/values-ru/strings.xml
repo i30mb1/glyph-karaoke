@@ -24,9 +24,6 @@
     <string name="lyrics_loading">Ищу слова…</string>
     <string name="lyrics_words">Слова найдены, по словам</string>
     <string name="lyrics_lines">Слова найдены, по строкам</string>
-    <string name="widget_card_title">Караоке на рабочем столе</string>
-    <string name="widget_card_text">Виджет с теми же словами и анимациями и строкой, которую сейчас поют</string>
-    <string name="widget_card_button">Добавить виджет</string>
     <string name="widget_name">Караоке</string>
     <string name="widget_description">Слова играющей песни, слово за словом, с анимациями Glyph</string>
     <string name="widget_matrix">Пауза или play</string>
@@ -55,23 +52,9 @@
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
-    <string name="supporter_perk">Все анимации в паузах открыты сразу. И сердце в конце песни</string>
+    <string name="supporter_perk">Сердце в конце песни</string>
     <!-- The board of the pause animations -->
     <string name="board_title">Анимации в паузах</string>
-    <string name="board_count">%1$d / %2$d</string>
-    <string name="board_play">Включи песню — и откроется новая. По одной за каждый день с музыкой.</string>
-    <string name="board_opened_today">Сегодня открылась: %1$s. Следующая — в следующий день с музыкой.</string>
-    <string name="board_all_free">Все открыты.</string>
-    <string name="board_all_supporter">Все открыты. Спасибо за кофе!</string>
-    <string name="board_next">дальше</string>
-    <string name="board_locked">Анимация ещё не открыта</string>
-    <string name="board_open_all">Открыть все сразу</string>
-    <plurals name="board_wait">
-        <item quantity="one">Нужен ещё %d день с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
-        <item quantity="few">Нужно ещё %d дня с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
-        <item quantity="many">Нужно ещё %d дней с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
-        <item quantity="other">Нужно ещё %d дня с музыкой. По одной новой за день. Или все сразу — за «Угостить кофе».</item>
-    </plurals>
     <string name="inter_ripple">Круги</string>
     <string name="inter_vinyl">Винил</string>
     <string name="inter_eq">Спектр</string>
@@ -95,4 +78,14 @@
     <string name="inter_kaleido">Мозаика</string>
     <string name="inter_flame">Пламя</string>
     <string name="inter_ufo">НЛО</string>
+    <string name="widgets_title">Виджеты</string>
+    <string name="widget_add">Добавить на рабочий стол</string>
+    <string name="widget_placed">Уже на рабочем столе</string>
+    <string name="widget_kind_full">Матрица и строка · 4×2</string>
+    <string name="widget_kind_full_text">Слова, анимации, строка и кнопки</string>
+    <string name="widget_kind_matrix">Матрица · 2×2</string>
+    <string name="widget_kind_matrix_text">Только слова и анимации; нажатие — пауза</string>
+    <string name="widget_kind_line">Строка · 4×1</string>
+    <string name="widget_kind_line_text">Только строка, которую поют; нажатие — на весь экран</string>
+    <string name="board_hint">Все играют в паузах. Нажми, чтобы посмотреть.</string>
 </resources>

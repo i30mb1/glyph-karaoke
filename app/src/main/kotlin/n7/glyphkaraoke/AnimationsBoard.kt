@@ -1,8 +1,5 @@
 package n7.glyphkaraoke
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -29,8 +25,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,51 +34,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import n7.glyph.ui.components.GlyphMatrix
-import n7.glyph.ui.components.N7Button
-import n7.glyph.ui.components.N7ButtonVariant
 import n7.glyph.ui.components.SectionLabel
 import n7.glyph.ui.matrix.Cell
-import n7.glyph.ui.support.Supporter
-import n7.glyph.ui.support.SupporterDialog
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7Type
 import n7.glyphkaraoke.game.Inter
-import n7.glyphkaraoke.game.Unlocks
+import n7.glyphkaraoke.game.Tiles
 
 /**
  * The board of the pause animations, after the Nursery of Glyph Pet: every animation a tile, four to a row on a phone
- * and more on a wide window. An open one shows its picture, and a tap plays it on the tile; one not opened yet is a dim
- * question mark, and a tap tells when it opens. One opens on every day a song plays ([UnlockStore]); Supporter opens
- * them all at once, the last three only so.
+ * and more on a wide window. All are open; a tile shows its picture, and a tap plays it on the tile.
  */
 @Composable
-internal fun AnimationsBoard(supporter: Supporter, perks: List<String>, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val store = remember { UnlockStore(context) }
-    val owned by supporter.owned.collectAsState()
-    val price by supporter.price.collectAsState()
-    // the toy counts a day while this screen is open, and the day itself turns over
-    val changes by UnlockStore.changes.collectAsState()
-    val today by produceState(UnlockStore.today()) { while (true) { delay(30_000); value = UnlockStore.today() } }
-    val days = remember(changes) { store.days }
-    val fresh = remember(changes, today) { store.openedOn(today) }
-    val open = remember(days, owned) { Unlocks.open(days, owned) }
-    val all = Unlocks.DAILY
-
-    val stills = remember { all.associateWith { cells(Unlocks.still(it)) } }
-    val unknown = remember { cells(Unlocks.locked()) }
-    // the tile that plays, and the locked one that was asked about: both by name, so a turn of the screen keeps them
+internal fun AnimationsBoard(modifier: Modifier = Modifier) {
+    val all = Tiles.ALL
+    val stills = remember { all.associateWith { cells(Tiles.still(it)) } }
+    // the tile that plays, by name, so a turn of the screen keeps it
     var playing by rememberSaveable { mutableStateOf<String?>(null) }
-    var asked by rememberSaveable { mutableStateOf<String?>(null) }
-    var buying by rememberSaveable { mutableStateOf(false) }
     val live by produceState<List<Cell>?>(null, playing) {
         val kind = all.firstOrNull { it.name == playing }
         if (kind == null) { value = null; return@produceState }
         val start = withFrameNanos { it }
         while (true) {
             val t = (withFrameNanos { it } - start) / 1e6
-            if (t >= Unlocks.LOOP_MS) break
-            value = cells(Unlocks.frame(kind, t))
+            if (t >= Tiles.LOOP_MS) break
+            value = cells(Tiles.frame(kind, t))
             delay(40)
         }
         value = null
@@ -92,78 +66,31 @@ internal fun AnimationsBoard(supporter: Supporter, perks: List<String>, modifier
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(stringResource(R.string.board_title), Modifier.weight(1f))
-            SectionLabel(stringResource(R.string.board_count, open.size, all.size))
-        }
-        val askedKind = all.firstOrNull { it.name == asked && it !in open }
-        val status = when {
-            askedKind != null -> (Unlocks.daysLeft(askedKind, days) ?: 0).let { pluralStringResource(R.plurals.board_wait, it, it) }
-            owned -> stringResource(R.string.board_all_supporter)
-            days >= Unlocks.ORDER.size -> stringResource(R.string.board_all_free)
-            fresh != null -> stringResource(R.string.board_opened_today, stringResource(name(fresh)))
-            else -> stringResource(R.string.board_play)
-        }
-        Text(status, style = N7Type.BodyS, color = N7Colors.InkMuted)
+        SectionLabel(stringResource(R.string.board_title))
+        Text(stringResource(R.string.board_hint), style = N7Type.BodyS, color = N7Colors.InkMuted)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = ((maxWidth + TILE_GAP) / (TILE_MIN + TILE_GAP)).toInt().coerceIn(4, 8)
             Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                @Composable
-                fun rows(kinds: List<Inter>) = kinds.chunked(columns).forEach { row ->
+                all.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
                         row.forEach { kind ->
-                            val isOpen = kind in open
                             val label = stringResource(name(kind))
-                            val caption = when {
-                                isOpen -> label
-                                kind == Unlocks.ORDER.getOrNull(days) -> stringResource(R.string.board_next)
-                                else -> null
-                            }
+                            val on = playing == kind.name
                             Tile(
-                                cells = if (!isOpen) unknown else if (playing == kind.name) live ?: stills.getValue(kind) else stills.getValue(kind),
-                                caption = caption,
-                                bright = isOpen && (kind == fresh || playing == kind.name),
-                                framed = kind == fresh || (!isOpen && asked == kind.name),
-                                description = if (isOpen) label else stringResource(R.string.board_locked),
-                                onClick = {
-                                    if (isOpen) { asked = null; playing = if (playing == kind.name) null else kind.name }
-                                    else { playing = null; asked = if (asked == kind.name) null else kind.name }
-                                },
+                                cells = if (on) live ?: stills.getValue(kind) else stills.getValue(kind),
+                                caption = label,
+                                bright = on,
+                                framed = on,
+                                description = label,
+                                onClick = { playing = if (on) null else kind.name },
                                 modifier = Modifier.weight(1f),
                             )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                rows(Unlocks.DAILY)
             }
         }
-        if (!owned) {
-            N7Button(
-                text = stringResource(R.string.board_open_all),
-                variant = N7ButtonVariant.Secondary,
-                onClick = { buying = true },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (BuildConfig.DEBUG) {
-            Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                N7Button(text = "Debug: +1 day", variant = N7ButtonVariant.Secondary, onClick = { store.debugSet(days + 1) }, modifier = Modifier.weight(1f))
-                N7Button(text = "Debug: day 0", variant = N7ButtonVariant.Secondary, onClick = { store.debugSet(0) }, modifier = Modifier.weight(1f))
-            }
-        }
-    }
-    if (buying) {
-        SupporterDialog(
-            owned = owned,
-            price = price,
-            perks = perks,
-            onBuy = {
-                buying = false
-                context.findActivity()?.let(supporter::buy)
-            },
-            onDismiss = { buying = false },
-        )
     }
 }
 
@@ -229,13 +156,4 @@ private fun name(kind: Inter): Int = when (kind) {
     Inter.KALEIDO -> R.string.inter_kaleido
     Inter.FLAME -> R.string.inter_flame
     Inter.UFO -> R.string.inter_ufo
-}
-
-private fun Context.findActivity(): Activity? {
-    var c: Context? = this
-    while (c is ContextWrapper) {
-        if (c is Activity) return c
-        c = c.baseContext
-    }
-    return null
 }

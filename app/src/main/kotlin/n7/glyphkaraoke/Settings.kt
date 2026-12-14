@@ -12,7 +12,6 @@ import n7.glyphkaraoke.game.SongOptions
  */
 class Settings(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("karaoke", Context.MODE_PRIVATE)
-    private val unlocks = UnlockStore(context)
 
     var fx: Boolean
         get() = prefs.getBoolean(KEY_FX, true)
@@ -23,7 +22,7 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_BEAT, false)
         set(v) = prefs.edit { putBoolean(KEY_BEAT, v) }
 
-    fun options() = SongOptions(mode = LongWords.MIX, fx = fx, scenes = true, open = unlocks.open())
+    fun options() = SongOptions(mode = LongWords.MIX, fx = fx, scenes = true)
 
     /** How much later to show the words: the sound reaches Bluetooth headphones about 200 ms late. */
     fun delayMs(bluetooth: Boolean): Double = if (bluetooth) BT_DELAY_MS else 0.0

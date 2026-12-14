@@ -29,8 +29,6 @@ data class SongOptions(
     val noInterlude: Boolean = false,
     /** The app's own pause animations ([Inter.OWN]) join the prototype's rotation (the app; the prototype has none). */
     val scenes: Boolean = false,
-    /** The pause animations the player has opened so far ([Unlocks]); null is all of them (the prototype, a supporter). */
-    val open: Set<Inter>? = null,
     /** The beat heard in the song: lines without word times are sung on it (a syllable a step of the beat). Null: by syllables. */
     val grid: BeatGrid? = null,
 )
@@ -371,7 +369,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         // a song has few wordless pauses: each song deals them in its own order and with its own looks (from its title), so
         // songs differ (in one fixed order every song showed the same runs: tennis, globe, radar, code...)
         val rot = song.title.sumOf { it.code }
-        val order = Inter.pool(opt.scenes, opt.open).sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
+        val order = Inter.pool(opt.scenes).sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
         var np = 0
         val looks = HashMap<Inter, Int>()
         fun pick(): Pair<Inter, Int> {

@@ -163,7 +163,7 @@ class KaraokeEngine(
     fun setLyrics(track: TrackInfo, lyrics: Lyrics?) {
         if (track.key != player.track?.key) return
         // the job reads only what is captured here: it may run on another thread
-        val options = options.copy(open = if (supporter) null else options.open)
+        val options = options
         val grid = wordGrid
         val end = songEnd(track, lyrics as? Lyrics.Synced)
         val gen = ++buildGen
