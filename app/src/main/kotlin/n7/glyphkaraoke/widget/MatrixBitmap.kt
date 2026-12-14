@@ -7,11 +7,12 @@ import android.graphics.Paint
 
 /**
  * A Glyph Matrix frame (625 values 0..4095) drawn as round dots on the disc, the way the matrix on the back of the phone looks:
- * unlit dots stay faintly visible. One bitmap reused for every frame.
+ * unlit dots stay faintly visible. One bitmap reused for every frame: only the dots' brightness, one byte a pixel (the widget
+ * tints it white), so each of the widget's 25 frames a second carries a quarter of what a colour picture would.
  */
 class MatrixBitmap(private val cell: Int = 6) {
     private val size = cell * 25
-    private val bitmap: Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    private val bitmap: Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8)
     private val canvas = Canvas(bitmap)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 

@@ -62,12 +62,12 @@ class KaraokeWidget : AppWidgetProvider() {
 }
 
 /**
- * Draws every karaoke widget. It runs its own [KaraokeEngine], fed like the toy's, about 6 frames a second while a song plays and
- * the screen is on; paused, idle or with the screen off it draws once and waits. The process stays alive anyway while the app
+ * Draws every karaoke widget. It runs its own [KaraokeEngine], fed like the toy's, 25 frames a second like the matrix itself
+ * (each frame is due at a fixed time, so a slow one does not push the rest back) while a song plays and the screen is on; paused, idle or with the screen off it draws once and waits. The process stays alive anyway while the app
  * has notification access (the system keeps the listener bound), and the listener wakes this on connect. Main thread.
  */
 object WidgetDriver {
-    private const val FRAME_MS = 160L
+    private const val FRAME_MS = 40L
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
     private var engine: KaraokeEngine? = null
@@ -75,6 +75,8 @@ object WidgetDriver {
     private var scope: CoroutineScope? = null
     private val matrix by lazy { MatrixBitmap() }
     private var last = 0L
+    /** When the next frame is due (uptime), so the frames keep an even beat. */
+    private var due = 0L
     private var looping = false
     private var screenOn = true
     private var covered = false
@@ -136,7 +138,7 @@ object WidgetDriver {
     /** Draw now; keep drawing while something moves. */
     private fun schedule() {
         if (engine == null) return
-        if (!looping) { last = SystemClock.elapsedRealtime(); tick() }
+        if (!looping) { last = SystemClock.elapsedRealtime(); due = SystemClock.uptimeMillis(); tick() }
     }
 
     private fun tick() {
@@ -152,7 +154,13 @@ object WidgetDriver {
         val moving = screenOn && !locked && !covered && playing && e.mode != ToyMode.NO_ACCESS && e.mode != ToyMode.IDLE
         looping = moving
         main.removeCallbacks(frame)
-        if (moving) main.postDelayed(frame, FRAME_MS)
+        if (moving) {
+            // the next beat after this one; if this frame ran late past it, the one after that, never a burst
+            val up = SystemClock.uptimeMillis()
+            due += FRAME_MS
+            if (due <= up) due = up + FRAME_MS - (up - due) % FRAME_MS
+            main.postAtTime(frame, due)
+        }
     }
 
     private fun render(a: Context, e: KaraokeEngine, values: IntArray) {
