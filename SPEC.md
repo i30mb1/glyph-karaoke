@@ -270,8 +270,13 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   heard or 120 BPM, so they no longer match the prototype frame for frame; the atlas shows them — then tennis (a ball between two
   rackets), wire globe, radar, digital rain — the pause pictures of game, world, search and code for a whole pause — DNA helix, lava
   lamp (three blobs merge and part), snake (crawls to an apple, eats it, the next one appears), Newton's cradle, tunnel of turning
-  square frames, kaleidoscope, still as the prototype draws them; plus the app's own scenes between them: flying saucer, flame and,
-  since 15.12.2026 (`Scenes3.kt`), a jellyfish that squeezes and pushes up on the beat, a night train puffing smoke on the beat, a
+  square frames, kaleidoscope, still as the prototype draws them; plus the app's own scenes between them — flying saucer, flame
+  (Scenes.kt) and, since 15.12.2026 (Scenes2.kt), birds on four wires like notes on a staff (one hops to the next wire on each
+  beat, the wire it left bounces; all fly to a new tune every eighth beat), a whale (comes up, blows a spout that opens into
+  glittering spray on every beat, dives with its tail flukes last), a cat on the windowsill (tail swings in time, a star falls
+  every third beat and its head follows), a rocket (3-2-1 with steam on the beat, lift-off, the flame pulses, stars stream past,
+  the Earth shrinks to a ball) and a lighthouse (the lamp turns every four beats and pulses on each, a boat lit as the beam
+  passes) and (`Scenes3.kt`) a jellyfish that squeezes and pushes up on the beat, a night train puffing smoke on the beat, a
   Ferris wheel whose lit spokes chase round, a swinging microphone throwing out notes, fireflies flashing in turn in a jar whose lid hops): a pause
   ≥ 3 s (intro, solo, outro) gets one interlude for all of it (a new one every 8 s at most), then the 1.5 s countdown before the
   words. The countdowns take turns (`COUNTS`): three squares go out, the digits 3-2-1, the rim runs out round the clock with a

@@ -21,7 +21,8 @@ enum class Inter {
     // The app's own, not in the prototype (Scenes.kt).
     UFO, FLAME,
 
-    // More scenes of the app's own (Scenes3.kt).
+    // More of the app's own scenes, 15.12.2026 (Scenes2.kt, Scenes3.kt).
+    BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE,
     JELLYFISH, TRAIN, WHEEL, MIC, JAR;
 
     companion object {
@@ -29,7 +30,7 @@ enum class Inter {
         val BASIC: List<Inter> = entries.take(21)
 
         /** The app's own animations: they join the rotation in the app. */
-        val OWN = listOf(UFO, FLAME, JELLYFISH, TRAIN, WHEEL, MIC, JAR)
+        val OWN = listOf(UFO, FLAME, BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE, JELLYFISH, TRAIN, WHEEL, MIC, JAR)
 
         /** What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone). */
         fun pool(own: Boolean): List<Inter> = buildList {
@@ -51,6 +52,7 @@ internal val EXIT: Map<Inter, String> = mapOf(
     Inter.KALEIDO to "iris",
     // the app's own
     Inter.UFO to "rise", Inter.FLAME to "sink",
+    Inter.BIRDS to "rise", Inter.WHALE to "sink", Inter.CAT to "iris", Inter.ROCKET to "rise", Inter.LIGHTHOUSE to "sweep",
     Inter.JELLYFISH to "rise", Inter.TRAIN to "slide", Inter.WHEEL to "sweep", Inter.MIC to "sink", Inter.JAR to "dissolve",
 )
 
@@ -153,6 +155,7 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
         Inter.KALEIDO -> kaleidoscope(b, beat, f)
         Inter.MATRIX -> matrix(b, glide(beat) * 500, f * (0.7 + 0.3 * k))
         Inter.UFO, Inter.FLAME -> scene(kind, b, t, d, beat, f)
+        Inter.BIRDS, Inter.WHALE, Inter.CAT, Inter.ROCKET, Inter.LIGHTHOUSE -> scene2(kind, b, t, d, beat, f)
         Inter.JELLYFISH, Inter.TRAIN, Inter.WHEEL, Inter.MIC, Inter.JAR -> scene3(kind, b, t, beat, f)
     }
 }
