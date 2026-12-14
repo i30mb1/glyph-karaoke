@@ -16,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Where the words come from when LRCLIB and the music folder have no timed ones: NetEase Cloud Music (word times for some
+ * Where the words come from when LRCLIB has no timed ones: NetEase Cloud Music (word times for some
  * songs). Its own unofficial endpoints, used without an account: they may change or stop answering any day, and then the app
  * simply shows the title as before. Only the artist and title of the playing track are sent. A result counts only when
  * [MoreFormats.pick] finds it is the same song. Answers are cached in [dir] like LRCLIB's; "not found" for 7 days.

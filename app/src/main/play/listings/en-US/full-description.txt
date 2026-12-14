@@ -15,9 +15,6 @@ In the intro and the solos, animations move with the music: a flying saucer take
 NEVER DARK
 Between lines the last word stays and crumbles away just before the next one.
 
-YOUR OWN FILES
-Song not found? Choose your music folder: .lrc files next to the songs and the words inside MP3 and FLAC files work too.
-
 PAUSE FROM THE BACK
 On Nothing Phone (3), long press the Glyph button to pause or play.
 

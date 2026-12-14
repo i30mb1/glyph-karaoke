@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import n7.glyphkaraoke.BuildConfig
-import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lrclib
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.MoreLyrics
@@ -25,7 +24,7 @@ data class KaraokeState(val playback: Playback?, val lyricsFor: TrackInfo?, val 
 
 /**
  * The playing song with its lyrics, shared by the toy and the app screen: follows [NowPlaying] and fetches the lyrics of every
- * new track once: LRCLIB, the music folder, then [MoreLyrics]; the songs waiting in the player's queue are looked up ahead
+ * new track once: LRCLIB, then [MoreLyrics]; the songs waiting in the player's queue are looked up ahead
  * ([Lrclib.prefetch]). Main thread. Lives as long as anyone holds a [start] lease.
  */
 object Karaoke {
@@ -38,7 +37,6 @@ object Karaoke {
     private var fetch: Job? = null
     private var ahead: Job? = null
     private var lrclib: Lrclib? = null
-    private var local: LocalLyrics? = null
     private var more: MoreLyrics? = null
     private const val MAX_SONG_MS = 15 * 60_000L
     private const val TAG = "Karaoke"
@@ -48,7 +46,6 @@ object Karaoke {
         users++
         if (users > 1) return
         val app = context.applicationContext
-        local = LocalLyrics(app)
         val ua = "GlyphKaraoke/${BuildConfig.VERSION_NAME} (https://github.com/i30mb1/glyph-karaoke)"
         lrclib = Lrclib(File(app.filesDir, "lyrics"), ua)
         more = MoreLyrics(File(app.filesDir, "lyrics_more"), ua)
@@ -112,7 +109,6 @@ object Karaoke {
             var lyrics = client.lyricsFor(track)
             if (BuildConfig.DEBUG) Log.d(TAG, "words of ${track.artist} — ${track.title} in ${android.os.SystemClock.elapsedRealtime() - t0} ms: ${lyrics::class.simpleName}")
             // LRCLIB has no timed words: the owner's own files, if a music folder is chosen
-            if (lyrics !is Lyrics.Synced) local?.find(track)?.let { lyrics = it }
             // nowhere of our own: NetEase
             if (lyrics !is Lyrics.Synced) more?.lyricsFor(track)?.let { lyrics = it }
             if (BuildConfig.DEBUG) Log.d(TAG, "words in all: ${android.os.SystemClock.elapsedRealtime() - t0} ms, ${(lyrics as? Lyrics.Synced)?.source ?: lyrics::class.simpleName}")

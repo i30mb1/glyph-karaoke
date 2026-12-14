@@ -84,7 +84,6 @@ import n7.glyph.ui.theme.N7Type
 import n7.glyph.ui.toy.ToyStage
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.beat.BeatListener
-import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.player.EngineFeeder
 import n7.glyphkaraoke.player.Karaoke
@@ -227,12 +226,13 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                         // The toy itself, live: the same engine as on the back, fed by the same player. In the empty corner the
                         // round matrix leaves, a small button opens it on the whole screen.
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(STAGE_SIZE)) {
+                            Box(Modifier.size(STAGE_SIZE + 36.dp)) {
                                 ToyStage(
                                     engine = engine,
                                     holdLabel = null,
                                     matrixSize = STAGE_SIZE,
                                     contentDescription = stringResource(R.string.stage_description),
+                                    modifier = Modifier.align(Alignment.Center),
                                 )
                                 ControlButton(R.drawable.ic_expand, stringResource(R.string.stage_open), size = 40.dp,
                                     modifier = Modifier.align(Alignment.BottomEnd)) {
@@ -290,35 +290,28 @@ private fun NowPlayingCard(access: Boolean) {
     // a player switching songs may drop its session for a moment: keep the card as it was, so nothing jumps
     val playback = heldFor(state.playback, 1500)
     val track = playback?.track
+    // compact: the song and what is known of its words on the left, the buttons on the right, one row of fixed height
     N7Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionLabel(stringResource(R.string.now_title))
-            when {
-                !access -> Text(stringResource(R.string.now_no_access), style = N7Type.BodyS, color = N7Colors.InkMuted)
-                track == null -> Text(stringResource(R.string.now_nothing), style = N7Type.BodyS, color = N7Colors.InkMuted)
-                else -> {
-                    // one line each, whatever the song: the card keeps its height from song to song
-                    Text(track.title, style = N7Type.Title, color = N7Colors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist, style = N7Type.BodyS, color = N7Colors.InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val lyrics = if (state.lyricsFor?.key == track.key) state.lyrics else null
-                    val status = when (lyrics) {
-                        null -> R.string.lyrics_loading
-                        is Lyrics.Synced -> when {
-                            lyrics.source == Lyrics.Source.FILE -> R.string.lyrics_file
-                            lyrics.wordSync -> R.string.lyrics_words
-                            else -> R.string.lyrics_lines
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                when {
+                    !access -> Text(stringResource(R.string.now_no_access), style = N7Type.BodyS, color = N7Colors.InkMuted)
+                    track == null -> Text(stringResource(R.string.now_nothing), style = N7Type.BodyS, color = N7Colors.InkMuted)
+                    else -> {
+                        // one line each, whatever the song: the card keeps its height from song to song
+                        Text(track.title, style = N7Type.Body, color = N7Colors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val lyrics = if (state.lyricsFor?.key == track.key) state.lyrics else null
+                        val status = when (lyrics) {
+                            null -> R.string.lyrics_loading
+                            is Lyrics.Synced -> if (lyrics.wordSync) R.string.lyrics_words else R.string.lyrics_lines
+                            else -> R.string.lyrics_none
                         }
-                        else -> R.string.lyrics_none
+                        val sub = listOf(track.artist, stringResource(status)).filter { it.isNotBlank() }.joinToString(" · ")
+                        Text(sub, style = N7Type.BodyS, color = N7Colors.InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(status), style = N7Type.Caption, color = N7Colors.InkSubtle, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        // no words online: the music folder may have them (.lrc files, words inside MP3 and FLAC)
-                        if (lyrics != null && lyrics !is Lyrics.Synced) FolderLink()
-                    }
-                    PlayerControls(playback, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
             }
+            if (access && playback != null) PlayerControls(playback, compact = true, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }
@@ -336,17 +329,18 @@ private fun <T : Any> heldFor(value: T?, ms: Long): T? {
 
 /** Back, play/pause, next for the player that plays. Back in most players first goes to the start of the song. */
 @Composable
-internal fun PlayerControls(playback: Playback, modifier: Modifier = Modifier) {
+internal fun PlayerControls(playback: Playback, modifier: Modifier = Modifier, compact: Boolean = false) {
     // loading the next song counts as playing: the button does not blink on every skip
     val playing = playback.playing || playback.starting
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        ControlButton(R.drawable.ic_prev, stringResource(R.string.control_prev), size = 48.dp, onClick = NowPlaying::previous)
+    val side = if (compact) 40.dp else 48.dp
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        ControlButton(R.drawable.ic_prev, stringResource(R.string.control_prev), size = side, onClick = NowPlaying::previous)
         ControlButton(
             if (playing) R.drawable.ic_pause else R.drawable.ic_play,
             stringResource(if (playing) R.string.control_pause else R.string.control_play),
-            size = 64.dp, main = true, onClick = NowPlaying::togglePlayPause,
+            size = if (compact) 48.dp else 64.dp, main = true, onClick = NowPlaying::togglePlayPause,
         )
-        ControlButton(R.drawable.ic_next, stringResource(R.string.control_next), size = 48.dp, onClick = NowPlaying::next)
+        ControlButton(R.drawable.ic_next, stringResource(R.string.control_next), size = side, onClick = NowPlaying::next)
     }
 }
 
@@ -361,25 +355,6 @@ private fun ControlButton(icon: Int, label: String, size: Dp, main: Boolean = fa
     ) {
         Icon(painterResource(icon), contentDescription = label, tint = if (main) N7Colors.OnPrimary else N7Colors.Ink, modifier = Modifier.size(size * 0.45f))
     }
-}
-
-/** For a song without words online: choose the music folder, where .lrc files and the words inside MP3 and FLAC are looked up. */
-@Composable
-private fun FolderLink() {
-    val context = LocalContext.current
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) {
-            LocalLyrics(context).choose(uri)
-            Karaoke.retry()
-        }
-    }
-    Text(
-        stringResource(R.string.folder_link),
-        style = N7Type.Caption,
-        color = N7Colors.Ink,
-        textDecoration = TextDecoration.Underline,
-        modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) { pick.launch(null) }.padding(horizontal = 8.dp, vertical = 8.dp),
-    )
 }
 
 @Composable

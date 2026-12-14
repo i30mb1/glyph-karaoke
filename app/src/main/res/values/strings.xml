@@ -21,7 +21,6 @@
     <string name="control_play">Play</string>
     <string name="control_pause">Pause</string>
     <string name="control_next">Next song</string>
-    <string name="folder_link">Pick my MP3 folder</string>
     <string name="now_title">Now playing</string>
     <string name="now_nothing">Nothing plays. Turn on a song in any player.</string>
     <string name="now_no_access">Allow notification access to see the song.</string>
@@ -48,7 +47,6 @@
     <string name="beat_play">Turn the music on</string>
     <string name="beat_listening">Listening for the beat…</string>
     <string name="beat_heard">Hearing the beat: %1$d BPM</string>
-    <string name="lyrics_file">Words from your file</string>
     <string name="lyrics_none">No words found</string>
 
     <string name="settings_title">Settings</string>

@@ -18,7 +18,6 @@
     <string name="control_play">Играть</string>
     <string name="control_pause">Пауза</string>
     <string name="control_next">Следующая песня</string>
-    <string name="folder_link">Выбрать папку с MP3</string>
     <string name="now_title">Сейчас играет</string>
     <string name="now_nothing">Ничего не играет. Включи песню в любом плеере.</string>
     <string name="now_no_access">Дай доступ к уведомлениям, чтобы видеть песню.</string>
@@ -45,7 +44,6 @@
     <string name="beat_play">Включи музыку</string>
     <string name="beat_listening">Слушаю ритм…</string>
     <string name="beat_heard">Слышу ритм: %1$d BPM</string>
-    <string name="lyrics_file">Слова из твоего файла</string>
     <string name="lyrics_none">Слов не нашлось</string>
 
     <string name="settings_title">Настройки</string>
