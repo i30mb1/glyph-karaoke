@@ -13,7 +13,9 @@ import kotlin.random.Random
 import n7.glyphkaraoke.beat.BandMeter
 import n7.glyphkaraoke.game.BeatGrid
 import n7.glyphkaraoke.game.Cover
+import n7.glyphkaraoke.game.Finale
 import n7.glyphkaraoke.game.FxType
+import n7.glyphkaraoke.game.finale
 import n7.glyphkaraoke.game.Buf
 import n7.glyphkaraoke.game.Entry
 import n7.glyphkaraoke.game.Grid
@@ -141,9 +143,12 @@ class AtlasExport {
                 run(engine(on.copy(playing = false, positionMs = 1500.0)).apply { setLyrics(track, Lyrics.Synced(lines, wordSync = true)) }, 3000)),
             Clip("toy_no_lyrics", "toy", "Песня без слов", "Слов не нашлось: название песни, потом анимации одна за другой.",
                 run(engine(on).apply { setLyrics(track, Lyrics.NotFound) }, 9000)),
-            Clip("toy_thanks", "toy", "Спасибо", "Поддержавшим: когда слова песни кончились, на всю матрицу выходит сердце.",
+            Clip("toy_thanks", "toy", "Спасибо", "Поддержавшим: когда слова песни кончились, на всю матрицу выходит финал — у каждой песни свой, одна и та же песня кончается всегда одинаково. Все пять — ниже.",
                 run(engine(on.copy(positionMs = 3500.0)).apply { supporter = true; setLyrics(track, Lyrics.Synced(lines, wordSync = true)) }, 3600)),
-        )
+        ) + Finale.entries.map { k ->
+            Clip("finale_" + k.name.lowercase(), "toy", "Финал: " + FINALE_RU.getValue(k).first, "Поддержавшим. " + FINALE_RU.getValue(k).second,
+                draw(1700) { b, t -> finale(k, b, t, 1700.0) })
+        }
     }
 
     private fun words(): List<Clip> {
@@ -363,6 +368,7 @@ class AtlasExport {
         for (k in Inter.entries) assertTrue("no atlas clip for $k", ids.any { it.endsWith("_" + k.name.lowercase()) })
         for ((k, n) in INTER_LOOKS) for (v in 1 until n) assertTrue("no atlas clip for look ${v + 1} of $k", "inter_${k.name.lowercase()}_${v + 1}" in ids)
         for (m in LongWords.entries) assertTrue("no atlas clip for $m", "mode_" + m.name.lowercase() in ids)
+        for (k in Finale.entries) assertTrue("no atlas clip for finale $k", "finale_" + k.name.lowercase() in ids)
         val modes = mapOf(ToyMode.NO_ACCESS to "toy_no_access", ToyMode.IDLE to "toy_idle", ToyMode.LOADING to "toy_loading",
             ToyMode.LYRICS to "toy_loaded", ToyMode.NO_LYRICS to "toy_no_lyrics", ToyMode.PAUSED to "toy_paused")
         for (m in ToyMode.entries) assertTrue("no atlas clip for $m", modes[m] in ids)
@@ -409,6 +415,14 @@ class AtlasExport {
         /** The end of a song (its closing iris), left out of the clips. */
         val TAIL = Song.FINALE.toLong()
         const val HEX = "0123456789abcdef"
+
+        val FINALE_RU = mapOf(
+            Finale.HEART to ("сердце" to "Большое сердце бьётся дважды."),
+            Finale.CURTAIN to ("занавес" to "Кулисы в складках съезжаются с двух сторон, шов между ними вспыхивает и гаснет."),
+            Finale.SALUTE to ("салют" to "Три ракеты взлетают одна за другой и рассыпаются искрами, искры оседают и мерцают."),
+            Finale.STAR to ("звезда" to "Звёздочка взлетает снизу по дуге со шлейфом и раскрывается в большую звезду, вокруг мигают искры."),
+            Finale.RECORD to ("пластинка" to "Пластинка замедляется и останавливается, блик на дорожках замирает, тонарм поднимается к краю."),
+        )
 
         val INTER_RU = mapOf(
             Inter.RIPPLE to "Круги", Inter.VINYL to "Пластинка", Inter.EQ to "Эквалайзер", Inter.WARP to "Полёт сквозь звёзды",

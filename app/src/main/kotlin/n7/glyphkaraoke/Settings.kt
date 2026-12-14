@@ -19,6 +19,14 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_BEAT, false)
         set(v) = prefs.edit { putBoolean(KEY_BEAT, v) }
 
+    /** The colour of the widgets' dots and sung words ([DOT_COLORS]); only a supporter's choice is used ([dotColor] with owned). */
+    var dotColor: Int
+        get() = prefs.getInt(KEY_COLOR, DOT_COLORS[0]).takeIf { it in DOT_COLORS } ?: DOT_COLORS[0]
+        set(v) = prefs.edit { putInt(KEY_COLOR, v) }
+
+    /** The colour to draw with: the chosen one for a supporter, white for everybody else. */
+    fun dotColor(owned: Boolean): Int = if (owned) dotColor else DOT_COLORS[0]
+
     fun options() = SongOptions(mode = LongWords.MIX, fx = true, scenes = true)
 
     /** How much later to show the words: the sound reaches Bluetooth headphones about 200 ms late. */
@@ -27,5 +35,9 @@ class Settings(context: Context) {
     companion object {
         const val BT_DELAY_MS = 200.0
         private const val KEY_BEAT = "beat_sync"
+        private const val KEY_COLOR = "dot_color"
+
+        /** The widget colours a supporter picks from (owner, 15.12.2026): white first, the one everybody has. */
+        val DOT_COLORS = listOf(0xFFFFFFFF, 0xFFFF3B30, 0xFFFFB020, 0xFF4CD964, 0xFF40C8FF, 0xFFFF6EC7, 0xFFB08CFF).map { it.toInt() }
     }
 }

@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -194,11 +193,13 @@ object WidgetDriver {
         val playing = st.playback?.let { it.playing || it.starting } == true
         // the matrix is drawn once a frame, and only when some widget shows it
         val bitmap = if (kinds.any { it != LineWidget::class.java }) matrix.draw(values) else null
-        val texts = texts(a, e)
+        val color = Settings(a).dotColor(n7.glyph.ui.support.Supporter.owned(a))
+        val texts = texts(a, e, color)
         for (kind in kinds) {
             val views = when (kind) {
                 MatrixWidget::class.java -> RemoteViews(a.packageName, R.layout.widget_matrix).apply {
                     setImageViewBitmap(R.id.widget_matrix, bitmap)
+                    setInt(R.id.widget_matrix, "setColorFilter", color)
                     setOnClickPendingIntent(R.id.widget_root, toggle)
                     setOnClickPendingIntent(R.id.widget_matrix, toggle)
                 }
@@ -210,6 +211,7 @@ object WidgetDriver {
                 }
                 else -> RemoteViews(a.packageName, R.layout.widget_karaoke).apply {
                     setImageViewBitmap(R.id.widget_matrix, bitmap)
+                    setInt(R.id.widget_matrix, "setColorFilter", color)
                     setOnClickPendingIntent(R.id.widget_root, openApp)
                     setOnClickPendingIntent(R.id.widget_matrix, toggle)
                     // the buttons: only while there is a player to drive
@@ -236,7 +238,7 @@ object WidgetDriver {
 
     private class Texts(val head: String, val line: CharSequence, val next: String?)
 
-    private fun texts(a: Context, e: KaraokeEngine): Texts {
+    private fun texts(a: Context, e: KaraokeEngine, color: Int): Texts {
         val st = Karaoke.state.value
         val track = st.playback?.track
         return when {
@@ -250,17 +252,17 @@ object WidgetDriver {
                 when {
                     lyrics == null -> Texts(head, a.getString(R.string.widget_loading), null)
                     line == null -> Texts(head, a.getString(R.string.widget_no_words), null)
-                    else -> Texts(head, sung(line), line.next)
+                    else -> Texts(head, sung(line, color), line.next)
                 }
             }
         }
     }
 
-    /** The line with its sung part white and the rest grey. */
-    private fun sung(line: LineAt): CharSequence {
+    /** The line with its sung part in the dots' [color] (white unless a supporter chose another) and the rest grey. */
+    private fun sung(line: LineAt, color: Int): CharSequence {
         if (line.text.isEmpty()) return "♪"
         val s = SpannableStringBuilder(line.text)
-        s.setSpan(ForegroundColorSpan(Color.WHITE), 0, line.sung, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        s.setSpan(ForegroundColorSpan(color), 0, line.sung, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         s.setSpan(ForegroundColorSpan(0xFF6B6B6B.toInt()), line.sung, line.text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return s
     }

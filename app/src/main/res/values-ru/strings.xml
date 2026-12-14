@@ -51,7 +51,11 @@
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
-    <string name="supporter_perk">Сердце в конце песни</string>
+    <string name="supporter_perk">Шесть сценок в паузах: рок-группа, DJ, зал, питомец, кошачий хор, караоке-бар</string>
+    <string name="supporter_perk_finale">У каждой песни свой финал: сердце, занавес, салют, звезда, пластинка</string>
+    <string name="supporter_perk_color">Цвет точек в виджетах</string>
+    <string name="widget_color">Цвет точек</string>
+    <string name="widget_color_locked">Цвет — для тех, кто угостил кофе</string>
     <!-- The board of the pause animations -->
     <string name="widgets_title">Виджеты</string>
     <string name="widget_add">Добавить на рабочий стол</string>

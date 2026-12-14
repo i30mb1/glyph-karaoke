@@ -19,8 +19,7 @@ class SupporterTest {
     }
 
     @Test
-    fun `supporters see a heart when the words are over, and the same pauses as everybody`() {
-        // 14.12.2026: the pause animations are the same for all; the heart after the last word stays the supporter's
+    fun `supporters see a finale when the words are over`() {
         val sup = engine(true)
         val plain = engine(false)
         var heart = 0
@@ -29,6 +28,6 @@ class SupporterTest {
             val b = plain.frame(40)
             if (!a.contentEquals(b)) heart++
         }
-        assertTrue("no heart for the supporter", heart > 10)
+        assertTrue("no finale for the supporter", heart > 10)
     }
 }

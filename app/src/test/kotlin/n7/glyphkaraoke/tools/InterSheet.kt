@@ -6,11 +6,13 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import n7.glyphkaraoke.game.Buf
+import n7.glyphkaraoke.game.Finale
 import n7.glyphkaraoke.game.Grid
 import n7.glyphkaraoke.game.INTER_LOOKS
 import n7.glyphkaraoke.game.Inter
 import n7.glyphkaraoke.game.PIC_LOOKS
 import n7.glyphkaraoke.game.Pic
+import n7.glyphkaraoke.game.finale
 import n7.glyphkaraoke.game.inter
 import n7.glyphkaraoke.game.pict
 import org.junit.Test
@@ -23,7 +25,8 @@ import org.junit.Test
  * Options (environment): `SHEET_DIR` another folder; `SHEET_ONLY=UFO,EQ2` only these (a name alone takes all its looks);
  * `SHEET_FRAMES` (16), `SHEET_STEP` ms between frames (125: four frames a beat at 120 BPM), `SHEET_START` ms into the
  * pause (1000), `SHEET_DUR` the pause (8000). `SHEET_PICS=1`: the big pictures instead (`pic_HEART.png`, ...; from 0 ms
- * through 1700 ms, the longest they show, unless SHEET_START / SHEET_DUR say otherwise). Without `SHEET` or `SHEET_DIR` the
+ * through 1700 ms, the longest they show, unless SHEET_START / SHEET_DUR say otherwise). `SHEET_FINALES=1`: the supporters'
+ * song finales the same way (`fin_CURTAIN.png`, ...). Without `SHEET` or `SHEET_DIR` the
  * test does nothing.
  */
 class InterSheet {
@@ -33,7 +36,8 @@ class InterSheet {
         dir.mkdirs()
         val only = System.getenv("SHEET_ONLY")?.split(',')?.map { it.trim().uppercase() }?.toSet()
         val frames = System.getenv("SHEET_FRAMES")?.toInt() ?: 16
-        val pics = System.getenv("SHEET_PICS") != null
+        val fins = System.getenv("SHEET_FINALES") != null
+        val pics = fins || System.getenv("SHEET_PICS") != null
         val dur = System.getenv("SHEET_DUR")?.toDouble() ?: if (pics) 1700.0 else 8000.0
         val start = System.getenv("SHEET_START")?.toDouble() ?: if (pics) 0.0 else 1000.0
         val stepMs = System.getenv("SHEET_STEP")?.toDouble() ?: if (pics) dur / frames else 125.0
@@ -41,7 +45,8 @@ class InterSheet {
         val fw = 25 * c + 6
         val perRow = (frames + 1) / 2
         val jobs: List<Triple<String, String, (Buf, Double) -> Unit>> =
-            if (pics) Pic.entries.flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { v -> Triple(p.name, if (v == 0) p.name else "${p.name}$v", { b: Buf, t: Double -> pict(p, b, t, dur, v) }) } }
+            if (fins) Finale.entries.map { k -> Triple(k.name, k.name, { b: Buf, t: Double -> finale(k, b, t, dur) }) }
+            else if (pics) Pic.entries.flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { v -> Triple(p.name, if (v == 0) p.name else "${p.name}$v", { b: Buf, t: Double -> pict(p, b, t, dur, v) }) } }
             else Inter.entries.flatMap { k -> (0 until (INTER_LOOKS[k] ?: 1)).map { v -> Triple(k.name, if (v == 0) k.name else "${k.name}$v", { b: Buf, t: Double -> inter(k, b, t, dur, t / 500, v) }) } }
         for ((base, name, draw) in jobs) {
             if (only != null && name !in only && base !in only) continue
@@ -64,7 +69,7 @@ class InterSheet {
                     g.fillOval(ox + x * c, oy + y * c, c - 1, c - 1)
                 }
             }
-            ImageIO.write(img, "png", File(dir, (if (pics) "pic_" else "") + "$name.png"))
+            ImageIO.write(img, "png", File(dir, (if (fins) "fin_" else if (pics) "pic_" else "") + "$name.png"))
         }
     }
 }

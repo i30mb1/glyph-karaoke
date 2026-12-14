@@ -63,6 +63,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,6 +73,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -87,6 +91,7 @@ import n7.glyph.ui.components.SectionLabel
 import n7.glyph.ui.components.SignatureLabel
 import n7.glyph.ui.family.MoreFromN7
 import n7.glyph.ui.support.SupporterCorner
+import n7.glyph.ui.support.SupporterDialog
 import n7.glyph.ui.support.rememberSupporter
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7GlyphTheme
@@ -174,7 +179,16 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val feeder = remember { EngineFeeder(context, engine) }
     // one connection to Play for the coffee button in the corner and for the board of animations
     val supporter = rememberSupporter()
-    val perks = listOf(stringResource(R.string.supporter_perk))
+    val perks = listOf(stringResource(R.string.supporter_perk), stringResource(R.string.supporter_perk_finale), stringResource(R.string.supporter_perk_color))
+    val owned by supporter.owned.collectAsState()
+    val price by supporter.price.collectAsState()
+    // the widgets' dot colour, the supporters' (a tap on a colour without the coffee opens the coffee instead)
+    var dotColor by rememberSaveable { mutableIntStateOf(settings.dotColor) }
+    var askCoffee by rememberSaveable { mutableStateOf(false) }
+    if (askCoffee) {
+        SupporterDialog(owned = owned, price = price, perks = perks,
+            onBuy = { askCoffee = false; (context as? android.app.Activity)?.let(supporter::buy) }, onDismiss = { askCoffee = false })
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, e ->
@@ -251,7 +265,16 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
                         if (widgets.isRequestPinAppWidgetSupported) {
-                            WidgetsCard(placed) { kind -> widgets.requestPinAppWidget(ComponentName(context, kind), null, null) }
+                            WidgetsCard(
+                                placed = placed,
+                                onAdd = { kind -> widgets.requestPinAppWidget(ComponentName(context, kind), null, null) },
+                                color = if (owned) dotColor else Settings.DOT_COLORS[0],
+                                owned = owned,
+                                onColor = { c ->
+                                    if (!owned) askCoffee = true
+                                    else { dotColor = c; settings.dotColor = c; n7.glyphkaraoke.widget.WidgetDriver.kick(context) }
+                                },
+                            )
                         }
                         SettingsCard(settings, onChanged = feeder::reloadSettings)
                         if (glyph && toyOpened) {
@@ -282,7 +305,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
 
 /** The three widgets, each put on the home screen from here: the launcher asks where. */
 @Composable
-private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
+private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit, color: Int, owned: Boolean, onColor: (Int) -> Unit) {
     val kinds = listOf(
         Triple(KaraokeWidget::class.java, R.string.widget_kind_full, R.string.widget_kind_full_text),
         Triple(MatrixWidget::class.java, R.string.widget_kind_matrix, R.string.widget_kind_matrix_text),
@@ -313,6 +336,33 @@ private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
                         Icon(Icons.Rounded.Add, contentDescription = null, tint = N7Colors.Ink, modifier = Modifier.size(20.dp))
                     }
                 }
+            }
+            N7Divider()
+            DotColorRow(color, owned, onColor)
+        }
+    }
+}
+
+/** The supporters' dot colour for the widgets: a row of round swatches; without the coffee they are dim and open it. */
+@Composable
+private fun DotColorRow(color: Int, owned: Boolean, onColor: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.widget_color), style = N7Type.BodyS, color = N7Colors.Ink)
+            if (!owned) Text(stringResource(R.string.widget_color_locked), style = N7Type.Caption, color = N7Colors.InkSubtle)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val label = stringResource(R.string.widget_color)
+            Settings.DOT_COLORS.forEachIndexed { i, c ->
+                val on = c == color
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape)
+                        .border(if (on) 2.dp else 1.dp, if (on) N7Colors.Ink else N7Colors.ControlBorder, CircleShape)
+                        .clickable(role = Role.RadioButton) { onColor(c) }
+                        .semantics { selected = on; contentDescription = "$label ${i + 1}" }
+                        .padding(5.dp).clip(CircleShape)
+                        .background(androidx.compose.ui.graphics.Color(c).copy(alpha = if (owned || i == 0) 1f else 0.35f)),
+                )
             }
         }
     }

@@ -45,7 +45,10 @@ class KaraokeEngine(
     /** Taken off the player position before drawing: positive shows the words later (the sound is late over Bluetooth). */
     var offsetMs = 0.0
 
-    /** Bought Supporter: a heart fills the matrix when the words of a song are over, and every pause animation is open at once. */
+    /**
+     * Bought "Угостить кофе": a finale fills the matrix when the words of a song are over ([Finale], each song its own), and the
+     * supporters' pause scenes ([Inter.SUPPORTER]) join the rotation (the song is built again when this changes).
+     */
     var supporter = false
         set(v) {
             if (v == field) return
@@ -308,15 +311,15 @@ class KaraokeEngine(
         if (t < 0 || t >= s.end) return drawIdle()
         val out = s.frameAt(t, animBeat(), if (player.playing) spectrum() else null)
         val end = s.items.lastOrNull()?.e ?: return out
-        // the song's own picture or flash after its last word is covered by the heart past its end (the heart fades out into
+        // the song's own picture or flash after its last word is covered by the finale past its end (the finale fades out into
         // what comes next), so it never peeps out after it
         val thanks = s.fx.filter { (it.type == FxType.PICT || it.type == FxType.BURST) && it.s < end + 300 && it.e > end }
             .maxOfOrNull { it.e + 250.0 }?.let { max(it, end + THANKS_MS) } ?: (end + THANKS_MS)
         if (supporter && t >= end && t < thanks) {
-            // the heart takes the whole matrix: laid over the song's own picture or animation it made a blob of both (owner,
+            // the finale takes the whole matrix: laid over the song's own picture or animation it made a blob of both (owner,
             // 13.12.2026). It cross-fades in from the last word and back out into whatever the song shows next.
             val b = Buf()
-            pict(Pic.HEART, b, t - end, thanks - end)
+            finale(Finale.of(s.title), b, t - end, thanks - end)
             val w = (min(1.0, (t - end) / 200) * min(1.0, (thanks - t) / 250)).toFloat()
             for (i in out.indices) out[i] = out[i] * (1 - w) + b.a[i] * w
         }
