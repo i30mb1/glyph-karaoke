@@ -52,6 +52,8 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     fun start() {
         if (scope != null) return
         Karaoke.start(app)
+        // the pictures it shows go to the collection
+        engine.onPicture = { pic, look, word -> n7.glyphkaraoke.PictureBook.saw(app, pic, look, word) }
         // heard only with "Move to the beat" on: nobody else starts the listening
         engine.spectrum = BeatListener::spectrum
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -64,6 +66,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     fun stop() {
         scope?.cancel() ?: return
         scope = null
+        engine.onPicture = { _, _, _ -> }
         main.removeCallbacks(tick)
         BeatListener.listen(beat, false)
         BeatListener.hold(app, this, false)

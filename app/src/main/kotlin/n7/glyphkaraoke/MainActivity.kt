@@ -247,6 +247,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             }
                         }
                         NowPlayingCard(access)
+                        CollectionCard { context.startActivity(Intent(context, CollectionActivity::class.java)) }
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
                         if (widgets.isRequestPinAppWidgetSupported) {

@@ -235,12 +235,32 @@ class KaraokeEngine(
 
     override fun onLongPress() = onToggle()
 
+    /**
+     * A word with a picture came up while the song played: its picture, which look ([PIC_LOOKS]) and the word as shown. Once
+     * per word, from [frame] only (a matrix someone sees), not from [still]. For the collection of pictures.
+     */
+    var onPicture: (pic: Pic, look: Int, word: String) -> Unit = { _, _, _ -> }
+    private var pictured: Any? = null
+
     override fun frame(dtMs: Long): IntArray {
         clock += dtMs
         if (player.playing) pos += dtMs * (if (player.speed > 0f) player.speed else 1f)
         stepBeat(dtMs)
         regrid()
-        return toInts(draw())
+        val out = toInts(draw())
+        notePicture()
+        return out
+    }
+
+    private fun notePicture() {
+        val s = song ?: return
+        if (mode != ToyMode.LYRICS || !s.opt.fx) return
+        val t = pos - offsetMs
+        val it = s.items.firstOrNull { t >= it.s && t < it.e } ?: return
+        val pic = it.pic ?: return
+        if (it === pictured) return
+        pictured = it
+        onPicture(pic, it.pv, it.text)
     }
 
     override fun still(): IntArray = toInts(draw())
