@@ -110,3 +110,83 @@ internal fun Buf.plus(x: Int, y: Int, v: Double) {
         put(x - 1, y, v * 0.5); put(x + 1, y, v * 0.5); put(x, y - 1, v * 0.5); put(x, y + 1, v * 0.5)
     }
 }
+
+// --- soft drawing: positions between cells ----------------------------------------------------------------------------------
+// A dot that moves a cell at a time jumps; one shared out over the four cells round it glides (at 25 frames a second the
+// matrix shows the in-between). The share is lifted (power 0.6) so a dot between cells is not dimmer than one on a cell.
+
+/** A dot at a position between cells, shared out over the four cells round it. */
+internal fun Buf.dot(x: Double, y: Double, v: Double) {
+    val x0 = floor(x)
+    val y0 = floor(y)
+    val fx = x - x0
+    val fy = y - y0
+    val ix = x0.toInt()
+    val iy = y0.toInt()
+    fun s(w: Double) = if (w <= 0.0) 0.0 else Math.pow(w, 0.6)
+    put(ix, iy, v * s((1 - fx) * (1 - fy)))
+    put(ix + 1, iy, v * s(fx * (1 - fy)))
+    put(ix, iy + 1, v * s((1 - fx) * fy))
+    put(ix + 1, iy + 1, v * s(fx * fy))
+}
+
+/**
+ * A soft line between two positions, [v0] at the start fading (or growing) to [v1] at the end: one cell thick, each step along it
+ * shared between the two cells it falls between (Wu's line), so a slanted line is smooth instead of stair-stepped.
+ */
+internal fun Buf.soft(x0: Double, y0: Double, x1: Double, y1: Double, v0: Double, v1: Double = v0) {
+    val dx = x1 - x0
+    val dy = y1 - y0
+    val steep = kotlin.math.abs(dy) > kotlin.math.abs(dx)
+    val len = kotlin.math.max(kotlin.math.abs(dx), kotlin.math.abs(dy))
+    if (len < 1e-9) { dot(x0, y0, v0); return }
+    val a0 = if (steep) y0 else x0
+    val a1 = if (steep) y1 else x1
+    val lo = kotlin.math.ceil(kotlin.math.min(a0, a1) - 0.5).toInt()
+    val hi = floor(kotlin.math.max(a0, a1) + 0.5).toInt()
+    for (m in lo..hi) {
+        val q = clamp((m - a0) / (a1 - a0), 0.0, 1.0)
+        val minor = if (steep) x0 + dx * q else y0 + dy * q
+        val v = v0 + (v1 - v0) * q
+        // the ends fade with how much of the cell the line covers
+        val cover = clamp(kotlin.math.min(m + 0.5 - kotlin.math.min(a0, a1), kotlin.math.max(a0, a1) - (m - 0.5)), 0.0, 1.0)
+        val mf = floor(minor)
+        val fr = minor - mf
+        val w0 = Math.pow(1 - fr, 0.75) * cover
+        val w1 = Math.pow(fr, 0.75) * cover
+        if (steep) { put(mf.toInt(), m, v * w0); put(mf.toInt() + 1, m, v * w1) } else { put(m, mf.toInt(), v * w0); put(m, mf.toInt() + 1, v * w1) }
+    }
+}
+
+/** A filled disc with a soft edge. */
+internal fun Buf.disc(cx: Double, cy: Double, r: Double, v: Double) {
+    for (y in floor(cy - r - 1).toInt()..kotlin.math.ceil(cy + r + 1).toInt()) for (x in floor(cx - r - 1).toInt()..kotlin.math.ceil(cx + r + 1).toInt()) {
+        val c = clamp(r + 0.5 - kotlin.math.hypot(x - cx, y - cy), 0.0, 1.0)
+        if (c > 0) put(x, y, v * c)
+    }
+}
+
+/** A ring of radius [r], [w] cells thick, soft on both sides. */
+internal fun Buf.ring(cx: Double, cy: Double, r: Double, w: Double, v: Double) {
+    for (y in floor(cy - r - w - 1).toInt()..kotlin.math.ceil(cy + r + w + 1).toInt()) for (x in floor(cx - r - w - 1).toInt()..kotlin.math.ceil(cx + r + w + 1).toInt()) {
+        val c = clamp(w / 2 + 0.5 - kotlin.math.abs(kotlin.math.hypot(x - cx, y - cy) - r), 0.0, 1.0)
+        if (c > 0) put(x, y, v * c)
+    }
+}
+
+/** Smooth value noise 0..1 on a hashed integer lattice. */
+internal fun noise(x: Double, y: Double): Double {
+    val xi = floor(x)
+    val yi = floor(y)
+    val fx = x - xi
+    val fy = y - yi
+    val sx = fx * fx * (3 - 2 * fx)
+    val sy = fy * fy * (3 - 2 * fy)
+    fun h(i: Double, j: Double) = hash(i * 57.0 + j * 131.0)
+    val top = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * sx
+    val bottom = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * sx
+    return top + (bottom - top) * sy
+}
+
+/** Eases 0..1 in and out. */
+internal fun ease(q: Double): Double { val c = clamp(q, 0.0, 1.0); return c * c * (3 - 2 * c) }

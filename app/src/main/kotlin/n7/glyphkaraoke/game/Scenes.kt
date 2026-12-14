@@ -48,24 +48,37 @@ private val COW_KICK = listOf(
     "#...#..#",
 )
 
-/** The saucer hovers, its beam flashes on every beat and the cow is pulled up a step at a time; then it flies off. */
+/**
+ * Night: the saucer hovers under the stars, its beam flashes on every beat with sparks rising up it, and the cow is pulled up
+ * a step at a time; once it is aboard the lights flash in a hurry and the saucer shoots off with a streak behind it.
+ */
 private fun ufo(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
     val p = clamp(t / d, 0.0, 1.0)
     val leave = clamp((p - 0.8) / 0.2, 0.0, 1.0)
     val sx = 8 + rnd(sin(t / 700) * 2.0) + rnd(leave * leave * 20)
     val sy = 3 - rnd(leave * 6)
-    // lights along the rim run one step per beat
-    for (k in 0 until 9) {
-        val lit = (k + floor(beat).toInt()) % 3 == 0
-        b.put(sx + k, sy + 3, (if (lit) 0.9 else 0.15) * f)
+    val k = kick(beat)
+    val n = floor(beat).toInt()
+    val up = clamp(p / 0.7, 0.0, 1.0)
+    // the night sky: faint stars, a few twinkling on the beat
+    for (i in 0 until 11) {
+        val x = 1 + flr(hash(i * 19) * 23)
+        val y = 1 + flr(hash(i * 7 + 3) * 17)
+        if (x in sx - 1..sx + 9 && y in sy - 1..sy + 4) continue
+        b.put(x, y, (0.1 + (if (hash(n * 13 + i) > 0.7) 0.5 * k else 0.0)) * f)
     }
+    // lights along the rim run one step per beat; with the cow on board they flash in a hurry
+    for (j in 0 until 9) {
+        val lit = if (up >= 1) (j + floor(beat * 4).toInt()) % 2 == 0 else (j + n) % 3 == 0
+        b.put(sx + j, sy + 3, (if (lit) 0.9 else 0.15) * f)
+    }
+    // off it goes, a streak of light behind
+    if (leave > 0) b.soft(sx - 1.0 - 7 * leave, sy + 2.0 + 3 * leave, sx - 1.0, sy + 2.0, 0.0, 0.6 * f)
     b.rows(SAUCER.dropLast(1), sx, sy, 0.8 * f)
     // the ground
     for (x in 0 until 25) b.put(x, 21, 0.2 * f)
     // the cow: up one step per beat until it is inside (70 % of the scene)
-    val up = clamp(p / 0.7, 0.0, 1.0)
     val steps = 10.0 * up
-    val k = kick(beat)
     val cowY = 17 - rnd(floor(steps) + clamp(phase(beat) * 3, 0.0, 1.0) * (if (up < 1) 1.0 else 0.0))
     // once the cow is up to the saucer it is gone inside
     if (up < 1 && leave == 0.0 && cowY > sy + 4) {
@@ -75,25 +88,18 @@ private fun ufo(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
             val half = (y - sy - 3) / 3.0
             for (x in rnd(cx - half)..rnd(cx + half)) b.put(x, y, (0.1 + 0.25 * k) * f)
         }
+        // sparks rising up the beam
+        for (i in 0 until 6) {
+            val q = (beat * 0.9 + hash(i * 5 + 1)) % 1.0
+            val y = 20 - q * (16 - sy)
+            val half = (y - sy - 3) / 3.0
+            b.dot(cx + (hash(i * 3 + floor(beat * 0.9 + hash(i * 5 + 1)) * 7) - 0.5) * 1.6 * half, y, (1 - q) * 0.6 * f)
+        }
         b.rows(if (phase(beat) < 0.5) COW_KICK else COW, cx - 4, cowY, 0.95 * f)
     }
 }
 
 // --- the flame of Glyph Flame ---------------------------------------------------------------------------------------------
-
-/** Smooth value noise 0..1 on a hashed integer lattice. */
-internal fun noise(x: Double, y: Double): Double {
-    val xi = floor(x)
-    val yi = floor(y)
-    val fx = x - xi
-    val fy = y - yi
-    val sx = fx * fx * (3 - 2 * fx)
-    val sy = fy * fy * (3 - 2 * fy)
-    fun h(i: Double, j: Double) = hash(i * 57.0 + j * 131.0)
-    val top = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * sx
-    val bottom = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * sx
-    return top + (bottom - top) * sy
-}
 
 /**
  * Flames rise from the bottom of the disc and flicker, hottest in the middle; on every beat they leap up and a few sparks

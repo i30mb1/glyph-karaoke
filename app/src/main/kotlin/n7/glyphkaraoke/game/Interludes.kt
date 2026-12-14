@@ -127,30 +127,21 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
             if (dist < 1.6) v = max(v, k)
             if (v > 0.1) b.put(x, y, v * f)
         }
-        // the record turns in jolts, a quarter turn a beat; the label flashes
-        Inter.VINYL -> {
-            val rot = lurch(beat) * PI / 2
-            Grid.each { x, y ->
-                val dist = hypot(x - 12.0, y - 12.0)
-                val a = atan2(y - 12.0, x - 12.0)
-                if (dist > 11.6 || dist < 1) return@each
-                if (dist <= 3.6) { b.put(x, y, (0.5 + 0.45 * k) * f); return@each }
-                var v = if (flr(dist) % 2 != 0) 0.22 else 0.1
-                val da = abs((((a - rot) % (2 * PI)) + 3 * PI) % (2 * PI) - PI)
-                if (da < 0.22) v = 0.75 else if (da > PI - 0.15) v = 0.4
-                b.put(x, y, v * f)
-            }
-        }
+        Inter.VINYL -> vinyl(b, beat, f)
         // the bars leap to new heights on every beat and sink till the next; the caps fall slower
         Inter.EQ -> {
             val n = floor(beat).toInt()
             for (i in 0 until 6) {
                 val top = 3 + hash(n * 7 + i * 13) * 9
                 val h = max(2, rnd(2 + (top - 2) * exp(-ph * 2.2)))
-                val cap = max(h.toDouble(), top - ph * 4)
+                // the caps are thrown up with the bar and fall back under gravity
+                val cap = max(h + 0.0, top + 1.2 - 14 * ph * ph)
                 for (w in 0 until 2) {
-                    for (j in 0 until h) b.put(4 + i * 3 + w, 18 - j, (if (j == h - 1) 1.0 else 0.7) * f)
-                    if (rnd(cap) > h) b.put(4 + i * 3 + w, 18 - rnd(cap) + 1, 0.55 * f)
+                    val x = 4 + i * 3 + w
+                    for (j in 0 until h) b.put(x, 18 - j, (0.35 + 0.65 * j / max(1, h - 1)) * f)
+                    if (cap > h + 0.4) b.dot(x.toDouble(), 18 - cap, 0.75 * f)
+                    // the shine on the floor
+                    for (j in 0 until min(h, 3)) b.put(x, 20 + j, 0.2 * (1 - j / 3.0) * (h / 11.0 + 0.3) * f)
                 }
             }
         }
@@ -167,117 +158,45 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
             }
         }
         Inter.COMET -> orbit(b, beat, f)
-        // a rocket goes up on every beat, by turns from three places, and bursts on the next
-        Inter.FIREWORKS -> {
-            val n = floor(beat).toInt()
-            for (m in n - 1..n) {
-                val age = beat - m
-                val slot = ((m % 3) + 3) % 3
-                val x0 = 6 + slot * 6
-                val top = 6 + (slot % 2) * 3
-                if (age < 1) {
-                    val e = 1 - (1 - age) * (1 - age)
-                    val y = rnd(24 - (24 - top) * e)
-                    b.put(x0, y, f); b.put(x0, y + 1, 0.5 * f); b.put(x0, y + 2, 0.2 * f)
-                } else {
-                    val q = age - 1
-                    val r = (1 - (1 - q) * (1 - q)) * 8
-                    val fall = rnd(q * q * 4)
-                    for (j in 0 until 10) {
-                        val a = j / 10.0 * 2 * PI + slot
-                        b.put(rnd(x0 + r * cos(a)), rnd(top + r * sin(a)) + fall, (1 - q) * f)
-                    }
-                }
-            }
-        }
+        Inter.FIREWORKS -> fireworks(b, beat, f)
         Inter.SPIRAL -> galaxy(b, beat, f)
         Inter.ECG -> monitor(b, beat, f)
         Inter.RAIN -> storm(b, beat, f)
-        Inter.CUBE -> {
-            val l = lurch(beat)
-            val ax = l * 0.55
-            val ay = l * PI / 4
-            val grow = 1 + 0.12 * k
-            val px = IntArray(8)
-            val py = IntArray(8)
-            var n = 0
-            for (cx in intArrayOf(-1, 1)) for (cy in intArrayOf(-1, 1)) for (cz in intArrayOf(-1, 1)) {
-                val y1 = cy * cos(ax) - cz * sin(ax)
-                val z1 = cy * sin(ax) + cz * cos(ax)
-                val x2 = cx * cos(ay) + z1 * sin(ay)
-                val z2 = -cx * sin(ay) + z1 * cos(ay)
-                val sc = 5.2 * grow / (1 - z2 * 0.18)
-                px[n] = rnd(12 + x2 * sc); py[n] = rnd(12 + y1 * sc); n++
-            }
-            for (i in 0 until 8) for (j in i + 1 until 8) {
-                val e = i xor j
-                if (e == 1 || e == 2 || e == 4) b.line(px[i], py[i], px[j], py[j], 0.9 * f)
-            }
-        }
+        Inter.CUBE -> hypercube(b, beat, f)
         // the wave swells on the beat and calms till the next, running on in jolts
-        Inter.WAVE -> {
-            val run = lurch(beat) * 3.5
-            val amp = 3 + 3 * k
-            for (x in 0 until 25) {
-                b.put(x, 12 + rnd(amp * sin(x * 0.42 - run)), f)
-                b.put(x, 12 + rnd(amp * sin(x * 0.42 - run + 2.1)), 0.4 * f)
-            }
-        }
-        // the ten after the prototype's eleven move in jolts, one on every beat, and flash with it
-        Inter.TENNIS, Inter.GLOBE, Inter.RADAR, Inter.MATRIX, Inter.DNA, Inter.LAVA, Inter.SNAKE, Inter.CRADLE, Inter.TUNNEL,
-        Inter.KALEIDO -> jolted(kind, b, lurch(beat) * 500, f * (0.7 + 0.3 * k))
+        Inter.WAVE -> sea(b, beat, f)
+        Inter.TENNIS -> pong(b, beat, f)
+        Inter.GLOBE -> globe(b, beat, f)
+        Inter.RADAR -> radar(b, beat, f)
+        Inter.LAVA -> lava(b, t, beat, f)
+        Inter.SNAKE -> snakeGame(b, beat, f)
+        Inter.CRADLE -> cradle(b, beat, f)
+        Inter.MATRIX, Inter.DNA, Inter.TUNNEL, Inter.KALEIDO -> jolted(kind, b, lurch(beat) * 500, f * (0.7 + 0.3 * k))
         Inter.UFO, Inter.FLAME -> scene(kind, b, t, d, beat, f)
     }
 }
 
 /**
- * The ten pause animations added after the prototype's eleven, as the prototype draws them at [t] ms: the app feeds them a time
- * that lurches on the beat ([lurch]), so they jolt forward on every beat and ease into the next.
+ * Four of the ten pause animations added after the prototype's eleven, as the prototype draws them at [t] ms: the app feeds them
+ * a time that lurches on the beat ([lurch]), so they jolt forward on every beat and ease into the next. The other six and four
+ * of the eleven are redrawn soft, each with its little story (PauseArt.kt).
  */
 private fun jolted(kind: Inter, b: Buf, t: Double, f: Double) {
     when (kind) {
-            Inter.TENNIS, Inter.GLOBE, Inter.RADAR, Inter.MATRIX -> { // the pictures of "game", "world", "search" and "code", for a whole pause
+            Inter.MATRIX -> { // the picture of "code", for a whole pause
                 val tmp = Buf()
-                pict(when (kind) { Inter.TENNIS -> Pic.GAME; Inter.GLOBE -> Pic.GLOBE; Inter.RADAR -> Pic.RADAR; else -> Pic.CODE }, tmp, t, 1e9)
+                pict(Pic.CODE, tmp, t, 1e9)
                 for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, tmp.a[i] * f)
             }
             Inter.DNA -> for (x in 0 until 25) { // a double helix turns: the strand in front is the brighter one
                 val ph = x * 0.45 - t * 0.004
                 val sn = sin(ph)
                 val z = cos(ph)
-                val y1 = 12 + rnd(7 * sn)
-                val y2 = 12 - rnd(7 * sn)
-                if (x % 3 == 0) for (y in min(y1, y2) + 1 until max(y1, y2)) b.put(x, y, 0.22 * f)
-                b.put(x, y1, (0.6 + 0.4 * z) * f); b.put(x, y2, (0.6 - 0.4 * z) * f)
-            }
-            Inter.LAVA -> Grid.each { x, y -> // three blobs merge and part
-                if (abs(x - 12) > 9 || abs(y - 12) > 9) return@each
-                var v = 0.0
-                for (k in 0 until 3) {
-                    val cx = 12 + 6 * sin(t * 0.0011 * (k + 1) + k * 2.1)
-                    val cy = 12 + 6.5 * cos(t * 0.0009 * (k + 1.3) + k)
-                    val r = 3.4 - k * 0.5
-                    v += r * r / ((x - cx).pow(2) + (y - cy).pow(2) + 0.5)
-                }
-                if (v > 1) b.put(x, y, (if (v > 1.5) 0.95 else 0.5) * f)
-            }
-            Inter.SNAKE -> { // a snake crawls to an apple and eats it; the next one appears
-                fun q(u: Double) = rnd(12 + 9 * sin(u * 0.0019)) to rnd(12 + 9 * sin(u * 0.0027 + 1))
-                val (ax, ay) = q((floor(t / 2000) + 1) * 2000)
-                b.put(ax, ay, (0.65 + 0.35 * sin(t / 110)) * f)
-                for (j in 17 downTo 0) { val (x, y) = q(t - j * 45); b.put(x, y, (1 - j / 20.0) * f) }
-            }
-            Inter.CRADLE -> { // Newton's cradle: the end balls swing in turn
-                val sw = sin(t * 0.0055)
-                for (x in 4..20) b.put(x, 6, 0.5 * f)
-                for (k in 0 until 5) {
-                    val a = if ((k == 0 && sw < 0) || (k == 4 && sw > 0)) sw * 0.5 else 0.0
-                    val px = 6 + k * 3
-                    val bx = rnd(px + 11 * sin(a))
-                    val by = rnd(6 + 11 * cos(a))
-                    b.line(px, 6, bx, by, 0.3 * f)
-                    for (dy in -1..1) for (dx in -1..1) if (dx == 0 || dy == 0) b.put(bx + dx, by + dy, 0.95 * f)
-                }
+                val y1 = 12 + 7 * sn
+                val y2 = 12 - 7 * sn
+                if (x % 3 == 0) b.soft(x.toDouble(), y1, x.toDouble(), y2, 0.2 * f)
+                // soft, between rows: the strands glide instead of stepping; the one behind dims further
+                b.dot(x.toDouble(), y1, (0.55 + 0.45 * z) * f); b.dot(x.toDouble(), y2, (0.55 - 0.4 * z) * f)
             }
             Inter.TUNNEL -> Grid.each { x, y -> // square frames fly at you, turning
                 val dx = x - 12
