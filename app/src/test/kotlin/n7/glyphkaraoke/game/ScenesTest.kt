@@ -81,6 +81,22 @@ class ScenesTest {
     }
 
     @Test
+    fun `the pet, the choir and the karaoke bar have their big moment on the eighth beat`() {
+        fun frame(k: Inter, beat: Double) = Buf().also { inter(k, it, 3000.0, 8000.0, beat = beat) }.a
+        fun meanY(a: FloatArray): Double { var s = 0.0; var n = 0; for (i in a.indices) if (a[i] > 0.3f) { s += i / 25; n++ }; return s / n }
+        fun sum(a: FloatArray, x0: Int, x1: Int, y0: Int, y1: Int): Double { var s = 0.0; for (y in y0..y1) for (x in x0..x1) s += a[y * 25 + x]; return s }
+        for (p in 0..2) {
+            val off = p * 8.0
+            // the chick jumps: everything lit goes up
+            assertTrue(meanY(frame(Inter.PET, off + 7.5)) < meanY(frame(Inter.PET, off + 3.5)) - 1.5)
+            // the cats all sing: the moon swells and glows
+            assertTrue(sum(frame(Inter.CHOIR, off + 7.4), 14, 23, 0, 9) > sum(frame(Inter.CHOIR, off + 3.4), 14, 23, 0, 9) * 1.5)
+            // the spotlights hit the singer: the stage below the screen lights up
+            assertTrue(sum(frame(Inter.KARAOKE, off + 7.3), 0, 24, 8, 21) > sum(frame(Inter.KARAOKE, off + 3.3), 0, 24, 8, 21) * 1.3)
+        }
+    }
+
+    @Test
     fun `a song without words changes animation every 12 s`() {
         val s = Song.build(SongSource("T", "A", 60_000, emptyList()), SongOptions(scenes = true, noTitle = true))
         val inters = s.fx.filter { it.type == FxType.INTER }
