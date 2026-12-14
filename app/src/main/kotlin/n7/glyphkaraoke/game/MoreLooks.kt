@@ -114,7 +114,7 @@ internal fun decoMore(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
                 b.put(12 + rnd(2 * cos(a)), 20 + rnd(1.5 * sin(a * 1.3)), 0.85)
             }
         }
-        else -> return false
+        else -> return decoMore2(pic, pv, b, t)
     }
     return true
 }
@@ -134,7 +134,7 @@ internal fun bigMore(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
         "RAIN2" -> windowRain(b, t)
         "SNOW1" -> icicles(b, t)
         "SNOW2" -> snowGlobe(b, t)
-        else -> return false
+        else -> return bigMore2(pic, pv, b, t)
     }
     return true
 }

@@ -79,8 +79,8 @@ private val FIG5 = listOf(".#.", "###", ".#.", ".#.", "#.#")
  * The most frequent pictures have more than one look; a song shows them in turn (13.12.2026: on the owner's playlist five
  * pictures were half of all of them, and each looked the same every time).
  */
-internal val PIC_LOOKS: Map<Pic, Int> = mapOf(Pic.HEART to 3, Pic.NOTE to 3, Pic.MOON to 3, Pic.EYES to 3, Pic.SMILE to 3, Pic.FIRE to 3) +
-    MORE_LOOKS.groupBy { it.first }.mapValues { (_, v) -> v.size + 1 }
+internal val PIC_LOOKS: Map<Pic, Int> = (MORE_LOOKS + MORE_LOOKS2).groupBy { it.first }.mapValues { (_, v) -> v.maxOf { it.second } + 1 }
+    .let { more -> mapOf(Pic.HEART to 3, Pic.NOTE to 3, Pic.MOON to 3, Pic.EYES to 3, Pic.SMILE to 3, Pic.FIRE to 3).let { base -> (base.keys + more.keys).associateWith { maxOf(base[it] ?: 1, more[it] ?: 1) } } }
 
 /** A sprite with every cell drawn as [sc] x [sc]. */
 private fun Buf.sprite2(rows: List<String>, x0: Int, y0: Int, v: Double, sc: Int) {
