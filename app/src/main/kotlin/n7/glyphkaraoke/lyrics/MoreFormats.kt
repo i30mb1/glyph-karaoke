@@ -31,7 +31,7 @@ object MoreFormats {
 
     private fun norm(s: String) = LyricsFormats.cleanTitle(s).lowercase().replace('ё', 'е').filter { it.isLetterOrDigit() }
 
-    private fun sameTitle(a: String, b: String): Boolean {
+    fun sameTitle(a: String, b: String): Boolean {
         val x = norm(a)
         val y = norm(b)
         return x.isNotEmpty() && y.isNotEmpty() && (x.startsWith(y) || y.startsWith(x))

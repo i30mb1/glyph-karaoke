@@ -71,7 +71,8 @@ object Karaoke {
         ahead = scope?.launch {
             fetch?.join()
             if (BuildConfig.DEBUG) Log.d(TAG, "looking ahead: " + songs.joinToString { "${it.artist} — ${it.title}" })
-            for (song in songs) client.prefetch(song.title, song.artist)
+            // LRCLIB first; where it has nothing timed, the fallback, so that song too is on at once
+            for (song in songs) if (!client.prefetch(song.title, song.artist)) more?.prefetch(song.title, song.artist)
         }
     }
 
@@ -114,6 +115,7 @@ object Karaoke {
             if (lyrics !is Lyrics.Synced) local?.find(track)?.let { lyrics = it }
             // nowhere of our own: NetEase
             if (lyrics !is Lyrics.Synced) more?.lyricsFor(track)?.let { lyrics = it }
+            if (BuildConfig.DEBUG) Log.d(TAG, "words in all: ${android.os.SystemClock.elapsedRealtime() - t0} ms, ${(lyrics as? Lyrics.Synced)?.source ?: lyrics::class.simpleName}")
             if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = lyrics)
         }
     }

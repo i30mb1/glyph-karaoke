@@ -31,12 +31,16 @@ class Lrclib(private val dir: File, private val userAgent: String) {
     private val aheadLock = Mutex()
     private val aheadDir = File(dir, "ahead")
 
-    /** Looks up a queued song before it plays; quiet on any failure (the song is looked up again when it comes). */
-    suspend fun prefetch(title: String, artist: String) = withContext(Dispatchers.IO) {
+    /**
+     * Looks up a queued song before it plays; quiet on any failure (the song is looked up again when it comes). True when
+     * LRCLIB has timed words for it, false when it has none or the lookup failed (then the fallback is asked ahead).
+     */
+    suspend fun prefetch(title: String, artist: String): Boolean = withContext(Dispatchers.IO) {
         aheadLock.withLock {
             val (a, t) = LyricsFormats.query(title, artist)
+            if (a.isBlank()) return@withLock false // a queue item without an artist: too unsure to match ahead
             val f = aheadFile(a, t)
-            if (f.isFile && (f.length() > 2 || System.currentTimeMillis() - f.lastModified() < NOT_FOUND_TTL_MS)) return@withLock
+            if (f.isFile && (f.length() > 2 || System.currentTimeMillis() - f.lastModified() < NOT_FOUND_TTL_MS)) return@withLock f.length() > 2
             try {
                 fun timed(body: String?, sameArtist: Boolean): List<LrclibRecord> {
                     val arr = JSONArray(body ?: return emptyList())
@@ -44,8 +48,8 @@ class Lrclib(private val dir: File, private val userAgent: String) {
                         .filter { !it.syncedLyrics.isNullOrBlank() || it.instrumental }
                         .filter { !sameArtist || LyricsFormats.sameArtist(it.artistName, a) }
                 }
-                var found = if (a.isNotBlank()) timed(get("/api/search", mapOf("track_name" to t, "artist_name" to a)), sameArtist = false) else emptyList()
-                if (found.isEmpty() && a.isNotBlank()) found = timed(get("/api/search", mapOf("track_name" to t)), sameArtist = true)
+                var found = timed(get("/api/search", mapOf("track_name" to t, "artist_name" to a)), sameArtist = false)
+                if (found.isEmpty()) found = timed(get("/api/search", mapOf("track_name" to t)), sameArtist = true)
                 aheadDir.mkdirs()
                 val arr = JSONArray()
                 found.take(AHEAD_KEEP).forEach { arr.put(toJson(it)) }
@@ -53,8 +57,9 @@ class Lrclib(private val dir: File, private val userAgent: String) {
                 tmp.writeText(arr.toString())
                 tmp.renameTo(f)
                 aheadDir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(AHEAD_FILES)?.forEach { it.delete() }
+                found.isNotEmpty()
             } catch (_: Exception) {
-                // offline or a bad answer: nothing kept, the song is looked up when it plays
+                false // offline or a bad answer: nothing kept, the song is looked up when it plays
             }
         }
     }
@@ -72,6 +77,12 @@ class Lrclib(private val dir: File, private val userAgent: String) {
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** Looked up ahead not long ago and LRCLIB had nothing timed for it: the fallback is asked straight away. */
+    private fun aheadSaysNone(artist: String, title: String): Boolean {
+        val f = aheadFile(artist, title)
+        return f.isFile && f.length() <= 2 && System.currentTimeMillis() - f.lastModified() < NOT_FOUND_TTL_MS
     }
 
     /** Where a song looked up ahead is kept, by the title and artist [LyricsFormats.query] makes of the player's. */
@@ -96,8 +107,9 @@ class Lrclib(private val dir: File, private val userAgent: String) {
 
     private suspend fun fetch(track: TrackInfo): LrclibRecord? {
         val (artist, title) = LyricsFormats.query(track.title, track.artist)
-        // looked up ahead while it waited in the queue: no request
+        // looked up ahead while it waited in the queue: no request, either way
         fromAhead(artist, title, track)?.let { return it }
+        if (aheadSaysNone(artist, title)) return null
         val q = buildMap {
             put("track_name", title)
             put("artist_name", artist)

@@ -6,6 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,11 +25,79 @@ import org.json.JSONObject
 class MoreLyrics(private val dir: File, private val userAgent: String) {
 
     private val lock = Mutex()
+    private val aheadLock = Mutex()
+    private val aheadDir = File(dir, "ahead")
+
+    /**
+     * Looks up a queued song before it plays, for when LRCLIB has nothing timed: the same song in NetEase, in up to
+     * [AHEAD_VERSIONS] versions of different lengths (a queue gives no length), each with its words. Quiet on any failure.
+     */
+    suspend fun prefetch(title: String, artist: String) = withContext(Dispatchers.IO) {
+        aheadLock.withLock {
+            val (a, t) = LyricsFormats.query(title, artist)
+            if (a.isBlank()) return@withLock
+            val f = aheadFile(a, t)
+            if (f.isFile && (f.length() > 2 || System.currentTimeMillis() - f.lastModified() < Lrclib.NOT_FOUND_TTL_MS)) return@withLock
+            try {
+                // the same artist, as [MoreFormats.pick] takes them when the song plays: the length chooses among them then
+                val versions = search(a, t).filter { LyricsFormats.sameArtist(it.artist, a) }
+                    .sortedByDescending { MoreFormats.sameTitle(it.title, t) }.distinctBy { it.durationMs / 3000 }.take(AHEAD_VERSIONS)
+                val arr = JSONArray()
+                for (v in versions) {
+                    val lines = lyricOf(v.id) ?: continue
+                    if (lines.none { it.text.isNotBlank() }) continue
+                    arr.put(JSONObject().put("d", v.durationMs).put("t", v.title).put("lines", linesJson(lines)))
+                }
+                aheadDir.mkdirs()
+                val tmp = File(aheadDir, f.name + ".tmp")
+                tmp.writeText(arr.toString())
+                tmp.renameTo(f)
+                aheadDir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(Lrclib.AHEAD_FILES)?.forEach { it.delete() }
+            } catch (_: Exception) {
+                // offline, blocked or a changed answer: nothing kept
+            }
+        }
+    }
+
+    /** The version of [track] looked up ahead: of its length within ±3 s, or the first when the player gives no length. */
+    private fun fromAhead(track: TrackInfo): List<LyricLine>? {
+        val (a, t) = LyricsFormats.query(track.title, track.artist)
+        val f = aheadFile(a, t)
+        if (!f.isFile) return null
+        return try {
+            val arr = JSONArray(f.readText())
+            val all = (0 until arr.length()).map { arr.getJSONObject(it) }
+            val v = if (track.durationMs > 0) all.filter { abs(it.optLong("d") - track.durationMs) <= 3000 }.minByOrNull { abs(it.optLong("d") - track.durationMs) }
+            else all.firstOrNull { MoreFormats.sameTitle(it.optString("t"), t) }
+            v?.let { linesOf(it.getJSONArray("lines")) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Looked up ahead not long ago and NetEase had no version of it: nothing to ask. */
+    private fun aheadSaysNone(track: TrackInfo): Boolean {
+        val (a, t) = LyricsFormats.query(track.title, track.artist)
+        val f = aheadFile(a, t)
+        return f.isFile && f.length() <= 2 && System.currentTimeMillis() - f.lastModified() < Lrclib.NOT_FOUND_TTL_MS
+    }
+
+    private fun aheadFile(artist: String, title: String): File {
+        val key = "${artist.trim().lowercase()}|${title.trim().lowercase()}"
+        val h = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(aheadDir, "$h.json")
+    }
 
     /** Timed lyrics, or null when no fallback has them (or the phone is offline). */
     suspend fun lyricsFor(track: TrackInfo): Lyrics.Synced? = withContext(Dispatchers.IO) {
         lock.withLock {
             readCache(track)?.let { return@withLock it.getOrNull() }
+            // looked up ahead while it waited in the queue: no request
+            fromAhead(track)?.let { lines ->
+                writeCache(track, Lyrics.Source.NETEASE, lines)
+                return@withLock Lyrics.Synced(lines, wordSync = lines.any { it.words != null }, source = Lyrics.Source.NETEASE)
+            }
+            if (aheadSaysNone(track)) { writeCache(track, null, emptyList()); return@withLock null }
             var failed = false
             for ((source, fetch) in listOf(Lyrics.Source.NETEASE to ::netease)) {
                 val lines = try {
@@ -51,10 +120,15 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
 
     private fun netease(track: TrackInfo): List<LyricLine>? {
         val (artist, title) = LyricsFormats.query(track.title, track.artist)
+        val song = MoreFormats.pick(search(artist, title), track) ?: return null
+        return lyricOf(song.id)
+    }
+
+    private fun search(artist: String, title: String): List<MoreFormats.Candidate> {
         val form = mapOf("s" to "$artist $title", "type" to "1", "limit" to "10", "offset" to "0")
         val found = JSONObject(request("https://music.163.com/api/cloudsearch/pc", form = form, headers = NETEASE_HEADERS))
-        val songs = found.optJSONObject("result")?.optJSONArray("songs") ?: return null
-        val results = (0 until songs.length()).map { i ->
+        val songs = found.optJSONObject("result")?.optJSONArray("songs") ?: return emptyList()
+        return (0 until songs.length()).map { i ->
             val s = songs.getJSONObject(i)
             val ar = s.optJSONArray("ar") ?: JSONArray()
             MoreFormats.Candidate(
@@ -64,8 +138,10 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
                 durationMs = s.optLong("dt"),
             )
         }
-        val song = MoreFormats.pick(results, track) ?: return null
-        val q = "id=${song.id}&lv=-1&kv=-1&tv=-1&yv=-1&rv=-1"
+    }
+
+    private fun lyricOf(id: String): List<LyricLine>? {
+        val q = "id=$id&lv=-1&kv=-1&tv=-1&yv=-1&rv=-1"
         val l = JSONObject(request("https://music.163.com/api/song/lyric/v1?$q", headers = NETEASE_HEADERS))
         if (l.optBoolean("pureMusic")) return null
         return MoreFormats.netease(l.optJSONObject("lrc")?.optString("lyric"), l.optJSONObject("yrc")?.optString("lyric"))
@@ -117,13 +193,7 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
                 return if (stale) { f.delete(); null } else Result.failure(NoSuchElementException())
             }
             val source = Lyrics.Source.valueOf(o.getString("source"))
-            val arr = o.getJSONArray("lines")
-            val lines = (0 until arr.length()).map { i ->
-                val l = arr.getJSONObject(i)
-                val w = l.optJSONArray("w")
-                LyricLine(l.getLong("s"), if (l.has("e")) l.getLong("e") else null, l.getString("t"),
-                    w?.let { (0 until it.length()).map { j -> it.getJSONArray(j).let { p -> p.getString(0) to p.getLong(1) } } })
-            }
+            val lines = linesOf(o.getJSONArray("lines"))
             f.setLastModified(System.currentTimeMillis())
             Result.success(Lyrics.Synced(lines, wordSync = lines.any { it.words != null }, source = source))
         } catch (e: Exception) {
@@ -137,12 +207,7 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
         val o = JSONObject().put("v", CACHE_VERSION)
         if (source == null) o.put("notFound", true) else {
             o.put("source", source.name)
-            o.put("lines", JSONArray(lines.map { l ->
-                JSONObject().put("s", l.s).put("t", l.text).apply {
-                    l.e?.let { put("e", it) }
-                    l.words?.let { w -> put("w", JSONArray(w.map { JSONArray().put(it.first).put(it.second) })) }
-                }
-            }))
+            o.put("lines", linesJson(lines))
         }
         val f = file(track)
         val tmp = File(dir, f.name + ".tmp")
@@ -151,7 +216,23 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
         dir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(Lrclib.MAX_FILES)?.forEach { it.delete() }
     }
 
+    private fun linesJson(lines: List<LyricLine>) = JSONArray(lines.map { l ->
+        JSONObject().put("s", l.s).put("t", l.text).apply {
+            l.e?.let { put("e", it) }
+            l.words?.let { w -> put("w", JSONArray(w.map { JSONArray().put(it.first).put(it.second) })) }
+        }
+    })
+
+    private fun linesOf(arr: JSONArray) = (0 until arr.length()).map { i ->
+        val l = arr.getJSONObject(i)
+        val w = l.optJSONArray("w")
+        LyricLine(l.getLong("s"), if (l.has("e")) l.getLong("e") else null, l.getString("t"),
+            w?.let { (0 until it.length()).map { j -> it.getJSONArray(j).let { p -> p.getString(0) to p.getLong(1) } } })
+    }
+
     private companion object {
+        /** Versions of different lengths kept per song looked up ahead (each costs one more request). */
+        const val AHEAD_VERSIONS = 3
         /** Raise when the search or the parsing finds more: older "not found" entries are asked again. */
         const val CACHE_VERSION = 1
         val NETEASE_HEADERS = mapOf("Referer" to "https://music.163.com/")
