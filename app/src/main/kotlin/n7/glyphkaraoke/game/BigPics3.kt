@@ -233,18 +233,32 @@ private val PIPS = arrayOf(
 )
 
 private fun dice(b: Buf, t: Double) {
-    val rolling = t < 800
-    val k = tick(t, 95.0)
-    val face = if (rolling) (k * 7 + 3) % 6 else 5
-    // it tumbles: a step aside and up and down by turns, then lands with a bounce
-    val dx = if (rolling) (if (k % 2 == 0) 1 else -1) else 0
-    val dy = if (rolling) (if (k % 3 == 0) -1 else 0) else if (t < 900) 1 else 0
-    val r = if (rolling && k % 2 == 1) 6 else 7
-    val die = Mask().fill { x, y -> abs(x - 12 - dx) <= r && abs(y - 12 - dy) <= r && !(abs(x - 12 - dx) == r && abs(y - 12 - dy) == r) }
+    // it rolls in place: a full turn and a quarter, slowing down, a little past the end and back; a new face at every
+    // quarter turn, six once it stops. Turning about its middle, it never hops aside (it jerked when it did).
+    val q = clamp(t / 900, 0.0, 1.0)
+    val ease = 1 - (1 - q) * (1 - q) * (1 - q)
+    val over = if (t in 900.0..1050.0) sin((t - 900) / 150 * PI) * 0.12 else 0.0
+    val ang = (1 - ease) * 5 * PI / 2 - over
+    val quarter = floor(ang / (PI / 2) + 0.5).toInt()
+    val face = if (quarter == 0) 5 else (quarter * 7 + 2) % 6
+    val r = 6.6 * pop(t)
+    val c = cos(ang)
+    val sn = sin(ang)
+    fun rot(x: Double, y: Double) = doubleArrayOf(12 + x * c - y * sn, 12 + x * sn + y * c)
+    // the body: a square with its corners rounded off, turned
+    val pts = ArrayList<Double>()
+    for (k in 0 until 4) {
+        val ca = intArrayOf(1, -1, -1, 1)[k].toDouble()
+        val cb = intArrayOf(1, 1, -1, -1)[k].toDouble()
+        for ((px, py) in listOf((ca * r) to (cb * (r - 1.4)), (ca * (r - 1.4)) to (cb * r)).let { if (k % 2 == 0) it else it.reversed() }) {
+            val p = rot(px, py); pts += p[0]; pts += p[1]
+        }
+    }
+    val die = Mask().poly(*pts.toDoubleArray())
     val holes = Mask()
     if (t >= 140) {
         val p = PIPS[face]
-        for (i in 0 until p.size / 2) holes.circle(12.0 + dx + p[i * 2] * (r - 3), 12.0 + dy + p[i * 2 + 1] * (r - 3), 1.2)
+        for (i in 0 until p.size / 2) { val at = rot(p[i * 2] * (r - 3), p[i * 2 + 1] * (r - 3)); holes.circle(at[0], at[1], 1.2) }
     }
     die.cut(holes)
     b.shade(die, 0.62, holes)
