@@ -1,6 +1,7 @@
 package n7.glyphkaraoke.game
 
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.pow
 
 /** The pictures an accent word can bring. */
@@ -212,6 +213,27 @@ internal object Words {
         return best
     }
 
+    /** Rows of three lines of the small font, and the LEDs the disc has there: the middle line the widest, like the disc. */
+    val THREE_ROWS = intArrayOf(4, 10, 16)
+    private val THREE_W = intArrayOf(19, 25, 19)
+
+    /** Three lines of the small font split at good hyphenation points, a word with no space only; null when there are none. */
+    fun threeLines(s: String): List<String>? {
+        if (' ' in s) return null
+        val br = breaks(s).filter { breakPen(s, it)!! <= 1 }
+        var best: List<String>? = null
+        var bestScore = Double.MAX_VALUE
+        for (i in br.indices) for (j in i + 1 until br.size) {
+            val parts = listOf(s.substring(0, br[i]), s.substring(br[i], br[j]), s.substring(br[j]))
+            if (parts.any { it.replace("-", "").length < 2 }) continue
+            val w = parts.map { Small.width(it) }
+            if (w.indices.any { w[it] > THREE_W[it] }) continue
+            val sc = (w.max() - w.min()) + (breakPen(s, br[i])!! + breakPen(s, br[j])!!) * 10 + max(0, w[0] - w[1]) + max(0, w[2] - w[1])
+            if (sc < bestScore) { bestScore = sc; best = parts }
+        }
+        return best
+    }
+
     fun layout(text: String, mode: LongWords): List<WordFrame> {
         if (Font.width(text) <= 25) return listOf(WordFrame(listOf(text), null, 1.0))
         // the small font on one line beats any split or scroll ("ХОЧЕШЬ" whole); two big lines beat two small ones
@@ -220,6 +242,8 @@ internal object Words {
             twoLines(text)?.let { return listOf(WordFrame(listOf(it.first, it.second), null, 1.0)) }
             twoLines(text, small = true)?.let { return listOf(WordFrame(listOf(it.first, it.second), null, 1.0, small = true)) }
         }
+        // three small lines before a marquee: the whole word at once beats it going past in pieces
+        if (mode == LongWords.MIX) threeLines(text)?.let { return listOf(WordFrame(it, null, 1.0, small = true)) }
         if (mode == LongWords.MIX || mode == LongWords.MARQUEE) return listOf(WordFrame(emptyList(), text, 1.0))
         val parts = chunk(text, 25)
         val len = { p: String -> p.removeSuffix("-").length }
@@ -265,5 +289,5 @@ internal object Words {
     }
 }
 
-/** One picture of a word on the matrix: one or two lines (in the [small] font when the big one does not fit), or a marquee; [f] is its share of the word's time. */
+/** One picture of a word on the matrix: one, two or three lines (in the [small] font when the big one does not fit), or a marquee; [f] is its share of the word's time. */
 internal class WordFrame(val lines: List<String>, val marquee: String?, val f: Double, val small: Boolean = false)

@@ -260,6 +260,23 @@
     }
     return best;
   }
+  // three lines of the small font, a word with no space only: rows 4..8, 10..14, 16..20 hold 19, 25 and 19 LEDs of the disc;
+  // the middle line the widest, like the disc. Before a marquee: the whole word at once beats it going past in pieces.
+  const THREE_ROWS = [4, 10, 16], THREE_W = [19, 25, 19];
+  function threeLines(s) {
+    if (s.includes(' ')) return null;
+    const br = breaks(s).filter(p => breakPen(s, p) <= 1);
+    let best = null;
+    for (let i = 0; i < br.length; i++) for (let j = i + 1; j < br.length; j++) {
+      const parts = [s.slice(0, br[i]), s.slice(br[i], br[j]), s.slice(br[j])];
+      if (parts.some(q => q.replace(/-/g, '').length < 2)) continue;
+      const w = parts.map(q => textWidth(q, true));
+      if (w.some((x, k) => x > THREE_W[k])) continue;
+      const sc = Math.max(...w) - Math.min(...w) + (breakPen(s, br[i]) + breakPen(s, br[j])) * 10 + Math.max(0, w[0] - w[1]) + Math.max(0, w[2] - w[1]);
+      if (!best || sc < best.sc) best = { parts, sc };
+    }
+    return best && best.parts;
+  }
   // frames of one item: [{lines:[..] | marquee, f: share of time}]
   function layout(text, mode) {
     if (textWidth(text) <= 25) return [{ lines: [text], f: 1 }];
@@ -269,7 +286,7 @@
       const t = twoLines(text); if (t) return [{ lines: [t.a, t.b], f: 1 }];
       const u = twoLines(text, true); if (u) return [{ lines: [u.a, u.b], f: 1, small: true }];
     }
-    if (mode === 'mix') return [{ marquee: text, f: 1 }];
+    if (mode === 'mix') { const v = threeLines(text); return [v ? { lines: v, f: 1, small: true } : { marquee: text, f: 1 }]; }
     if (mode === 'marquee') return [{ marquee: text, f: 1 }];
     const parts = chunk(text, 25);
     const len = p => p.replace(/-$/, '').length;
@@ -400,7 +417,7 @@
     const f = it.frames;
     if (f.length > 1) return f.length * 260;
     if (f[0].marquee) return 450 + (textWidth(f[0].marquee) - 25) * 22;
-    if (f[0].small) return f[0].lines.length === 2 ? 520 : 250;
+    if (f[0].small) return f[0].lines.length === 3 ? 650 : f[0].lines.length === 2 ? 520 : 250;
     if (f[0].lines.length === 2) return 420;
     return 0;
   }
@@ -2049,8 +2066,12 @@
       const smd = sm || (tr === 'grow' && tau < Math.min(300, D * 0.25)) || (tr === 'shrink' && tau >= Math.min(400, D * 0.35));
       const w = textWidth(fr.lines[0], smd); drawText(tmp, fr.lines[0], Math.floor((25 - w) / 2) + dx, (smd ? 10 : 9) + oy, v, dyFor(fr.lines[0]), nMax, smd, swayFor(fr.lines[0]));
     } else {
-      const n0 = count(fr.lines[0]);
-      fr.lines.forEach((s, j) => drawText(tmp, s, Math.floor((25 - textWidth(s, sm)) / 2) + dx, (j ? 13 : sm ? 7 : 5) + oy, v, dyFor(s), j ? Math.max(0, nMax - n0) : Math.min(nMax, n0), sm, swayFor(s)));
+      let n0 = 0; // letters on the lines above: a typed word goes on from the line before
+      fr.lines.forEach((s, j) => {
+        const y = fr.lines.length === 3 ? THREE_ROWS[j] : j ? 13 : sm ? 7 : 5;
+        drawText(tmp, s, Math.floor((25 - textWidth(s, sm)) / 2) + dx, y + oy, v, dyFor(s), Math.max(0, nMax - n0), sm, swayFor(s));
+        n0 += count(s);
+      });
     }
     if (style === 'dissolve') for (let i = 0; i < 625; i++) if (hash(i * 7 + it.s) > 0.35 + 0.65 * k) tmp[i] = 0;
     if (style === 'wipe') { // from the word's own left edge
@@ -2207,7 +2228,7 @@
       tags.push('скороговорка: точки считают слова');
     }
     if (it.held && !it.acc && !tr && !inv) {
-      const L = Math.round(11 * clamp(tau / D, 0, 1)), y = one ? 17 : sm ? 20 : 21;
+      const L = Math.round(11 * clamp(tau / D, 0, 1)), y = one ? 17 : fr.lines && fr.lines.length === 3 ? 22 : sm ? 20 : 21;
       for (let x = 12 - L; x <= 12 + L; x++) put(dec, x, y, 0.55);
       tags.push(one ? 'тянется: полоса и вибрато последней буквы' : 'тянется: полоса растёт');
     }
@@ -2222,6 +2243,7 @@
     }
     if (fr.marquee) tags.push('длинное слово: бегущая строка');
     else if (fr.lines.length === 2) tags.push('длинное слово: две строки');
+    else if (fr.lines.length === 3) tags.push('длинное слово: три строки');
     if (it.frames.length > 1) tags.push('длинное слово: по слогам');
     if (it.raw.includes(' ')) tags.push('быстрые слова склеены');
     labels.push(...tags);

@@ -168,12 +168,12 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
 
     private fun lineKey(text: String) = Words.low(text).replace(Regex("[^a-zа-яіїєґў ]"), "").replace(Regex("\\s+"), " ").trim()
 
-    /** Marquee: 450 ms plus 22 ms for every LED that scrolls past; pieces 260 ms each; two lines 420 ms; the small font 250 / 520 ms. */
+    /** Marquee: 450 ms plus 22 ms for every LED that scrolls past; pieces 260 ms each; two lines 420 ms; the small font 250 / 520 / 650 ms. */
     private fun readTime(it: Item): Long {
         val f = it.frames
         if (f.size > 1) return f.size * 260L
         f[0].marquee?.let { return 450L + (Font.width(it) - 25) * 22L }
-        if (f[0].small) return if (f[0].lines.size == 2) 520 else 250
+        if (f[0].small) return when (f[0].lines.size) { 3 -> 650; 2 -> 520; else -> 250 }
         if (f[0].lines.size == 2) return 420
         return 0
     }
@@ -762,9 +762,11 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         val w = f1.width(fr.lines[0])
         f1.draw(tmp, fr.lines[0], floor((25 - w) / 2.0).toInt() + dx, (if (smd) 10 else 9) + oy, v, dyFor(fr.lines[0]), nMax, swayFor(fr.lines[0]))
     } else {
-        val n0 = Font.count(fr.lines[0])
+        var n0 = 0 // letters on the lines above: a typed word goes on from the line before
         fr.lines.forEachIndexed { j, s ->
-            face.draw(tmp, s, floor((25 - face.width(s)) / 2.0).toInt() + dx, (if (j > 0) 13 else if (sm) 7 else 5) + oy, v, dyFor(s), if (j > 0) max(0, nMax - n0) else min(nMax, n0), swayFor(s))
+            val y = if (fr.lines.size == 3) Words.THREE_ROWS[j] else if (j > 0) 13 else if (sm) 7 else 5
+            face.draw(tmp, s, floor((25 - face.width(s)) / 2.0).toInt() + dx, y + oy, v, dyFor(s), max(0, nMax - n0), swayFor(s))
+            n0 += Font.count(s)
         }
     }
     val ta = tmp.a
@@ -936,7 +938,7 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
     if (it.seqN > 0 && !inv) for (j in 0 until it.seqN) dec.put(12 - (it.seqN - 1) + 2 * j, 21, if (j == it.seq) 0.95 else if (j < it.seq) 0.3 else 0.12)
     if (it.held && pic == null && tr == null && !inv) {
         val l = rnd(11 * clamp(tau / dd, 0.0, 1.0))
-        val y = if (one) 17 else if (sm) 20 else 21
+        val y = if (one) 17 else if (fr.lines.size == 3) 22 else if (sm) 20 else 21
         for (x in 12 - l..12 + l) dec.put(x, y, 0.55)
     }
     if (it.chorus && !inv && it.first && tau < 350) Grid.RIM.forEach { c -> dec.put(c.x, c.y, 0.9 * (1 - tau / 350)) }
