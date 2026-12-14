@@ -267,11 +267,8 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = left)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = right)
                         }
-                        // the board of pause animations: the whole width under both columns, eight tiles to a row
-                        AnimationsBoard(Modifier.fillMaxWidth())
                     } else {
                         left()
-                        AnimationsBoard(Modifier.fillMaxWidth())
                         right()
                     }
                     MoreFromN7(Modifier.fillMaxWidth())
@@ -441,12 +438,9 @@ private fun ControlButton(icon: Int, label: String, size: Dp, main: Boolean = fa
 
 @Composable
 private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
-    var fx by rememberSaveable { mutableStateOf(settings.fx) }
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.settings_title))
-            SwitchRow(stringResource(R.string.setting_fx), fx) { fx = it; settings.fx = it; onChanged() }
-            N7Divider()
             BeatRow(settings, onChanged)
         }
     }

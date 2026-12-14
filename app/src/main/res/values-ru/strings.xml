@@ -48,36 +48,11 @@
     <string name="lyrics_none">Слов не нашлось</string>
 
     <string name="settings_title">Настройки</string>
-    <string name="setting_fx">Картинки и анимации</string>
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
     <string name="supporter_perk">Сердце в конце песни</string>
     <!-- The board of the pause animations -->
-    <string name="board_title">Анимации в паузах</string>
-    <string name="inter_ripple">Круги</string>
-    <string name="inter_vinyl">Винил</string>
-    <string name="inter_eq">Спектр</string>
-    <string name="inter_warp">Звёзды</string>
-    <string name="inter_comet">Комета</string>
-    <string name="inter_fireworks">Салют</string>
-    <string name="inter_spiral">Спираль</string>
-    <string name="inter_ecg">Пульс</string>
-    <string name="inter_rain">Дождь</string>
-    <string name="inter_cube">Куб</string>
-    <string name="inter_wave">Волна</string>
-    <string name="inter_tennis">Теннис</string>
-    <string name="inter_globe">Глобус</string>
-    <string name="inter_radar">Радар</string>
-    <string name="inter_matrix">Код</string>
-    <string name="inter_dna">ДНК</string>
-    <string name="inter_lava">Лава</string>
-    <string name="inter_snake">Змейка</string>
-    <string name="inter_cradle">Маятник</string>
-    <string name="inter_tunnel">Тоннель</string>
-    <string name="inter_kaleido">Мозаика</string>
-    <string name="inter_flame">Пламя</string>
-    <string name="inter_ufo">НЛО</string>
     <string name="widgets_title">Виджеты</string>
     <string name="widget_add">Добавить на рабочий стол</string>
     <string name="widget_placed">Уже на рабочем столе</string>
@@ -87,5 +62,4 @@
     <string name="widget_kind_matrix_text">Только слова и анимации; нажатие — пауза</string>
     <string name="widget_kind_line">Строка · 4×1</string>
     <string name="widget_kind_line_text">Только строка, которую поют; нажатие — на весь экран</string>
-    <string name="board_hint">Все играют в паузах. Нажми, чтобы посмотреть.</string>
 </resources>
