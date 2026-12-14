@@ -66,8 +66,18 @@ class ScenesTest {
         val pool = Inter.pool(own = true)
         assertEquals(Inter.UFO, pool[0])
         assertEquals(Inter.FLAME, pool[2])
-        assertEquals(Inter.entries.toSet(), pool.toSet())
+        assertEquals(Inter.entries.toSet() - Inter.SUPPORTER.toSet(), pool.toSet())
         assertEquals(Inter.BASIC, Inter.pool(own = false))
+    }
+
+    @Test
+    fun `the supporters' scenes come only with the purchase`() {
+        assertEquals(Inter.entries.toSet(), Inter.pool(own = true, supporter = true).toSet())
+        assertTrue(Inter.SUPPORTER.none { it in Inter.pool(own = true) })
+        val opt = SongOptions(scenes = true, noTitle = true)
+        fun inters(o: SongOptions) = Song.build(SongSource("T", "A", 600_000, emptyList()), o).fx.filter { it.type == FxType.INTER }.map { it.inter }.toSet()
+        assertTrue(Inter.SUPPORTER.none { it in inters(opt) })
+        assertTrue(Inter.SUPPORTER.any { it in inters(opt.copy(supporter = true)) })
     }
 
     @Test

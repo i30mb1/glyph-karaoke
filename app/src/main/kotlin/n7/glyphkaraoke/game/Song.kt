@@ -33,6 +33,8 @@ data class SongOptions(
     val grid: BeatGrid? = null,
     /** The words of the app's own pictures ([OWN_ACCENT_RULES]); false: only the prototype's dictionary (the parity tests). */
     val ownWords: Boolean = true,
+    /** Bought "Угостить кофе": the supporters' pause scenes ([Inter.SUPPORTER]) join the rotation. */
+    val supporter: Boolean = false,
 )
 
 /**
@@ -373,7 +375,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         // a song has few wordless pauses: each song deals them in its own order and with its own looks (from its title), so
         // songs differ (in one fixed order every song showed the same runs: tennis, globe, radar, code...)
         val rot = song.title.sumOf { it.code }
-        val order = Inter.pool(opt.scenes).sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
+        val order = Inter.pool(opt.scenes, opt.supporter).sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
         var np = 0
         val looks = HashMap<Inter, Int>()
         fun pick(): Pair<Inter, Int> {

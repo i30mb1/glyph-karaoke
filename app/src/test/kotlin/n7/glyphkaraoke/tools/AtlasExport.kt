@@ -85,7 +85,7 @@ class AtlasExport {
         addAll(pictures())
         addAll(pauses())
         // in the order they take turns in the app
-        for (k in Inter.pool(own = true)) {
+        for (k in Inter.pool(own = true, supporter = true)) {
             add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
             // its other looks, dealt in turn through a song
             for (v in 1 until (INTER_LOOKS[k] ?: 1)) add(Clip("inter_" + k.name.lowercase() + "_" + (v + 1), "inter", INTER_RU.getValue(k) + " — вид ${v + 1}",
@@ -421,6 +421,8 @@ class AtlasExport {
             Inter.LIGHTHOUSE to "Маяк",
             Inter.JELLYFISH to "Медуза", Inter.TRAIN to "Ночной поезд", Inter.WHEEL to "Колесо обозрения", Inter.MIC to "Микрофон",
             Inter.JAR to "Светлячки в банке",
+            Inter.BAND to "Рок-группа · поддержавшим", Inter.DJ to "DJ · поддержавшим", Inter.CROWD to "Зал · поддержавшим",
+            Inter.PET to "Питомец танцует · поддержавшим", Inter.CHOIR to "Кошачий хор · поддержавшим", Inter.KARAOKE to "Караоке-бар · поддержавшим",
         )
 
         val EXIT_RU = mapOf(

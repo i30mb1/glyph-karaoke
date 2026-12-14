@@ -192,9 +192,10 @@ class KaraokeEngine(
                 null -> null
                 // lines without word times go on the beat heard, if there is one
                 is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, end, lyrics.lines, cover),
-                    options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid))
+                    options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid,
+                        supporter = supporter))
                 // no words: the title once, then interludes back to back
-                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options)
+                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(supporter = supporter))
             }
         }) { built ->
             // a newer song was asked for, or the player moved on

@@ -23,7 +23,10 @@ enum class Inter {
 
     // More of the app's own scenes, 15.12.2026 (Scenes2.kt, Scenes3.kt).
     BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE,
-    JELLYFISH, TRAIN, WHEEL, MIC, JAR;
+    JELLYFISH, TRAIN, WHEEL, MIC, JAR,
+
+    // For supporters only (owner, 15.12.2026: the perk of "Угостить кофе"), StageScenes1.kt and StageScenes2.kt.
+    BAND, DJ, CROWD, PET, CHOIR, KARAOKE;
 
     companion object {
         /** The rotation of the prototype, in its order (the parity tests build songs with it). */
@@ -32,9 +35,16 @@ enum class Inter {
         /** The app's own animations: they join the rotation in the app. */
         val OWN = listOf(UFO, FLAME, BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE, JELLYFISH, TRAIN, WHEEL, MIC, JAR)
 
-        /** What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone). */
-        fun pool(own: Boolean): List<Inter> = buildList {
-            val extra = if (own) OWN else emptyList()
+        /** The scenes a supporter gets on top: they join the rotation only after the purchase. */
+        val SUPPORTER = listOf(BAND, DJ, CROWD, PET, CHOIR, KARAOKE)
+
+        /**
+         * What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone), and the
+         * supporters' scenes among the app's own when [supporter].
+         */
+        fun pool(own: Boolean, supporter: Boolean = false): List<Inter> = buildList {
+            val extra = if (!own) emptyList() else if (supporter) OWN.zip(SUPPORTER + List(OWN.size - SUPPORTER.size) { null })
+                .flatMap { (a, b) -> listOfNotNull(a, b) } else OWN
             for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
         }
     }
@@ -54,6 +64,8 @@ internal val EXIT: Map<Inter, String> = mapOf(
     Inter.UFO to "rise", Inter.FLAME to "sink",
     Inter.BIRDS to "rise", Inter.WHALE to "sink", Inter.CAT to "iris", Inter.ROCKET to "rise", Inter.LIGHTHOUSE to "sweep",
     Inter.JELLYFISH to "rise", Inter.TRAIN to "slide", Inter.WHEEL to "sweep", Inter.MIC to "sink", Inter.JAR to "dissolve",
+    // the supporters'
+    Inter.BAND to "split", Inter.DJ to "slide", Inter.CROWD to "sink", Inter.PET to "rise", Inter.CHOIR to "dissolve", Inter.KARAOKE to "iris",
 )
 
 /** Draws [src] leaving [how] into [b]; [q] 0..1 how far it has gone. */
@@ -157,6 +169,8 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
         Inter.UFO, Inter.FLAME -> scene(kind, b, t, d, beat, f)
         Inter.BIRDS, Inter.WHALE, Inter.CAT, Inter.ROCKET, Inter.LIGHTHOUSE -> scene2(kind, b, t, d, beat, f)
         Inter.JELLYFISH, Inter.TRAIN, Inter.WHEEL, Inter.MIC, Inter.JAR -> scene3(kind, b, t, beat, f)
+        Inter.BAND, Inter.DJ, Inter.CROWD -> stage1(kind, b, t, d, beat, f)
+        Inter.PET, Inter.CHOIR, Inter.KARAOKE -> stage2(kind, b, t, d, beat, f)
     }
 }
 
