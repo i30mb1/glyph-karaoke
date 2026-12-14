@@ -218,7 +218,7 @@ class AtlasExport {
         assertEquals("«$word» should bring $p", p, s.items.single().pic)
         // its other looks: the same word every 11 s (one big picture in 10 s at most), the clip shows the k-th time
         val n = PIC_LOOKS[p] ?: 1
-        val again = song((0 until n).map { k -> line(300 + k * 11_000L, 1900 + k * 11_000L, word) }, 3900 + (n - 1) * 11_000L)
+        val again = song((0 until n).map { k -> line(300 + k * 11_000L, 1900 + k * 11_000L, word) }, 3900 + (n - 1) * 11_000L, opt().copy(dealLooks = false))
         listOf(Clip("pic_" + p.name.lowercase(), "pict", word, list, frames(s))) + (1 until n).map { v ->
             assertEquals("the ${v + 1}th $p is its look $v", v, again.items[v].pv)
             Clip("pic_" + p.name.lowercase() + "_" + (v + 1), "pict", "$word — вид ${v + 1}", LOOKS_RU.getValue(p)[v - 1],

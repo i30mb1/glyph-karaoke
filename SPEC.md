@@ -219,6 +219,13 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   often a picture comes up (`MoreLooks*.kt`); the heart, in 186 of the owner's 216 songs, has sixteen (`HeartLooks.kt`, 15.12.2026:
   Cupid's arrow, a padlock and key, a heart on fogged glass, puzzle halves, loading to 100 %, a sprout, cupped hands, fireworks,
   bubbles, a love letter, each small round the word and big in the pause).
+  **Which look** (`LookDeal.kt`, owner 15.12.2026: «ратировать правильно а не рандомно»; before, every song started on the first
+  look, so the first heart of every song was the same): a hint in the line first (`HINTS`: «половинка» the puzzle heart, «ключ»
+  the padlock, «стрела» the arrow, «держу» the hands, «овцы» the sheep on the moon, «зонт» the umbrella...), then the chorus gets
+  the heart's loud looks (beating, two meeting, arrow, puzzle, loading, fireworks) and a verse the quiet ones, else a look not shown
+  yet: what the last songs showed is kept (`LookShelf`, the `looks` key of the `pictures` file), so a song goes on where the last
+  stopped and every look comes round before any comes again. Never the same look twice in a row; the same track gets the same
+  looks on every surface. The prototype deals in turn (`ownWords` off), and so does the atlas (`dealLooks` off) to show each look.
   During the word the decoration runs in the empty caps above and below; on a two-line word there is no room, so none. A line with an
   accent word anywhere in it (the last such word counts) and ≥ 600 ms of pause after it: a full-disc picture for up to 1.7 s; the same
   picture twice running only 10 s apart (13.12.2026: before, only a line's last word could bring it, 3 pictures a song on the owner's
