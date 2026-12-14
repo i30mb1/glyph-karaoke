@@ -34,7 +34,9 @@ class CenteringTest {
         val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE, Pic.HOME, Pic.GLASS, Pic.SMOKE, Pic.HAND)
         for (p in Pic.entries) check("$p", middle(1700.0) { b, t -> pict(p, b, t, 1700.0) }, p !in upright)
         // The equalizer, flame, the saucer, the sea with its boat and the pond (a drop falls into it) stand on a floor; the comet, fireworks and rain fly in from outside.
-        val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.COMET, Inter.WARP, Inter.RAIN, Inter.WAVE, Inter.RIPPLE)
+        val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.COMET, Inter.WARP, Inter.RAIN, Inter.WAVE, Inter.RIPPLE,
+            // the train runs on its rails, the wheel, the microphone and the jar stand on the ground
+            Inter.TRAIN, Inter.WHEEL, Inter.MIC, Inter.JAR)
         // up to where it starts to leave: leaving, it moves off on purpose (sinks, slides, splits)
         for (k in Inter.entries) check("$k", middle(7500.0) { b, t -> inter(k, b, t, 8000.0, beat = t / 500) }, k !in grounded)
         assertTrue(off.joinToString("\n"), off.isEmpty())
