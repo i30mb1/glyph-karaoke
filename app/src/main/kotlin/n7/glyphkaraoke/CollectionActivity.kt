@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -40,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,7 +65,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import n7.glyph.ui.components.GlyphMatrix
 import n7.glyph.ui.components.N7Card
 import n7.glyph.ui.matrix.Cell
@@ -99,6 +105,13 @@ private fun CollectionScreen(onBack: () -> Unit) {
     var playing by rememberSaveable { mutableStateOf<String?>(null) }
     var taps by rememberSaveable { mutableStateOf(0) }
     val grid = rememberLazyGridState()
+    // every still drawn once, off the main thread, as soon as the screen opens: scrolling then only shows ready bitmaps
+    val tilePx = with(LocalDensity.current) { TILE_MATRIX.roundToPx() }
+    LaunchedEffect(found, tilePx) {
+        withContext(Dispatchers.Default) {
+            for (pic in order) found[pic].let { f -> TileArt.draw(pic, if (f != null) firstLook(pic, f) else 0, f != null, tilePx) }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = N7Colors.Ground) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars), contentAlignment = Alignment.TopCenter) {
@@ -175,7 +188,11 @@ private fun PicTile(pic: Pic, found: Found?, playing: Boolean, taps: Int, onClic
     // the looks seen, in turn: every tap plays the next one
     val seenLooks = remember(found) { (0 until looks).filter { found != null && found.looks and (1 shl it) != 0 }.ifEmpty { listOf(0) } }
     val look = seenLooks[taps % seenLooks.size]
-    val still = remember(pic, found != null) { cells(if (found != null) PicTiles.still(pic, seenLooks.first()) else PicTiles.silhouette(pic)) }
+    val px = with(LocalDensity.current) { TILE_MATRIX.roundToPx() }
+    val stillLook = seenLooks.first()
+    val still by produceState(TileArt.cached(pic, stillLook, found != null, px), pic, stillLook, found != null, px) {
+        if (value == null) value = withContext(Dispatchers.Default) { TileArt.draw(pic, stillLook, found != null, px) }
+    }
     val live by produceState<List<Cell>?>(null, playing, taps) {
         if (!playing) { value = null; return@produceState }
         val start = withFrameNanos { it }
@@ -205,7 +222,14 @@ private fun PicTile(pic: Pic, found: Found?, playing: Boolean, taps: Int, onClic
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
-        GlyphMatrix(cells = live ?: still, modifier = Modifier.size(TILE_MATRIX), lens = false, glow = false)
+        // the live matrix only while it plays; a ready bitmap otherwise (a matrix per tile stuttered the scrolling)
+        val now = live
+        val art = still
+        when {
+            now != null -> GlyphMatrix(cells = now, modifier = Modifier.size(TILE_MATRIX), lens = false, glow = false)
+            art != null -> Image(art, contentDescription = null, modifier = Modifier.size(TILE_MATRIX))
+            else -> Spacer(Modifier.size(TILE_MATRIX))
+        }
         if (found == null) {
             Text("?", style = N7Type.BodyS, color = N7Colors.InkSubtle, textAlign = TextAlign.Center)
         } else {
@@ -258,10 +282,17 @@ private const val RECENT = 4
 
 @Composable
 private fun MiniPic(pic: Pic, found: Found, size: Dp) {
-    val look = (0 until FoundPics.looks(pic)).firstOrNull { found.looks and (1 shl it) != 0 } ?: 0
-    val still = remember(pic, look) { cells(PicTiles.still(pic, look)) }
-    GlyphMatrix(cells = still, modifier = Modifier.size(size), lens = false, glow = false)
+    val look = firstLook(pic, found)
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val still by produceState(TileArt.cached(pic, look, true, px), pic, look, px) {
+        if (value == null) value = withContext(Dispatchers.Default) { TileArt.draw(pic, look, true, px) }
+    }
+    val art = still
+    if (art != null) Image(art, contentDescription = null, modifier = Modifier.size(size)) else Spacer(Modifier.size(size))
 }
+
+/** The first look of [pic] that was seen: the one its still shows. */
+private fun firstLook(pic: Pic, found: Found): Int = (0 until FoundPics.looks(pic)).firstOrNull { found.looks and (1 shl it) != 0 } ?: 0
 
 private fun cells(frame: FloatArray): List<Cell> = buildList {
     for (i in frame.indices) if (frame[i] > 0f) add(Cell(i % 25, i / 25, frame[i].coerceIn(0.12f, 1f)))
