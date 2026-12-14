@@ -81,7 +81,7 @@ internal fun decoMore4(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
             for (y in 18..23) { b.put(11 - d, y, 0.7); b.put(13 + d, y, 0.7) }
             if (d == 0) for ((x, y) in listOf(9 to 17, 15 to 17, 12 to 16)) b.put(x, y, 0.8)
         }
-        else -> return false
+        else -> return decoHeart(pic, pv, b, t)
     }
     return true
 }
@@ -96,7 +96,7 @@ internal fun bigMore4(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
         "THINK4" -> book(b, t)
         "HAND1" -> holdHands(b, t)
         "HAND2" -> clap(b, t)
-        else -> return false
+        else -> return bigHeart(pic, pv, b, t)
     }
     return true
 }
