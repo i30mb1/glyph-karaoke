@@ -13,6 +13,7 @@ enum class Pic {
     WISH, SAD, ALONE, EAR, DISCO,
     THINK, HAND, CITY, FRIEND,
     GIRL, BOY, PEOPLE, SORRY, BELIEVE, NAME, VOICE, WINDOW, ROOM, WOUND, STEPS, MOVIE, PAST, RAINBOW, AUTUMN,
+    KISS, HUG, RING, MISS, BABY, MOM, FEEL,
 }
 
 /** What the meaning of a word does to its own letters ("падаю" drops them one by one, "снова" echoes). */
@@ -270,7 +271,8 @@ internal object Words {
         var wave = false
         for (t in tokens(raw)) {
             if (pic == null) {
-                for (r in ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
+                if (own) for (r in OWN_FIRST_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
+                if (pic == null) for (r in ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
                 if (pic == null && own) for (r in OWN_ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
             }
             if (trick == null) {
