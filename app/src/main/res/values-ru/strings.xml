@@ -11,6 +11,8 @@
     <string name="setup_button">Включить</string>
 
     <string name="stage_description">Игрушка вживую</string>
+    <string name="stage_open">На весь экран</string>
+    <string name="stage_close">Закрыть</string>
 
     <string name="control_prev">Предыдущая песня</string>
     <string name="control_play">Играть</string>

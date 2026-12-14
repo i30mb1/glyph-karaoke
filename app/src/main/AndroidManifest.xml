@@ -29,6 +29,12 @@
             </intent-filter>
         </activity>
 
+        <!-- The toy on the whole screen, for a phone on a stand. Not recreated on turning or resizing: the matrix keeps playing. -->
+        <activity
+            android:name=".StageActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+
         <!-- The karaoke toy. No aod_support: words need a live frame rate, one frame a minute shows nothing useful. -->
         <service
             android:name=".toy.KaraokeToyService"

@@ -14,6 +14,8 @@
     <string name="setup_button">Turn on</string>
 
     <string name="stage_description">The toy, live</string>
+    <string name="stage_open">Full screen</string>
+    <string name="stage_close">Close</string>
 
     <string name="control_prev">Previous song</string>
     <string name="control_play">Play</string>

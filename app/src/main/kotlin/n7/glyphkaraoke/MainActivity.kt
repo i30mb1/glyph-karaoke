@@ -228,6 +228,12 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             contentDescription = stringResource(R.string.stage_description),
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        N7Button(
+                            text = stringResource(R.string.stage_open),
+                            variant = N7ButtonVariant.Secondary,
+                            onClick = { context.startActivity(Intent(context, StageActivity::class.java)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         NowPlayingCard(access)
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
@@ -324,7 +330,7 @@ private fun <T : Any> heldFor(value: T?, ms: Long): T? {
 
 /** Back, play/pause, next for the player that plays. Back in most players first goes to the start of the song. */
 @Composable
-private fun PlayerControls(playback: Playback, modifier: Modifier = Modifier) {
+internal fun PlayerControls(playback: Playback, modifier: Modifier = Modifier) {
     // loading the next song counts as playing: the button does not blink on every skip
     val playing = playback.playing || playback.starting
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
