@@ -134,18 +134,7 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
                 }
             }
         }
-        // the stars rush at us on every beat and slow down till the next
-        Inter.WARP -> {
-            val tw = lurch(beat) * 500
-            for (j in 0 until 36) {
-                val th = hash(j) * 2 * PI
-                val sp = 0.006 + hash(j + 7) * 0.01
-                val r = (tw * sp + hash(j + 3) * 13) % 13
-                val v = clamp(r / 11, 0.15, 1.0) * (0.65 + 0.35 * k) * f
-                b.put(rnd(12 + r * cos(th)), rnd(12 + r * sin(th)), v)
-                if (r > 5) b.put(rnd(12 + (r - 1.2) * cos(th)), rnd(12 + (r - 1.2) * sin(th)), v * 0.45)
-            }
-        }
+        Inter.WARP -> cockpit(b, beat, f)
         Inter.COMET -> orbit(b, beat, f)
         Inter.FIREWORKS -> fireworks(b, beat, f)
         Inter.SPIRAL -> galaxy(b, beat, f)
@@ -160,56 +149,22 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
         Inter.LAVA -> lava(b, t, beat, f)
         Inter.SNAKE -> snakeGame(b, beat, f)
         Inter.CRADLE -> cradle(b, beat, f)
-        Inter.MATRIX, Inter.DNA, Inter.TUNNEL, Inter.KALEIDO -> jolted(kind, b, lurch(beat) * 500, f * (0.7 + 0.3 * k))
+        Inter.DNA -> helix(b, beat, f)
+        Inter.TUNNEL -> subway(b, beat, f)
+        Inter.KALEIDO -> kaleidoscope(b, beat, f)
+        Inter.MATRIX -> matrix(b, lurch(beat) * 500, f * (0.7 + 0.3 * k))
         Inter.UFO, Inter.FLAME -> scene(kind, b, t, d, beat, f)
     }
 }
 
 /**
- * Four of the ten pause animations added after the prototype's eleven, as the prototype draws them at [t] ms: the app feeds them
- * a time that lurches on the beat ([lurch]), so they jolt forward on every beat and ease into the next. The other six and four
- * of the eleven are redrawn soft, each with its little story (PauseArt.kt).
+ * The digital rain: the picture of "code" for a whole pause, fed a time that lurches on the beat ([lurch]) so it jolts forward
+ * on every beat. Every other pause animation is drawn with its own little story (PauseArt.kt, StarterArt.kt, LateArt.kt).
  */
-private fun jolted(kind: Inter, b: Buf, t: Double, f: Double) {
-    when (kind) {
-            Inter.MATRIX -> { // the picture of "code", for a whole pause
-                val tmp = Buf()
-                pict(Pic.CODE, tmp, t, 1e9)
-                for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, tmp.a[i] * f)
-            }
-            Inter.DNA -> for (x in 0 until 25) { // a double helix turns: the strand in front is the brighter one
-                val ph = x * 0.45 - t * 0.004
-                val sn = sin(ph)
-                val z = cos(ph)
-                val y1 = 12 + 7 * sn
-                val y2 = 12 - 7 * sn
-                if (x % 3 == 0) b.soft(x.toDouble(), y1, x.toDouble(), y2, 0.2 * f)
-                // soft, between rows: the strands glide instead of stepping; the one behind dims further
-                b.dot(x.toDouble(), y1, (0.55 + 0.45 * z) * f); b.dot(x.toDouble(), y2, (0.55 - 0.4 * z) * f)
-            }
-            Inter.TUNNEL -> Grid.each { x, y -> // square frames fly at you, turning
-                val dx = x - 12
-                val dy = y - 12
-                var v = 0.0
-                for (k in 0 until 4) {
-                    val sz = (t * 0.006 + k * 3.5) % 14
-                    val a = t * 0.0006 + sz * 0.07
-                    val u = dx * cos(a) + dy * sin(a)
-                    val w = -dx * sin(a) + dy * cos(a)
-                    if (abs(max(abs(u), abs(w)) - sz) < 0.55) v = max(v, 0.25 + 0.75 * sz / 14)
-                }
-                if (v != 0.0) b.put(x, y, v * f)
-            }
-            Inter.KALEIDO -> Grid.each { x, y -> // a kaleidoscope: eight mirrored sectors
-                val ax = abs(x - 12)
-                val ay = abs(y - 12)
-                val p = min(ax, ay)
-                val q = max(ax, ay)
-                val v = sin(p * 0.9 + t * 0.003) + sin(q * 0.7 - t * 0.004) + sin((p + q) * 0.5 + t * 0.002)
-                if (v > 0.8) b.put(x, y, min(1.0, 0.4 + 0.3 * (v - 0.8)) * f)
-            }
-        else -> {}
-    }
+private fun matrix(b: Buf, t: Double, f: Double) {
+    val tmp = Buf()
+    pict(Pic.CODE, tmp, t, 1e9)
+    for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, tmp.a[i] * f)
 }
 
 /** Rings running out from the middle, smoothly, three at a time (the flash on a word, as the prototype draws it). */
