@@ -16,7 +16,7 @@ import kotlin.math.sin
  */
 
 /** The looks the app draws its own way: (picture, look from 1). */
-internal val OWN_LOOKS: Set<Pair<Pic, Int>> = setOf(Pic.HEART, Pic.NOTE, Pic.MOON, Pic.EYES, Pic.SMILE).flatMap { listOf(it to 1, it to 2) }.toSet()
+internal val OWN_LOOKS: Set<Pair<Pic, Int>> = setOf(Pic.HEART, Pic.NOTE, Pic.MOON, Pic.EYES, Pic.SMILE).flatMap { listOf(it to 1, it to 2) }.toSet() + MORE_LOOKS
 
 /** Draws look [pv] of [pic]; false when the app has none of its own. */
 internal fun bigLook(pic: Pic, pv: Int, b: Buf, t: Double, dim: (Double) -> Double): Boolean {
@@ -33,7 +33,7 @@ internal fun bigLook(pic: Pic, pv: Int, b: Buf, t: Double, dim: (Double) -> Doub
         "EYES2" -> shades(tmp, t)
         "SMILE1" -> laugh(tmp, t)
         "SMILE2" -> inLove(tmp, t)
-        else -> return false
+        else -> if (!bigMore(pic, pv, tmp, t)) return false
     }
     for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, dim(tmp.a[i].toDouble()))
     return true
