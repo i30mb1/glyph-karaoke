@@ -49,6 +49,18 @@ class ScenesTest {
     }
 
     @Test
+    fun `the band, the DJ and the hall have a big moment every eight beats`() {
+        // the guitarist's jump (up in the air through the eighth beat), the drop and the confetti (just after it): the frame of
+        // the big moment is far from the same moment of an ordinary beat
+        for ((k, at) in listOf(Inter.BAND to 7.5, Inter.DJ to 8.3, Inter.CROWD to 8.3)) {
+            val big = Buf().also { inter(k, it, 4000.0, 8000.0, beat = at) }.a
+            val plain = Buf().also { inter(k, it, 4000.0, 8000.0, beat = at - 3) }.a
+            val moved = big.indices.count { kotlin.math.abs(big[it] - plain[it]) > 0.25f }
+            assertTrue("$k: only $moved cells change on the eighth beat", moved > 25)
+        }
+    }
+
+    @Test
     fun `the glide never stops and never jumps`() {
         for (n in 0..5) assertEquals(n.toDouble(), glide(n.toDouble()), 1e-9)
         // a frame of 40 ms at 120 BPM moves it between 0.6 and 1.4 times the even pace: no stop before the beat, no leap after
