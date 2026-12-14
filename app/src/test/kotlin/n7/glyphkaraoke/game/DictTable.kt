@@ -38,6 +38,10 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.CODE to "код кода хакер хакеры матрица компьютер интернет онлайн робот роботы цифры сеть пиксели code hacker matrix computer internet online digital robot pixel".split(' '),
     Pic.TREE to "елка ёлка елочка новогодний рождество санта гирлянда christmas xmas santa".split(' '),
     Pic.GIFT to "подарок подарки подари праздник сюрприз рождения торт gift gifts present birthday surprise celebrate cake".split(' '),
+    Pic.THINK to "знаю знаешь знает знал знала знать думаю думаешь думал думать мысли мысль голове голову голова понимаю помню помнишь know knew think thought mind head brain remember".split(' '),
+    Pic.HAND to "рука руки руку рукой руками руках ладони ладонь пальцы пальцев hand hands fingers touch".split(' '),
+    Pic.CITY to "город города городе городом улица улицы улицах столица район city cities town street streets downtown".split(' '),
+    Pic.FRIEND to "друг друга другу другом друзья друзей дружба подруга подруги братан бро friend friends bro buddy homie".split(' '),
     Pic.RADAR to "ищу ищи ищешь искал искала найду найди найти нашел нашла поиск search searching find finding found seek radar потерял потеряла потерять lost".split(' '),
     Pic.SMOKE to "дым дыма дымом курю курит сигарета сигареты туман тумане кальян пепел smoke smoking cigarette cigarettes fog mist ashes".split(' '),
     Pic.DOG to "собака собаки собачка пёс псы щенок щенки гав dog dogs puppy woof bark".split(' '),
@@ -58,7 +62,7 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.GLASS to "вино водка водку виски шампанское пиво бокал бокалы коктейль пью пьем выпьем выпил наливай drink drinking wine whiskey vodka champagne beer cocktail cheers toast".split(' '),
 )
 
-internal val DICT_NONE: List<String> = "сейчас часто словно душно клубника клубок одиночка? слушатель? звукорежиссёр? видимо вида дверца? тонкий тоннель уходить? больше большой болото картина карман холл дорогая дорогой громко громче летний светофор свет?? часто часть домик? минус дорогу? любой любая любое любую любом любопытство кровать кровля искренне искренний погнали погнал волнуюсь волнует горы город горе слезай старт start started sunday сонет персона пыль пыльный мороженое морда мороз? лунка чайка вечер шансон губка нежели милиция золушка coldplay nightmare? heartless? подожди дождусь дождаться мирный который вина черты адрес кодекс курица игривый бесит".split(' ').filter { !it.endsWith("?") }
+internal val DICT_NONE: List<String> ="сейчас часто словно душно клубника клубок одиночка? слушатель? звукорежиссёр? видимо вида дверца? тонкий тоннель уходить? больше большой болото картина карман холл дорогая дорогой громко громче летний светофор свет?? часто часть домик? минус дорогу? любой любая любое любую любом любопытство кровать кровля искренне искренний погнали погнал волнуюсь волнует горы горе слезай старт start started sunday сонет персона пыль пыльный мороженое морда мороз? лунка чайка вечер шансон губка нежели милиция золушка coldplay nightmare? heartless? подожди дождусь дождаться мирный который вина черты адрес кодекс курица игривый бесит".split(' ').filter { !it.endsWith("?") }
 
 internal val DICT_TRICKS: Map<Trick, List<String>> = mapOf(
     Trick.GLITCH to "глюк глючит сбой ошибка ошибки помехи безумие безумный сумасшедший псих glitch error crazy insane static ума".split(' '),

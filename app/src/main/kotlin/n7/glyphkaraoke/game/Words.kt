@@ -10,6 +10,7 @@ enum class Pic {
     BROKEN, ANGEL, DEVIL, CAT, GHOST, ROCKET, GLOBE, GAME, CODE, TREE, GIFT, RADAR, SMOKE, GLASS,
     DOG, BFLY, GEM, LIPS, PLANE, COFFEE, CAMERA, DICE, INF, MAIL,
     WISH, SAD, ALONE, EAR, DISCO,
+    THINK, HAND, CITY, FRIEND,
 }
 
 /** What the meaning of a word does to its own letters ("падаю" drops them one by one, "снова" echoes). */

@@ -32,6 +32,7 @@ internal val OWN_PICS: Set<Pic> = setOf(
     Pic.CAR, Pic.PLANE, Pic.ROCKET,
     Pic.RAIN, Pic.SEA, Pic.SNOW, Pic.SKY, Pic.BOLT, Pic.FLOWER, Pic.TREE, Pic.LIGHT, Pic.BOOM, Pic.BLOOD, Pic.SMOKE, Pic.INF,
     Pic.WISH, Pic.DISCO, Pic.GLOBE, Pic.RADAR, Pic.GAME,
+    Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND,
 )
 
 /** A set of cells: the body of a picture, or the holes cut in it. */
@@ -130,7 +131,7 @@ internal fun bigPic(pic: Pic, b: Buf, t: Double, d: Double, dim: (Double) -> Dou
         Pic.NOTE -> notes(tmp, t)
         Pic.STAR -> star(tmp, t)
         Pic.SUN -> sun(tmp, t)
-        else -> if (!bigPic2(pic, tmp, t) && !bigPic3(pic, tmp, t) && !bigPic4(pic, tmp, t)) return false
+        else -> if (!bigPic2(pic, tmp, t) && !bigPic3(pic, tmp, t) && !bigPic4(pic, tmp, t) && !bigPic5(pic, tmp, t)) return false
     }
     for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, dim(tmp.a[i].toDouble()))
     return true
