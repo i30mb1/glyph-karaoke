@@ -132,4 +132,19 @@
     <string name="pic_hand">Hands</string>
     <string name="pic_city">City</string>
     <string name="pic_friend">Friend</string>
+    <string name="pic_girl">Girl</string>
+    <string name="pic_boy">Boy</string>
+    <string name="pic_people">People</string>
+    <string name="pic_sorry">Sorry</string>
+    <string name="pic_believe">Believe</string>
+    <string name="pic_name">Name</string>
+    <string name="pic_voice">Voice</string>
+    <string name="pic_window">Window</string>
+    <string name="pic_room">Room</string>
+    <string name="pic_wound">Wound</string>
+    <string name="pic_steps">Steps</string>
+    <string name="pic_movie">Movie</string>
+    <string name="pic_past">Past</string>
+    <string name="pic_rainbow">Colours</string>
+    <string name="pic_autumn">Autumn</string>
 </resources>

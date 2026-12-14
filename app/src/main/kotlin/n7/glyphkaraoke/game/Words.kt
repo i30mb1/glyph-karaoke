@@ -12,6 +12,7 @@ enum class Pic {
     DOG, BFLY, GEM, LIPS, PLANE, COFFEE, CAMERA, DICE, INF, MAIL,
     WISH, SAD, ALONE, EAR, DISCO,
     THINK, HAND, CITY, FRIEND,
+    GIRL, BOY, PEOPLE, SORRY, BELIEVE, NAME, VOICE, WINDOW, ROOM, WOUND, STEPS, MOVIE, PAST, RAINBOW, AUTUMN,
 }
 
 /** What the meaning of a word does to its own letters ("падаю" drops them one by one, "снова" echoes). */
@@ -262,7 +263,7 @@ internal object Words {
     }
 
     /** The picture and the trick of [raw] (null if none) and whether its letters bounce; [lineText] tells repeated "на на". */
-    fun accentOf(raw: String, lineText: String? = null): Accent {
+    fun accentOf(raw: String, lineText: String? = null, own: Boolean = true): Accent {
         val line = tokens(lineText ?: raw)
         var pic: Pic? = null
         var trick: Trick? = null
@@ -270,6 +271,7 @@ internal object Words {
         for (t in tokens(raw)) {
             if (pic == null) {
                 for (r in ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
+                if (pic == null && own) for (r in OWN_ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
             }
             if (trick == null) {
                 for (r in TRICK_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { trick = r.trick; break }

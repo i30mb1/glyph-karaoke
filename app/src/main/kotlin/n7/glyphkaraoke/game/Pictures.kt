@@ -103,6 +103,7 @@ internal fun deco(pic: Pic, b: Buf, t: Double, pv: Int = 0) {
     if (pv > 0) { decoVar(pic, pv, b, t); return }
     when (pic) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> decoNew(pic, b, t)
+        Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> decoNew2(pic, b, t)
         Pic.HEART -> for ((x, ph) in listOf(3 to 0, 10 to 470, 17 to 930)) {
             b.sprite(HEART5, x, 24 - flr(((t + ph) % 1400) / 1400 * 9), 0.65)
         }
@@ -469,6 +470,7 @@ internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) {
     if (pv == 0 && bigPic(pic, b, t, d) { dim(it) }) return
     when (pic) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> {} // always drawn by bigPic5
+        Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> {} // always drawn by bigPic6
         Pic.HEART -> {
             val m = t % 700
             val big = m < 160 || (m > 260 && m < 380)

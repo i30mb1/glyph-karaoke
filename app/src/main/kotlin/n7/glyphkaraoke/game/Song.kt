@@ -31,6 +31,8 @@ data class SongOptions(
     val scenes: Boolean = false,
     /** The beat heard in the song: lines without word times are sung on it (a syllable a step of the beat). Null: by syllables. */
     val grid: BeatGrid? = null,
+    /** The words of the app's own pictures ([OWN_ACCENT_RULES]); false: only the prototype's dictionary (the parity tests). */
+    val ownWords: Boolean = true,
 )
 
 /**
@@ -244,7 +246,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 raw = st.first
                 val d = Words.display(raw)
                 if (d.s.isNotEmpty()) {
-                    val a = Words.accentOf(raw, l.text)
+                    val a = Words.accentOf(raw, l.text, opt.ownWords)
                     items += Item(raw, d.s, d.q, d.ex, adlib, s, e, a.pic, a.wave, a.trick, li, (cnt[lineKey(l.text)] ?: 0) > 1).also { item ->
                         item.dots = d.dots
                         item.stut = st.second

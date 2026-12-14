@@ -30,8 +30,8 @@ class CenteringTest {
 
     @Test
     fun `pictures and interludes are centred`() {
-        // Fire, sea, car, sky, flower, rain, the house and the cigarette (smoke over them) and the glass (an olive drops in) and the waving hand (it rises from below) stand on the ground or hang from the sky; blood and crown sparkle above the shape.
-        val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE, Pic.HOME, Pic.GLASS, Pic.SMOKE, Pic.HAND)
+        // Fire, sea, car, sky, flower, rain, the house and the cigarette (smoke over them) and the glass (an olive drops in) and the waving hand (it rises from below), the rainbow (on its clouds) and the autumn leaves (falling to a heap) stand on the ground or hang from the sky; blood and crown sparkle above the shape.
+        val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE, Pic.HOME, Pic.GLASS, Pic.SMOKE, Pic.HAND, Pic.RAINBOW, Pic.AUTUMN)
         for (p in Pic.entries) check("$p", middle(1700.0) { b, t -> pict(p, b, t, 1700.0) }, p !in upright)
         // The equalizer, flame, the saucer, the sea with its boat and the pond (a drop falls into it) stand on a floor; the comet, fireworks and rain fly in from outside.
         val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.COMET, Inter.WARP, Inter.RAIN, Inter.WAVE, Inter.RIPPLE)

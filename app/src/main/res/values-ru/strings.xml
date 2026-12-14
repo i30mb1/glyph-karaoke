@@ -129,4 +129,19 @@
     <string name="pic_hand">Руки</string>
     <string name="pic_city">Город</string>
     <string name="pic_friend">Друг</string>
+    <string name="pic_girl">Девочка</string>
+    <string name="pic_boy">Мальчик</string>
+    <string name="pic_people">Люди</string>
+    <string name="pic_sorry">Прости</string>
+    <string name="pic_believe">Вера</string>
+    <string name="pic_name">Имя</string>
+    <string name="pic_voice">Голос</string>
+    <string name="pic_window">Окно</string>
+    <string name="pic_room">Комната</string>
+    <string name="pic_wound">Рана</string>
+    <string name="pic_steps">Следы</string>
+    <string name="pic_movie">Кино</string>
+    <string name="pic_past">Прошлое</string>
+    <string name="pic_rainbow">Цвета</string>
+    <string name="pic_autumn">Осень</string>
 </resources>

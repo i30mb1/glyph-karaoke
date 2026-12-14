@@ -192,7 +192,17 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   disco (танцуй, танец, клуб, dance, club: a mirror ball); and more forms for the old ones (видеть, лицо, see, face → eyes; детка,
   малыш, baby → heart; дверь, door → home; тепло, warm → sun; момент → clock; лимузин, такси → car; кольцо, ring → gem; рад,
   радость, весело → smile; бит, басы, dj → note; жить → pulse; держи, hold → join; тону, drown → fall; уходи, ушла, leave → wind).
-  53 pictures in all. Dance words (танцуй, dance, party) make the wave.
+  53 pictures in the prototype. The app has more of its own (`OwnWords.kt`: their words are tried after the prototype's table,
+  which `gen_tables.js` generates; the parity tests turn them off with `SongOptions.ownWords`): think, hands, city, friend
+  (14.12.2026, NewPics.kt) and, 15.12.2026 (NewPics2.kt), girl (девочка, девушка, girl: long hair, a bow, a blink), boy (парень,
+  пацан, boy, guy: a cap tipped with a wink), people (люди, толпа, народ, crowd: hands up in a wave at a concert), sorry (прости,
+  извини, sorry, forgive: pleading eyes, a tear), believe (верю, поверь, вера, believe, faith, trust: a candle lights), name (имя,
+  зовут, name: a name tag signed), voice (голос, микрофон, voice, mic: a microphone sending out rings), window (окно, window:
+  curtains part on a night sky), room (комната, стены, room, wall: a lamp swings and lights the floor), wound (рана, шрам, wound,
+  scar: a plaster over a scratch), steps (следы, шаги, footsteps: footprints walk up), movie (кино, фильм, movie, film: a
+  clapperboard claps), past (прошлое, память, вчера, memories, yesterday: a polaroid develops), colours (радуга, краски, цвета,
+  rainbow, colors: a rainbow from cloud to cloud), autumn (осень, листопад, листья, autumn: leaves fall into a heap). 72 pictures
+  in all. Dance words (танцуй, dance, party) make the wave.
   **Looks** (`VARS` in `engine.js`, `PIC_LOOKS` in Kotlin): heart, note, moon, eyes and smile were half of all the pictures on the
   owner's playlist, each the same every time; they have three looks each, and a song shows them in turn (the first «люблю» the
   beating heart, the second hearts lighting up in the corners and a heart filling up from the bottom, the third Cupid's arrow and

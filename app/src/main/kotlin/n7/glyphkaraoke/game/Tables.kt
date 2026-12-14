@@ -216,10 +216,6 @@ internal val ACCENT_RULES: List<AccentRule> = listOf(
     AccentRule(Pic.EAR, Regex("^слуша|^послуша|^прослуша|^слыш|^услыш|^звук|^наушник|^(listen|listens|listening|listenin|listened|hear|hears|hearing|heard|sound|sounds|headphones|earphones)\$"), null),
     AccentRule(Pic.DISCO, Regex("^танц|^танец\$|^пляс|^пляш|^тверк|^клуб(а|е|у|ы|ом)?\$|^(dance|dances|danced|dancer|dancers|dancing|dancin|dancefloor|club|clubs|clubbing)\$"), null),
     AccentRule(Pic.MAIL, Regex("^письм|^пиш(у|ешь|ет|ем|ут|и|ите)\$|напиш|^написа|^писа(л|ла|ли|ть)\$|^сообщени|^смс|^конверт|^(letters?|message|messages|mail|email|write|writes|writing|wrote|written|texting|texted|postcard|envelope)\$"), null),
-    AccentRule(Pic.THINK, Regex("^зна(ю|ешь|ет|ем|ете|ют|л|ла|ли|ть|й)\$|^дума(ю|ешь|ет|ем|ете|ют|л|ла|ли|ть|й)\$|^мысл(ь|и|ей|ям|ями|ях)\$|^голов(а|е|у|ой|ы)\$|^понима(ю|ешь|ет|ем|ют|л|ла|ли|ть)\$|^помн(ю|ишь|ит|им|ят|и|ил|ила|или|ить)\$|^(know|knew|known|knows|think|thinks|thinking|thought|thoughts|mind|head|brain|remember|understand)\$"), null),
-    AccentRule(Pic.HAND, Regex("^рук(а|и|е|у|ой|ами|ах|ам)\$|^ладон(ь|и|ей|ями|ях)\$|^пал(ец|ьцы|ьцев|ьцами|ьцах)\$|^(hand|hands|finger|fingers|touch)\$"), null),
-    AccentRule(Pic.CITY, Regex("^город(а|е|у|ом|ов|ам|ах)?\$|^улиц(а|ы|е|у|ей|ам|ах)\$|^столиц|^мегаполис|^район(а|е|ы|ах)?\$|^(city|cities|town|street|streets|downtown|avenue)\$"), null),
-    AccentRule(Pic.FRIEND, Regex("^друг(а|у|ом|е)?\$|^друз(ья|ей|ьям|ьями|ьях)\$|^дружб|^подруг(а|и|е|у|ой)\$|^братан|^бро\$|^(friend|friends|friendship|bro|buddy|homie|homies)\$"), null),
 )
 
 /** Tricks, same format: the meaning of the word changes how its own letters behave. */

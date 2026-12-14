@@ -29,7 +29,7 @@ class SongParityTest {
         val p = variant.split('-')
         // "grid": no word times, the beat of fixtures.js heard
         return SongOptions(mode = LongWords.valueOf(p[0].uppercase()), wordSync = p[1] == "sync", fx = p[2] == "fx",
-            grid = if (p[1] == "grid") BeatGrid(480.0, 130.0) else null)
+            grid = if (p[1] == "grid") BeatGrid(480.0, 130.0) else null, ownWords = false)
     }
 
     private val variants get() = rows.filter { it[0] == "item" }.map { it[1] }.distinct()
