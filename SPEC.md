@@ -208,7 +208,10 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   beating heart, the second hearts lighting up in the corners and a heart filling up from the bottom, the third Cupid's arrow and
   hearts floating up; note: equaliser / speaker, stave / three hopping notes; moon: falling star / full moon with a cloud, z's /
   sleeping crescent; eyes: one big eye / eyes all round, rolling eyes and a wink; smile: bobbing smileys / laughing face, «ХА» /
-  wink and a kiss). The big picture in the pause takes the look of the word that brought it.
+  wink and a kiss). The big picture in the pause takes the look of the word that brought it. The app adds more looks the more
+  often a picture comes up (`MoreLooks*.kt`); the heart, in 186 of the owner's 216 songs, has sixteen (`HeartLooks.kt`, 15.12.2026:
+  Cupid's arrow, a padlock and key, a heart on fogged glass, puzzle halves, loading to 100 %, a sprout, cupped hands, fireworks,
+  bubbles, a love letter, each small round the word and big in the pause).
   During the word the decoration runs in the empty caps above and below; on a two-line word there is no room, so none. A line with an
   accent word anywhere in it (the last such word counts) and ≥ 600 ms of pause after it: a full-disc picture for up to 1.7 s; the same
   picture twice running only 10 s apart (13.12.2026: before, only a line's last word could bring it, 3 pictures a song on the owner's
