@@ -147,4 +147,11 @@
     <string name="pic_past">Past</string>
     <string name="pic_rainbow">Colours</string>
     <string name="pic_autumn">Autumn</string>
+    <string name="pic_kiss">Kiss</string>
+    <string name="pic_hug">Hug</string>
+    <string name="pic_ring">Ring</string>
+    <string name="pic_miss">Missing you</string>
+    <string name="pic_baby">Baby</string>
+    <string name="pic_mom">Mom</string>
+    <string name="pic_feel">Feelings</string>
 </resources>

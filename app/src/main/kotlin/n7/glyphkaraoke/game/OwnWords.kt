@@ -27,3 +27,19 @@ internal val OWN_ACCENT_RULES: List<AccentRule> = listOf(
     AccentRule(Pic.RAINBOW, Regex("^радуг|^краск|^цвет(а|ом)?\$|^разноцвет|^(rainbow|rainbows|colors?|colours?|colorful|colourful)\$"), null),
     AccentRule(Pic.AUTUMN, Regex("^осен|^листопад|^листь(я|ев|ям|ями|ях)\$|^autumn\$"), null),
 )
+
+/*
+ * The love words (15.12.2026): the prototype's table gives поцелуй, обними, детка, мама, чувства to the heart, кольцо to the
+ * gem, скучаю to sadness, and its rules come first; these are tried before it (with [SongOptions.ownWords] on), so the app
+ * shows their own pictures while the parity tests (ownWords off) still compare with the prototype's dictionary. The heart
+ * keeps любовь, сердце, love, heart.
+ */
+internal val OWN_FIRST_RULES: List<AccentRule> = listOf(
+    AccentRule(Pic.KISS, Regex("^поцел|^целу(ю|ешь|ет|ем|ете|ют|й|йте)\$|^зацел|^расцел|^целова|^чмок|^(kiss|kisses|kissed|kissing|kissin|smooch)\$"), null),
+    AccentRule(Pic.HUG, Regex("^обним|^обнял|^обнима|^объят|^(hug|hugs|hugged|hugging|huggin|embrace|embraced|cuddle|cuddles)\$"), null),
+    AccentRule(Pic.RING, Regex("^кольц(о|а|ом|е|ами|ах)\$|^колечк|^свадьб|^свадеб|^свадебн|^невест|^жених|^обручальн|^венчан|^жен(юсь|ишься|ится|имся|ился|илась|ились|иться)\$|^замуж|^(ring|rings|wedding|weddings|marry|married|marrying|bride|groom|engaged)\$"), null),
+    AccentRule(Pic.MISS, Regex("^скуча(ю|ешь|ет|ем|ете|ют|л|ла|ли|ть|й|йте)\$|^соскуч|^тоску(ю|ешь|ет|ем|ете|ют)\$|^тосков(ал|ала|али|ать)\$|^(miss|missing|missin|missed)\$"), null),
+    AccentRule(Pic.BABY, Regex("^детк(а|и|у|ой|е)\$|^малыш(ка|ки|ку|кой|ке|ок)?\$|^(baby|babe|babies|bae|babygirl)\$"), null),
+    AccentRule(Pic.MOM, Regex("^мам(а|ы|е|у|ой|очка|очки|очку|очке|очкой|уля|уле|улю|ин|ина|ину|ины|ино|ам)\$|^мамуль|^(mom|moms|mama|mamma|momma|mommy|mother|mothers|mum|mummy)\$"), null),
+    AccentRule(Pic.FEEL, Regex("^чувств|^почувств|^(feel|feels|feeling|feelings|felt|feelin)\$"), null),
+)

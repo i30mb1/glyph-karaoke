@@ -201,8 +201,15 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   curtains part on a night sky), room (комната, стены, room, wall: a lamp swings and lights the floor), wound (рана, шрам, wound,
   scar: a plaster over a scratch), steps (следы, шаги, footsteps: footprints walk up), movie (кино, фильм, movie, film: a
   clapperboard claps), past (прошлое, память, вчера, memories, yesterday: a polaroid develops), colours (радуга, краски, цвета,
-  rainbow, colors: a rainbow from cloud to cloud), autumn (осень, листопад, листья, autumn: leaves fall into a heap). 72 pictures
-  in all. Dance words (танцуй, dance, party) make the wave.
+  rainbow, colors: a rainbow from cloud to cloud), autumn (осень, листопад, листья, autumn: leaves fall into a heap). Love
+  (15.12.2026, NewPics3.kt; the owner: the heart took too many words): kiss (поцелуй, целую, kiss: lips come close and leave a
+  heart-shaped print), hug (обними, объятия, hug: two lean in cheek to cheek, a heart lights between them), ring (кольцо,
+  свадьба, невеста, жених, замуж, ring, wedding, marry: a ring with a stone turns and flashes), miss (скучаю, тоскую, соскучилась,
+  miss: a sad heart looks up at a thought with a heart in it), baby (детка, малыш, малышка, baby, babe: a face whose eyes turn to
+  hearts), mom (мама, мамочка, mom, mother: a mother and child hand in hand, a heart over them), feel (чувства, чувствую, feel,
+  felt: a heart lights up in a chest). Their words come *before* the prototype's table (`OWN_FIRST_RULES`, also off with
+  `ownWords`): the prototype gives them to heart, gem (кольцо, ring) and sadness (скучаю, тоскую). The heart keeps любовь, сердце,
+  нежность, милая, love, heart, darling. 79 pictures in all. Dance words (танцуй, dance, party) make the wave.
   **Looks** (`VARS` in `engine.js`, `PIC_LOOKS` in Kotlin): heart, note, moon, eyes and smile were half of all the pictures on the
   owner's playlist, each the same every time; they have three looks each, and a song shows them in turn (the first «люблю» the
   beating heart, the second hearts lighting up in the corners and a heart filling up from the bottom, the third Cupid's arrow and

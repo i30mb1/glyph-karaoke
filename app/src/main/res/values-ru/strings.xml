@@ -144,4 +144,11 @@
     <string name="pic_past">Прошлое</string>
     <string name="pic_rainbow">Цвета</string>
     <string name="pic_autumn">Осень</string>
+    <string name="pic_kiss">Поцелуй</string>
+    <string name="pic_hug">Обними</string>
+    <string name="pic_ring">Кольцо</string>
+    <string name="pic_miss">Скучаю</string>
+    <string name="pic_baby">Детка</string>
+    <string name="pic_mom">Мама</string>
+    <string name="pic_feel">Чувства</string>
 </resources>
