@@ -33,13 +33,6 @@ class ShiftFinderTest {
         return t.toDoubleArray() to v.toDoubleArray()
     }
 
-    @Test fun `print the voice band`() {
-        val song = MadeUpSong(1)
-        val (t, v) = heard(song)
-        println("starts " + song.lineStarts.take(8))
-        println((0 until 400 step 2).joinToString(" ") { "%.0f:%.1f".format(t[it], v[it]) })
-    }
-
     @Test fun `the shift of the words comes back`() {
         val bad = ArrayList<String>()
         for ((seed, shift) in listOf(1 to 0L, 2 to 400L, 3 to -300L, 4 to 1500L, 5 to -1200L, 6 to 180L, 12 to 800L, 13 to -2000L)) {
