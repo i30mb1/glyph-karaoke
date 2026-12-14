@@ -304,8 +304,8 @@ House order: headline, tagline; **setup card** (1. «Дай доступ к ув
 engine on the current song, no hold button: the player buttons do that); **Now playing** card: title and artist (one line each),
 the state of the words in one line (and «Выбрать папку с MP3» beside «Слов не нашлось» only), then back / play-pause / next for the
 player playing (`NowPlaying.previous/next`). The card keeps its height from song to song, and keeps the last song for 1.5 s when the
-player drops its session while switching; buffering or skipping counts as playing, so the button does not blink. **Settings**: effects,
-moving to the beat. No «Как это работает», no lrclib line (owner, 14.12.2026). MoreFromN7; signature.
+player drops its session while switching; buffering or skipping counts as playing, so the button does not blink. **Collection**
+card under it (8a). **Settings**: moving to the beat. No «Как это работает», no lrclib line (owner, 14.12.2026). MoreFromN7; signature.
 **Widget**: the matrix; the artist — title, the line in two lines always (top-aligned), the next line; back / play-pause / next
 under them. Nothing in it changes size or hides, so the words never jump; the buttons go invisible (not gone) with no player.
 **Smoothness** (14.12.2026: the screen stuttered): songs are built off the main thread (`KaraokeEngine(build = …)`, the old song
@@ -314,6 +314,24 @@ the widget does not draw while the app covers the home screen; the kit 0.5.2 dra
 from a colour ramp, in a layer of its own (before, every matrix frame re-recorded every text on the screen). A build without
 debugging on the Phone (3): frames over the 120 Hz budget 79-88 % -> 4-16 %, on a song switch 46 % -> 1.5 %.
 Adaptive per the global rules: no `screenOrientation`, state in `rememberSaveable`/ViewModel, two columns on a wide window.
+
+## 8a. Collection of pictures
+
+Owner, 14.12.2026 (from the list of ideas: «о супер, надо сделать только как-то компактно + отдельный экран»). Nothing is locked: the
+collection only records which word pictures (`Pic`, all of them: the count comes from the code, never from the store text) came up.
+- **Recording**: `KaraokeEngine.onPicture(pic, look, word)` fires once per word with a picture while a song plays with words, from
+  `frame()` only (a matrix someone sees: the toy, a widget that draws, the app screen), never from `still()` or while paused.
+  `EngineFeeder` passes it to `PictureBook` (preferences file `pictures`, a key per picture `time|looks|word`): the first time, the
+  first word as the matrix showed it, and the looks seen as bits. One shared book dedupes the engines that run at once. On the device
+  only.
+- **Main screen card** (under Now playing): «Коллекция картинок», «17 из 57» (before any: «Картинки собираются сами, пока играют
+  песни»), the last four found as tiny matrices, a thin bar; the whole card opens the collection.
+- **Screen** (`CollectionActivity`): back button, title, count, bar, one line of hint; a grid of tiles, columns by the window's width
+  (min 112 dp: 3 on a phone, 6-7 on an unfolded Fold), at most 1100 dp wide. A found tile: the picture's still (the brightest frame of
+  its 1.7 s that does not fill more than ~55 % of the disc), its name, «СЛОВО», then «новая сегодня» or «виды 2/4» when it has several
+  looks; a tap plays it once, the next of its looks seen each time; Tab moves a visible white frame. Not found: the still's outline at
+  one dim level, «?», no name, not clickable. Order: found first, the latest at the top (what was just met is where the eye lands), then
+  the rest in the app's order. Unit tests: `FoundPicsTest`.
 
 ## 9. Permissions, privacy, Play
 
