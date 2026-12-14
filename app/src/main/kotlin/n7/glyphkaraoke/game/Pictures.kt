@@ -79,7 +79,7 @@ private val FIG5 = listOf(".#.", "###", ".#.", ".#.", "#.#")
  * The most frequent pictures have more than one look; a song shows them in turn (13.12.2026: on the owner's playlist five
  * pictures were half of all of them, and each looked the same every time).
  */
-internal val PIC_LOOKS: Map<Pic, Int> = mapOf(Pic.HEART to 3, Pic.NOTE to 3, Pic.MOON to 3, Pic.EYES to 3, Pic.SMILE to 3)
+internal val PIC_LOOKS: Map<Pic, Int> = mapOf(Pic.HEART to 3, Pic.NOTE to 3, Pic.MOON to 3, Pic.EYES to 3, Pic.SMILE to 3, Pic.FIRE to 3)
 
 /** A sprite with every cell drawn as [sc] x [sc]. */
 private fun Buf.sprite2(rows: List<String>, x0: Int, y0: Int, v: Double, sc: Int) {
@@ -395,6 +395,26 @@ private fun decoVar(pic: Pic, pv: Int, b: Buf, t: Double) {
         "SMILE2" -> { // "ха" laughs in turn above and below
             val n = flr(t / 300) % 3
             listOf(4 to 2, 13 to 2, 9 to 19).forEachIndexed { i, (x, y) -> Small.draw(b, "ХА", x, y, if (i == n) 0.9 else 0.3) }
+        }
+        "FIRE1" -> for (i in 0 until 10) { // embers rise past the word, flickering
+            val p = (t * (0.006 + hash(i * 3) * 0.004) + hash(i * 3 + 1) * 26) % 26
+            val y = 24 - flr(p)
+            if (y in 8..16) continue
+            val x = 2 + flr(hash(i * 3 + 2) * 21) + rnd(sin(t / 300 + i))
+            b.put(x, y, if (hash(i + flr(t / 90) * 7.0) > 0.3) 0.8 else 0.35)
+        }
+        "FIRE2" -> { // three candles burn under the word, their smoke curls up over it
+            listOf(7, 12, 17).forEachIndexed { k, x ->
+                for (y in 21..23) b.put(x, y, 0.4)
+                val fl = hash(flr(t / 90) * 5.0 + k)
+                b.put(x, 20, 0.95)
+                if (fl > 0.4) b.put(x, 19, 0.6)
+                if (fl > 0.75) b.put(x + (if (fl > 0.87) 1 else -1), 19, 0.3)
+            }
+            for (j in 0 until 3) {
+                val q = ((t + j * 600) % 1800) / 1800
+                b.put(12 + rnd(2 * sin(q * 7 + j * 2)), 7 - flr(q * 7), 0.4 * (1 - q))
+            }
         }
     }
 }
@@ -1116,6 +1136,39 @@ private fun pictVar(pic: Pic, pv: Int, b: Buf, t: Double, d: Double, dim: (Doubl
                 if ((dist >= 10 && dist <= 11) || (y >= 7 && y <= 10 && (x == 8 || x == 9)) || (y == 9 && x >= 14 && x <= 17) || (y >= 14 && m >= 5.4 && m <= 6.5)) b.put(x, y, dim(0.9))
             }
             if (t > 500) b.sprite(HEART5, 17, 3 - flr(((t - 500) % 900) / 900 * 3), dim(0.85))
+        }
+        "FIRE1" -> { // the flame of Glyph Flame rises from the bottom of the disc, sparks fly out of its tips
+            val grow = clamp(t / 400, 0.0, 1.0)
+            Grid.each { x, y ->
+                val rise = (y - 4) / 20.0
+                val n = noise(x * 0.45, y * 0.35 + t / 110) * 0.65 + noise(x * 0.9, y * 0.7 + t / 60) * 0.35
+                val v = rise * 1.5 - 0.62 - (1 - grow) * 0.8 + (n - 0.5) * 0.9 - abs(x - 12) / 26.0
+                if (v > 0.05) b.put(x, y, dim(clamp(v * 1.6, 0.0, 1.0)))
+            }
+            val m = flr(t / 350)
+            val ph = (t % 350) / 350
+            for (i in 0 until 4) b.put(rnd(8 + hash(m * 11 + i) * 8 + sin(ph * 3 + i) * 1.2), rnd(12 - ph * 9 - hash(m * 5 + i) * 2), dim((1 - ph) * 0.9 * grow))
+        }
+        "FIRE2" -> { // a match is struck: it slides, flares and burns with a flickering flame
+            val sx = if (t < 250) rnd((1 - t / 250) * 6) else 0
+            b.line(5 + sx, 21, 14 + sx, 12, dim(0.45))
+            for (dx in 0..1) for (dy in 0..1) b.put(15 + sx + dx, 10 + dy, dim(if (t < 250) 0.6 else 0.95))
+            if (t >= 250 && t < 500) { // the flare
+                val r = (t - 250) / 250 * 7
+                Grid.each { x, y -> if (abs(hypot(x - 15.5, y - 10.5) - r) < 0.7) b.put(x, y, dim(0.8 * (1 - (t - 250) / 250))) }
+            }
+            if (t >= 250) {
+                val g = clamp((t - 250) / 300, 0.0, 1.0)
+                val fl = hash(flr(t / 80) * 3.0)
+                val h = (4 + 3 * g) * (0.85 + 0.3 * fl)
+                Grid.each { x, y ->
+                    val up = 10.0 - y // rows above the head
+                    if (up < -1 || up > h) return@each
+                    val w = 2.2 * g * sin(PI * (up + 1) / (h + 1)) + 0.3 // a teardrop
+                    val dist = abs(x - (15.5 + (fl - 0.5) * 0.8 * up / h))
+                    if (dist <= w) b.put(x, y, dim(if (dist < w * 0.45 && up < h * 0.6) 1.0 else 0.55))
+                }
+            }
         }
     }
 }

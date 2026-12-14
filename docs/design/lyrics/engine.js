@@ -638,7 +638,15 @@
   const FIG5 = ['.#.', '###', '.#.', '.#.', '#.#'];
   // the most frequent pictures have more than one look; a song shows them in turn (13.12.2026: on the owner's playlist five
   // pictures were half of all of them, and each looked the same every time)
-  const VARS = { heart: 3, note: 3, moon: 3, eyes: 3, smile: 3 };
+  const VARS = { heart: 3, note: 3, moon: 3, eyes: 3, smile: 3, fire: 3 };
+  // smooth value noise 0..1 on a hashed integer lattice (the flame of Glyph Flame)
+  function noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const h = (i, j) => hash(i * 57 + j * 131);
+    const top = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * sx, bottom = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * sx;
+    return top + (bottom - top) * sy;
+  }
   function line(b, x0, y0, x1, y1, v) {
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     let e = dx + dy;
@@ -978,6 +986,24 @@
         [[4, 2], [13, 2], [9, 19]].forEach(([x, y], i) => drawText(b, 'ХА', x, y, i === n ? 0.9 : 0.3, undefined, undefined, true));
         break;
       }
+      case 'fire1': // embers rise past the word, flickering
+        for (let i = 0; i < 10; i++) {
+          const p = (t * (0.006 + hash(i * 3) * 0.004) + hash(i * 3 + 1) * 26) % 26, y = 24 - Math.floor(p);
+          if (y >= 8 && y <= 16) continue;
+          const x = 2 + Math.floor(hash(i * 3 + 2) * 21) + Math.round(Math.sin(t / 300 + i));
+          put(b, x, y, hash(i + Math.floor(t / 90) * 7) > 0.3 ? 0.8 : 0.35);
+        }
+        break;
+      case 'fire2': // three candles burn under the word, their smoke curls up over it
+        [7, 12, 17].forEach((x, k) => {
+          for (let y = 21; y <= 23; y++) put(b, x, y, 0.4);
+          const fl = hash(Math.floor(t / 90) * 5 + k);
+          put(b, x, 20, 0.95);
+          if (fl > 0.4) put(b, x, 19, 0.6);
+          if (fl > 0.75) put(b, x + (fl > 0.87 ? 1 : -1), 19, 0.3);
+        });
+        for (let j = 0; j < 3; j++) { const q = ((t + j * 600) % 1800) / 1800; put(b, 12 + Math.round(2 * Math.sin(q * 7 + j * 2)), 7 - Math.floor(q * 7), 0.4 * (1 - q)); }
+        break;
     }
   }
 
@@ -1591,6 +1617,34 @@
         });
         if (t > 500) sprite(b, HEART5, 17, 3 - Math.floor(((t - 500) % 900) / 900 * 3), V(0.85));
         break;
+      case 'fire1': { // the flame of Glyph Flame rises from the bottom of the disc, sparks fly out of its tips
+        const grow = clamp(t / 400, 0, 1);
+        each((x, y) => {
+          const rise = (y - 4) / 20, n = noise(x * 0.45, y * 0.35 + t / 110) * 0.65 + noise(x * 0.9, y * 0.7 + t / 60) * 0.35;
+          const v = rise * 1.5 - 0.62 - (1 - grow) * 0.8 + (n - 0.5) * 0.9 - Math.abs(x - 12) / 26;
+          if (v > 0.05) put(b, x, y, V(clamp(v * 1.6, 0, 1)));
+        });
+        const m = Math.floor(t / 350), ph = (t % 350) / 350;
+        for (let i = 0; i < 4; i++) put(b, Math.round(8 + hash(m * 11 + i) * 8 + Math.sin(ph * 3 + i) * 1.2), Math.round(12 - ph * 9 - hash(m * 5 + i) * 2), V((1 - ph) * 0.9 * grow));
+        break;
+      }
+      case 'fire2': { // a match is struck: it slides, flares and burns with a flickering flame
+        const sx = t < 250 ? Math.round((1 - t / 250) * 6) : 0;
+        line(b, 5 + sx, 21, 14 + sx, 12, V(0.45));
+        for (let dx = 0; dx <= 1; dx++) for (let dy = 0; dy <= 1; dy++) put(b, 15 + sx + dx, 10 + dy, V(t < 250 ? 0.6 : 0.95));
+        if (t >= 250 && t < 500) { const r = (t - 250) / 250 * 7; each((x, y) => { if (Math.abs(Math.hypot(x - 15.5, y - 10.5) - r) < 0.7) put(b, x, y, V(0.8 * (1 - (t - 250) / 250))); }); }
+        if (t >= 250) {
+          const g = clamp((t - 250) / 300, 0, 1), fl = hash(Math.floor(t / 80) * 3), h = (4 + 3 * g) * (0.85 + 0.3 * fl);
+          each((x, y) => {
+            const up = 10 - y; // rows above the head
+            if (up < -1 || up > h) return;
+            const w = 2.2 * g * Math.sin(Math.PI * (up + 1) / (h + 1)) + 0.3; // a teardrop
+            const dist = Math.abs(x - (15.5 + (fl - 0.5) * 0.8 * up / h));
+            if (dist <= w) put(b, x, y, V(dist < w * 0.45 && up < h * 0.6 ? 1 : 0.55));
+          });
+        }
+        break;
+      }
     }
   }
   // the groove: a word with nothing of its own moves with the beat, one way a line (13.12.2026: on the owner's playlist half

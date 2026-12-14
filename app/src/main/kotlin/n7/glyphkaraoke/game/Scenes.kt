@@ -82,7 +82,7 @@ private fun ufo(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
 // --- the flame of Glyph Flame ---------------------------------------------------------------------------------------------
 
 /** Smooth value noise 0..1 on a hashed integer lattice. */
-private fun noise(x: Double, y: Double): Double {
+internal fun noise(x: Double, y: Double): Double {
     val xi = floor(x)
     val yi = floor(y)
     val fx = x - xi
