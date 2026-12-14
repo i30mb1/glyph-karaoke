@@ -3,7 +3,14 @@ package n7.glyphkaraoke.tools
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.random.Random
+import n7.glyphkaraoke.beat.BandMeter
 import n7.glyphkaraoke.game.BeatGrid
 import n7.glyphkaraoke.game.FxType
 import n7.glyphkaraoke.game.Buf
@@ -26,6 +33,7 @@ import n7.glyphkaraoke.game.PIC_LOOKS
 import n7.glyphkaraoke.game.WordFrame
 import n7.glyphkaraoke.game.frameAt
 import n7.glyphkaraoke.game.inter
+import n7.glyphkaraoke.game.liveEq
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.TrackInfo
 import org.junit.Assert.assertEquals
@@ -81,8 +89,36 @@ class AtlasExport {
             // its other looks, dealt in turn through a song
             for (v in 1 until (INTER_LOOKS[k] ?: 1)) add(Clip("inter_" + k.name.lowercase() + "_" + (v + 1), "inter", INTER_RU.getValue(k) + " — вид ${v + 1}",
                 INTER_LOOKS_RU.getValue(k)[v - 1] + " " + leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500, v) }))
+            if (k == Inter.EQ) add(liveEqClip())
         }
     }
+
+    /** The equalizer of the sound heard, on a made-up groove at 120 BPM: a kick on every beat, a snare on two and four, hats on the eighths. */
+    private fun liveEqClip(): Clip {
+        val meter = BandMeter()
+        val rnd = Random(7)
+        var melody = DoubleArray(3)
+        val frames = ArrayList<FloatArray>()
+        for (t in 0 until 6000L step 10) {
+            if (t % 125 == 0L) melody = DoubleArray(3) { -24 + 12 * rnd.nextDouble() }
+            val ph = (t % 500) / 500.0
+            val beatNo = t / 500
+            val kick = -40 + 36 * exp(-ph * 7)
+            val snare = if (beatNo % 2 == 1L) -40 + 30 * exp(-ph * 9) else -40.0
+            val hat = -40 + 26 * exp(-(t % 250) / 250.0 * 14)
+            val bass = -22 + 5 * sin(t / 2000.0 * PI)
+            val db = doubleArrayOf(kick, mix(kick - 4, bass), mix(bass, melody[0]), mix(melody[1], snare), mix(melody[2], snare - 3), mix(hat, snare - 8), hat - 3)
+            val bars = meter.feedDb(db, 10.0)
+            if (t % STEP == 0L) frames += Buf().also { liveEq(it, bars, t.toDouble(), 6000.0) }.a
+        }
+        return Clip("inter_eq_live", "inter", "Эквалайзер — живой",
+            "С «В такт музыке» столбики показывают звук песни: слева бас, справа тарелки, шапочки падают медленнее. " +
+                "Заменяет нарисованный эквалайзер, а в песне без слов идёт через одну анимацию. Здесь — выдуманный бит. " + leaves(Inter.EQ),
+            frames)
+    }
+
+    /** Two sounds in dB played together. */
+    private fun mix(a: Double, b: Double) = 10 * log10(10.0.pow(a / 10) + 10.0.pow(b / 10))
 
     private fun leaves(k: Inter) = "Уходит: " + EXIT_RU.getValue(EXIT.getValue(k)) + "."
 

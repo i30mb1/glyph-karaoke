@@ -502,7 +502,12 @@ internal fun titleText(song: Song) = Words.display("${song.artist} - ${song.titl
 internal fun titleDur(song: Song): Long = rnd((Font.width(titleText(song)) + 25) / 16.0 * 1000).toLong()
 
 /** Draws the song at [t] ms: 625 values 0..1. Pure: the same song and time always give the same frame. */
-fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
+/**
+ * The matrix at [t] ms into the song. [beat]: the beat heard, if any. [live]: the equalizer of the sound heard
+ * ([n7.glyphkaraoke.beat.BandMeter]); with it the equalizer pause shows the real sound instead of the drawn bars, and a song
+ * without words shows it every other pause.
+ */
+fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null): FloatArray {
     val text = Buf()
     val dec = Buf()
     val moving = Buf()
@@ -515,7 +520,9 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
         val held = fx.any { it.type == FxType.REST && !it.lone && t >= it.s && t < it.e }
         if (p != null && !held && t - p.e < Song.GLOW) glow(this, p, (t - p.e) / Song.GLOW, dec, 1.0)
     }
+    var nth = 0
     for (f in fx) {
+        if (f.type == FxType.INTER) nth++
         if (t < f.s || t >= f.e) continue
         val tau = t - f.s
         val d = (f.e - f.s).toDouble()
@@ -533,7 +540,8 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null): FloatArray {
                 val k = f.inter!!
                 val bc = beat?.count ?: (t / 500)
                 // each one hits on the beat: the beats heard, or 120 BPM when none are
-                inter(k, moving, tau, d, bc, f.pv)
+                if (live != null && (k == Inter.EQ && f.pv == 0 || items.isEmpty() && nth % 2 == 0)) liveEq(moving, live, tau, d)
+                else inter(k, moving, tau, d, bc, f.pv)
             }
             FxType.COUNT -> count(f.count, dec, tau, d)
             FxType.REST -> rest(this, f, tau, d, dec)

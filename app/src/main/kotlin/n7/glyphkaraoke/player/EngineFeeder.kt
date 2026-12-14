@@ -54,6 +54,8 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     fun start() {
         if (scope != null) return
         Karaoke.start(app)
+        // heard only with "Move to the beat" on: nobody else starts the listening
+        engine.spectrum = BeatListener::spectrum
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
         s.launch { Karaoke.state.collect { push() } }

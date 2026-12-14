@@ -45,6 +45,7 @@ object BeatListener {
     private const val POLL_MS = 20L
     /** No hit this long: no beat to show on the app screen. */
     private const val BEAT_GONE_MS = 2500L
+    private const val BANDS_STALE_MS = 300L
 
     private val main = Handler(Looper.getMainLooper())
     private val holders = HashSet<Any>()
@@ -53,6 +54,16 @@ object BeatListener {
     /** The last worker stopped: a new one waits for it to let go of the Visualizer. */
     private var stopped: Worker? = null
     private var retryAt = 0L
+
+    /** The live equalizer ([BandMeter]) of the last spectrum, written by the listening thread 50 times a second. */
+    @Volatile private var bands: FloatArray? = null
+    @Volatile private var bandsAt = 0L
+
+    /**
+     * The bars and caps of the sound playing now, for the equalizer in the pauses; null when nothing is heard (not
+     * listening, or the last spectrum is older than [BANDS_STALE_MS]). Any thread.
+     */
+    fun spectrum(): FloatArray? = bands?.takeIf { worker != null && SystemClock.elapsedRealtime() - bandsAt < BANDS_STALE_MS }
 
     /** [listener] gets every hit heard (or no longer does, [on] false). Main thread. */
     fun listen(listener: Listener, on: Boolean) {
@@ -120,6 +131,8 @@ object BeatListener {
             val rate = v.samplingRate / 1000.0 // mHz
             val detector = OnsetDetector()
             val picker = KickPicker()
+            val meter = BandMeter()
+            var lastRead = 0L
             val n = fft.size / 2
             val mags = FloatArray(n)
             var next = SystemClock.elapsedRealtime()
@@ -147,6 +160,9 @@ object BeatListener {
                         energy += m
                     }
                     if (energy > 0) silentSince = now
+                    bands = meter.feed(mags, rate, if (lastRead == 0L) POLL_MS.toDouble() else (now - lastRead).toDouble())
+                    bandsAt = now
+                    lastRead = now
                     val onset = detector.process(mags, rate)
                     peak = maxOf(peak, onset)
                     val kick = picker.add(now.toDouble(), onset, detector.loud)
@@ -171,8 +187,9 @@ object BeatListener {
                     }
                     if (n7.glyphkaraoke.BuildConfig.DEBUG && now - loggedAt >= 2000) {
                         val s = (now - loggedAt) / 1000.0
-                        Log.d(TAG, "%.0f reads/s, %.1f hits/s, period %.0f ms (%.0f BPM), level %.2f, onset peak %.1f, energy %.0f".format(
-                            polls / s, kicks / s, picker.periodMs, 60_000 / picker.periodMs, picker.level, peak, energy))
+                        Log.d(TAG, "%.0f reads/s, %.1f hits/s, period %.0f ms (%.0f BPM), level %.2f, onset peak %.1f, energy %.0f, bars %s".format(
+                            polls / s, kicks / s, picker.periodMs, 60_000 / picker.periodMs, picker.level, peak, energy,
+                            bands?.take(BandMeter.BANDS)?.joinToString(" ") { "%.1f".format(it) }))
                         loggedAt = now; polls = 0; kicks = 0; peak = 0.0
                     }
                 }

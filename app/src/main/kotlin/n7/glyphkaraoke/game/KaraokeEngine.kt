@@ -62,6 +62,9 @@ class KaraokeEngine(
     private var lastKick = Double.NEGATIVE_INFINITY
     private val dueKicks = ArrayDeque<Double>()
 
+    /** The equalizer of the sound heard right now ([n7.glyphkaraoke.beat.BandMeter]), asked every frame; null: none. */
+    var spectrum: () -> FloatArray? = { null }
+
     /** How loud the music is, 0..1: the pause animations are dimmer when it is quiet. */
     var beatLevel = 1.0
 
@@ -253,7 +256,7 @@ class KaraokeEngine(
         val t = pos - offsetMs
         // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
         if (t < 0 || t >= s.end) return drawIdle()
-        val out = s.frameAt(t, beatNow())
+        val out = s.frameAt(t, beatNow(), if (player.playing) spectrum() else null)
         val end = s.items.lastOrNull()?.e ?: return out
         // the song's own picture or flash after its last word is covered by the heart past its end (the heart fades out into
         // what comes next), so it never peeps out after it
