@@ -9,17 +9,22 @@ import n7.glyphkaraoke.game.Buf
 import n7.glyphkaraoke.game.Grid
 import n7.glyphkaraoke.game.INTER_LOOKS
 import n7.glyphkaraoke.game.Inter
+import n7.glyphkaraoke.game.PIC_LOOKS
+import n7.glyphkaraoke.game.Pic
 import n7.glyphkaraoke.game.inter
+import n7.glyphkaraoke.game.pict
 import org.junit.Test
 
 /**
- * Contact sheets of the pause animations: one PNG per animation and look, frames side by side as the round matrix shows
+ * Contact sheets of the pause animations and of the big pictures shown after a line: one PNG per animation (picture) and look, frames side by side as the round matrix shows
  * them, to judge a look at a glance (the atlas plays them; a sheet shows a beat's worth of frames at once).
  *
  * `SHEET=1 ./gradlew.bat :app:testDebugUnitTest --tests n7.glyphkaraoke.tools.InterSheet --rerun -q` writes `app/build/sheets/`.
  * Options (environment): `SHEET_DIR` another folder; `SHEET_ONLY=UFO,EQ2` only these (a name alone takes all its looks);
  * `SHEET_FRAMES` (16), `SHEET_STEP` ms between frames (125: four frames a beat at 120 BPM), `SHEET_START` ms into the
- * pause (1000), `SHEET_DUR` the pause (8000). Without `SHEET` or `SHEET_DIR` the test does nothing.
+ * pause (1000), `SHEET_DUR` the pause (8000). `SHEET_PICS=1`: the big pictures instead (`pic_HEART.png`, ...; from 0 ms
+ * through 1700 ms, the longest they show, unless SHEET_START / SHEET_DUR say otherwise). Without `SHEET` or `SHEET_DIR` the
+ * test does nothing.
  */
 class InterSheet {
     @Test
@@ -28,24 +33,27 @@ class InterSheet {
         dir.mkdirs()
         val only = System.getenv("SHEET_ONLY")?.split(',')?.map { it.trim().uppercase() }?.toSet()
         val frames = System.getenv("SHEET_FRAMES")?.toInt() ?: 16
-        val step = System.getenv("SHEET_STEP")?.toDouble() ?: 125.0
-        val start = System.getenv("SHEET_START")?.toDouble() ?: 1000.0
-        val dur = System.getenv("SHEET_DUR")?.toDouble() ?: 8000.0
+        val pics = System.getenv("SHEET_PICS") != null
+        val dur = System.getenv("SHEET_DUR")?.toDouble() ?: if (pics) 1700.0 else 8000.0
+        val start = System.getenv("SHEET_START")?.toDouble() ?: if (pics) 0.0 else 1000.0
+        val stepMs = System.getenv("SHEET_STEP")?.toDouble() ?: if (pics) dur / frames else 125.0
         val c = 6
         val fw = 25 * c + 6
         val perRow = (frames + 1) / 2
-        for (k in Inter.entries) for (look in 0 until (INTER_LOOKS[k] ?: 1)) {
-            val name = if (look == 0) k.name else "${k.name}$look"
-            if (only != null && name !in only && k.name !in only) continue
+        val jobs: List<Triple<String, String, (Buf, Double) -> Unit>> =
+            if (pics) Pic.entries.flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { v -> Triple(p.name, if (v == 0) p.name else "${p.name}$v", { b: Buf, t: Double -> pict(p, b, t, dur, v) }) } }
+            else Inter.entries.flatMap { k -> (0 until (INTER_LOOKS[k] ?: 1)).map { v -> Triple(k.name, if (v == 0) k.name else "${k.name}$v", { b: Buf, t: Double -> inter(k, b, t, dur, t / 500, v) }) } }
+        for ((base, name, draw) in jobs) {
+            if (only != null && name !in only && base !in only) continue
             val img = BufferedImage(fw * perRow, fw * ((frames + perRow - 1) / perRow), BufferedImage.TYPE_INT_RGB)
             val g = img.createGraphics()
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             g.color = Color(14, 14, 14)
             g.fillRect(0, 0, img.width, img.height)
             for (i in 0 until frames) {
-                val t = start + i * step
+                val t = start + i * stepMs
                 val b = Buf()
-                inter(k, b, t, dur, t / 500, look)
+                draw(b, t)
                 val ox = (i % perRow) * fw
                 val oy = (i / perRow) * fw
                 for (y in 0 until 25) for (x in 0 until 25) {
@@ -56,7 +64,7 @@ class InterSheet {
                     g.fillOval(ox + x * c, oy + y * c, c - 1, c - 1)
                 }
             }
-            ImageIO.write(img, "png", File(dir, "$name.png"))
+            ImageIO.write(img, "png", File(dir, (if (pics) "pic_" else "") + "$name.png"))
         }
     }
 }

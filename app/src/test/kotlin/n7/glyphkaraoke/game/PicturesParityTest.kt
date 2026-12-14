@@ -8,7 +8,7 @@ import kotlin.math.abs
 /**
  * The pictures, the decorations round a word and the groove draw exactly what the prototype draws (fixture from
  * docs/design/lyrics/fixtures.js). The pause animations hit on the beat since 14.12.2026 and are the app's own, so their cases
- * are skipped; how they look is in the atlas.
+ * are skipped, and so are the big pictures the app draws its own way ([OWN_PICS]); how they look is in the atlas.
  */
 class PicturesParityTest {
 
@@ -52,6 +52,8 @@ class PicturesParityTest {
         var inters = 0
         var decos = 0
         for (c in cases) {
+            // the big pictures the app draws its own way (BigPics.kt, 14.12.2026): the atlas shows them
+            if (c.type == "pict" && !c.kind.contains(':') && Pic.valueOf(c.kind.uppercase()) in OWN_PICS) continue
             val b = render(c)
             val diffs = (0 until Grid.N * Grid.N).filter { abs(b.a[it] - c.cells[it]) > 0.002f }
             if (diffs.isEmpty()) {
