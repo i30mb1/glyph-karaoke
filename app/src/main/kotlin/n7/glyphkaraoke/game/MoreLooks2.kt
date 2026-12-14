@@ -142,7 +142,7 @@ internal fun decoMore2(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
                 if (q < 0.1) b.put(cx, 18, 0.8)
             }
         }
-        else -> return false
+        else -> return decoMore3(pic, pv, b, t)
     }
     return true
 }
@@ -164,7 +164,7 @@ internal fun bigMore2(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
         "ALONE3" -> boat(b, t)
         "NOTE3" -> cassette(b, t)
         "RAIN3" -> puddle(b, t)
-        else -> return false
+        else -> return bigMore3(pic, pv, b, t)
     }
     return true
 }
