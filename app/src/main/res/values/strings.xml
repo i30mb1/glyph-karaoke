@@ -51,12 +51,6 @@
 
     <string name="settings_title">Settings</string>
     <string name="setting_fx">Pictures and animations</string>
-    <string name="setting_brightness">Matrix brightness</string>
-    <string name="bright_high">Bright</string>
-    <string name="bright_medium">Medium</string>
-    <string name="bright_low">Dim</string>
-    <string name="setting_night">Dimmer at night</string>
-    <string name="night_hint">From %1$d:00 to %2$d:00 the matrix glows softer</string>
 
 
     <string name="glyph_toys">Glyph Toys</string>

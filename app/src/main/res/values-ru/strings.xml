@@ -48,12 +48,6 @@
 
     <string name="settings_title">Настройки</string>
     <string name="setting_fx">Картинки и анимации</string>
-    <string name="setting_brightness">Яркость матрицы</string>
-    <string name="bright_high">Ярко</string>
-    <string name="bright_medium">Средне</string>
-    <string name="bright_low">Тускло</string>
-    <string name="setting_night">Ночью тусклее</string>
-    <string name="night_hint">С %1$d:00 до %2$d:00 матрица светит мягче</string>
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
