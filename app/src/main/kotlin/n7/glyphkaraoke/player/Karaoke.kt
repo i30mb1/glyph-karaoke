@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import n7.glyphkaraoke.BuildConfig
 import n7.glyphkaraoke.game.Cover
+import n7.glyphkaraoke.lyrics.Cjk
 import n7.glyphkaraoke.lyrics.Lrclib
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.MoreLyrics
@@ -125,9 +126,17 @@ object Karaoke {
             if (BuildConfig.DEBUG) Log.d(TAG, "words of ${track.artist} — ${track.title} in ${android.os.SystemClock.elapsedRealtime() - t0} ms: ${lyrics::class.simpleName}")
             // LRCLIB has no timed words: the owner's own files, if a music folder is chosen
             // nowhere of our own: NetEase
-            if (lyrics !is Lyrics.Synced) more?.lyricsFor(track)?.let { lyrics = it }
+            val first = lyrics
+            if (first !is Lyrics.Synced) more?.lyricsFor(track)?.let { lyrics = it }
+            else if (Cjk.japanese(first.lines)) {
+                // Japanese from LRCLIB: kanji the matrix cannot read. Its words at once, NetEase's romaji of the same song
+                // in their place when it has them
+                if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = first)
+                more?.lyricsFor(track)?.takeIf { Cjk.unspelled(it.lines) < Cjk.unspelled(first.lines) }?.let { lyrics = it }
+            }
             if (BuildConfig.DEBUG) Log.d(TAG, "words in all: ${android.os.SystemClock.elapsedRealtime() - t0} ms, ${(lyrics as? Lyrics.Synced)?.source ?: lyrics::class.simpleName}")
-            if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = lyrics)
+            // Chinese in pinyin
+            if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = Cjk.latin(lyrics))
         }
     }
 }

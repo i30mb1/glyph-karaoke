@@ -26,7 +26,8 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
 
     private val lock = Mutex()
     private val aheadLock = Mutex()
-    private val aheadDir = File(dir, "ahead")
+    /** Songs looked up ahead ("ahead" held them read without romaji and pinyin: removed on the next look-up). */
+    private val aheadDir = File(dir, "ahead2")
 
     /**
      * Looks up a queued song before it plays, for when LRCLIB has nothing timed: the same song in NetEase, in up to
@@ -34,6 +35,7 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
      */
     suspend fun prefetch(title: String, artist: String) = withContext(Dispatchers.IO) {
         aheadLock.withLock {
+            File(dir, "ahead").takeIf { it.isDirectory }?.deleteRecursively()
             val (a, t) = LyricsFormats.query(title, artist)
             if (a.isBlank()) return@withLock
             val f = aheadFile(a, t)
@@ -144,7 +146,9 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
         val q = "id=$id&lv=-1&kv=-1&tv=-1&yv=-1&rv=-1"
         val l = JSONObject(request("https://music.163.com/api/song/lyric/v1?$q", headers = NETEASE_HEADERS))
         if (l.optBoolean("pureMusic")) return null
-        return MoreFormats.netease(l.optJSONObject("lrc")?.optString("lyric"), l.optJSONObject("yrc")?.optString("lyric"))
+        fun part(k: String) = l.optJSONObject(k)?.optString("lyric")?.takeIf { it.isNotBlank() }
+        // romalrc: the romaji of a Japanese song for the LRC lines, yromalrc for the YRC ones (both a mora at a time)
+        return MoreFormats.netease(part("lrc"), part("yrc"), part("romalrc"), part("yromalrc"))
     }
 
     // ---------------- HTTP ----------------
@@ -188,8 +192,10 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
         if (!f.isFile) return null
         return try {
             val o = JSONObject(f.readText())
+            // an older version read the answer differently (before 2: Japanese without romaji, Chinese a word a line)
+            if (o.optInt("v") != CACHE_VERSION) { f.delete(); return null }
             if (o.optBoolean("notFound")) {
-                val stale = System.currentTimeMillis() - f.lastModified() > Lrclib.NOT_FOUND_TTL_MS || o.optInt("v") != CACHE_VERSION
+                val stale = System.currentTimeMillis() - f.lastModified() > Lrclib.NOT_FOUND_TTL_MS
                 return if (stale) { f.delete(); null } else Result.failure(NoSuchElementException())
             }
             val source = Lyrics.Source.valueOf(o.getString("source"))
@@ -234,7 +240,7 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
         /** Versions of different lengths kept per song looked up ahead (each costs one more request). */
         const val AHEAD_VERSIONS = 3
         /** Raise when the search or the parsing finds more: older "not found" entries are asked again. */
-        const val CACHE_VERSION = 1
+        const val CACHE_VERSION = 2
         val NETEASE_HEADERS = mapOf("Referer" to "https://music.163.com/")
     }
 }
