@@ -13,10 +13,12 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import n7.glyphkaraoke.BuildConfig
 import n7.glyphkaraoke.lyrics.TrackInfo
 
 /** The playing session as the player reports it. [positionAt] gives the song position at an `elapsedRealtime`. */
@@ -37,6 +39,9 @@ data class Playback(
     }
 }
 
+/** A song waiting in the player's queue, as the queue names it (no length: queues do not give it). */
+data class QueuedSong(val title: String, val artist: String)
+
 /**
  * Follows the media sessions of other apps. Needs notification access (the system only lets a notification listener call
  * `getActiveSessions`); the notifications themselves are never read. Lives as long as anyone holds a [start] lease.
@@ -53,6 +58,12 @@ object NowPlaying {
 
     private val _state = MutableStateFlow<Playback?>(null)
     val state: StateFlow<Playback?> = _state.asStateFlow()
+
+    /** The next songs in the playing app's queue, after the one that plays; empty when the app does not share its queue. */
+    private val _upNext = MutableStateFlow<List<QueuedSong>>(emptyList())
+    val upNext: StateFlow<List<QueuedSong>> = _upNext.asStateFlow()
+    private const val UP_NEXT = 3
+    private var lastQueueLog = ""
 
     private val main = Handler(Looper.getMainLooper())
     private var users = 0
@@ -121,6 +132,7 @@ object NowPlaying {
     private val callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
         override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) = publish()
         override fun onSessionDestroyed() {
             main.post { rescan() }
         }
@@ -149,6 +161,7 @@ object NowPlaying {
         controllers.clear()
         current = null
         _state.value = null
+        _upNext.value = emptyList()
     }
 
     private fun follow(list: List<MediaController>) {
@@ -167,6 +180,29 @@ object NowPlaying {
             ?: all.firstOrNull { it.playbackState!!.state == PlaybackState.STATE_PAUSED }
         current = pick
         _state.value = pick?.let(::toPlayback)?.let(::steady)
+        val next = pick?.let(::upNextOf).orEmpty()
+        if (next != _upNext.value) _upNext.value = next
+    }
+
+    /**
+     * The songs after the playing one in [c]'s queue: found by the active queue item, else by the playing title. Yandex Music's
+     * "Моя волна" ends at the playing song (it picks the next one as it goes); albums and playlists list what comes.
+     */
+    private fun upNextOf(c: MediaController): List<QueuedSong> {
+        val queue = try { c.queue } catch (_: Exception) { null } ?: return emptyList()
+        if (queue.isEmpty()) return emptyList()
+        val active = c.playbackState?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID.toLong()
+        var at = queue.indexOfFirst { it.queueId == active }
+        if (at < 0) {
+            val title = c.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return emptyList()
+            at = queue.indexOfFirst { it.description.title?.toString() == title }
+        }
+        if (BuildConfig.DEBUG) "${c.packageName} queue ${queue.size}, playing at $at".let { if (it != lastQueueLog) { lastQueueLog = it; Log.d("NowPlaying", it) } }
+        if (at < 0) return emptyList()
+        return queue.drop(at + 1).take(UP_NEXT).mapNotNull { item ->
+            val title = item.description.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            QueuedSong(title, item.description.subtitle?.toString().orEmpty())
+        }
     }
 
     /**

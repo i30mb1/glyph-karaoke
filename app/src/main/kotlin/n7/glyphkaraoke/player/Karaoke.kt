@@ -1,6 +1,7 @@
 package n7.glyphkaraoke.player
 
 import android.content.Context
+import android.util.Log
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,8 @@ data class KaraokeState(val playback: Playback?, val lyricsFor: TrackInfo?, val 
 
 /**
  * The playing song with its lyrics, shared by the toy and the app screen: follows [NowPlaying] and fetches the lyrics of every
- * new track once: LRCLIB, the music folder, then [MoreLyrics]. Main thread. Lives as long as anyone holds a [start] lease.
+ * new track once: LRCLIB, the music folder, then [MoreLyrics]; the songs waiting in the player's queue are looked up ahead
+ * ([Lrclib.prefetch]). Main thread. Lives as long as anyone holds a [start] lease.
  */
 object Karaoke {
 
@@ -34,10 +36,12 @@ object Karaoke {
     private var users = 0
     private var scope: CoroutineScope? = null
     private var fetch: Job? = null
+    private var ahead: Job? = null
     private var lrclib: Lrclib? = null
     private var local: LocalLyrics? = null
     private var more: MoreLyrics? = null
     private const val MAX_SONG_MS = 15 * 60_000L
+    private const val TAG = "Karaoke"
 
     fun start(context: Context) {
         NowPlaying.start(context)
@@ -56,6 +60,19 @@ object Karaoke {
         s.launch {
             NowPlaying.state.distinctUntilChangedBy { it?.track?.key }.collect { p -> onTrack(p?.track) }
         }
+        s.launch { NowPlaying.upNext.collect(::lookAhead) }
+    }
+
+    /** Looks up the songs waiting in the queue, after the playing one has its words: they are on at once when they come. */
+    private fun lookAhead(songs: List<QueuedSong>) {
+        ahead?.cancel()
+        val client = lrclib ?: return
+        if (songs.isEmpty()) return
+        ahead = scope?.launch {
+            fetch?.join()
+            if (BuildConfig.DEBUG) Log.d(TAG, "looking ahead: " + songs.joinToString { "${it.artist} — ${it.title}" })
+            for (song in songs) client.prefetch(song.title, song.artist)
+        }
     }
 
     fun stop() {
@@ -66,6 +83,7 @@ object Karaoke {
         scope?.cancel()
         scope = null
         fetch = null
+        ahead = null
     }
 
     private fun onTrack(track: TrackInfo?) {

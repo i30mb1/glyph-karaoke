@@ -20,10 +20,66 @@ import org.json.JSONObject
  * lrclib.net: `/api/get` with title, artist, album and duration first (it matches ±2 s), then `/api/search` and the closest
  * duration within ±3 s that has timed lyrics. One request at a time; on 429/503 waits Retry-After once. Every answer is cached
  * in [dir] (last [MAX_FILES] tracks, a few MB); "not found" is cached for 7 days so a song LRCLIB lacks is not asked for on every play.
+ *
+ * [prefetch] looks up the songs waiting in the player's queue ahead of time. A queue gives no length, so it keeps every timed
+ * match of the title and artist in `dir/ahead`; when the song comes, [lyricsFor] picks the one of its length from there with
+ * no request, and the words are on at the first line even with a slow or lost connection.
  */
 class Lrclib(private val dir: File, private val userAgent: String) {
 
     private val lock = Mutex()
+    private val aheadLock = Mutex()
+    private val aheadDir = File(dir, "ahead")
+
+    /** Looks up a queued song before it plays; quiet on any failure (the song is looked up again when it comes). */
+    suspend fun prefetch(title: String, artist: String) = withContext(Dispatchers.IO) {
+        aheadLock.withLock {
+            val (a, t) = LyricsFormats.query(title, artist)
+            val f = aheadFile(a, t)
+            if (f.isFile && (f.length() > 2 || System.currentTimeMillis() - f.lastModified() < NOT_FOUND_TTL_MS)) return@withLock
+            try {
+                fun timed(body: String?, sameArtist: Boolean): List<LrclibRecord> {
+                    val arr = JSONArray(body ?: return emptyList())
+                    return (0 until arr.length()).map { parse(arr.getJSONObject(it)) }
+                        .filter { !it.syncedLyrics.isNullOrBlank() || it.instrumental }
+                        .filter { !sameArtist || LyricsFormats.sameArtist(it.artistName, a) }
+                }
+                var found = if (a.isNotBlank()) timed(get("/api/search", mapOf("track_name" to t, "artist_name" to a)), sameArtist = false) else emptyList()
+                if (found.isEmpty() && a.isNotBlank()) found = timed(get("/api/search", mapOf("track_name" to t)), sameArtist = true)
+                aheadDir.mkdirs()
+                val arr = JSONArray()
+                found.take(AHEAD_KEEP).forEach { arr.put(toJson(it)) }
+                val tmp = File(aheadDir, f.name + ".tmp")
+                tmp.writeText(arr.toString())
+                tmp.renameTo(f)
+                aheadDir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(MAX_FILES)?.forEach { it.delete() }
+            } catch (_: Exception) {
+                // offline or a bad answer: nothing kept, the song is looked up when it plays
+            }
+        }
+    }
+
+    /** The match for [track] among the songs looked up ahead, or null. */
+    private fun fromAhead(artist: String, title: String, track: TrackInfo): LrclibRecord? {
+        val f = aheadFile(artist, title)
+        if (!f.isFile) return null
+        return try {
+            val arr = JSONArray(f.readText())
+            val all = (0 until arr.length()).map { parse(arr.getJSONObject(it)) }
+            val sec = track.durationMs / 1000.0
+            if (track.durationMs > 0) all.filter { abs(it.durationSec - sec) <= 2 }.minByOrNull { abs(it.durationSec - sec) }
+            else all.firstOrNull { LyricsFormats.sameArtist(it.artistName, artist) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Where a song looked up ahead is kept, by the title and artist [LyricsFormats.query] makes of the player's. */
+    internal fun aheadFile(artist: String, title: String): File {
+        val key = "${artist.trim().lowercase()}|${title.trim().lowercase()}"
+        val h = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(aheadDir, "$h.json")
+    }
 
     suspend fun lyricsFor(track: TrackInfo): Lyrics = withContext(Dispatchers.IO) {
         lock.withLock {
@@ -40,6 +96,8 @@ class Lrclib(private val dir: File, private val userAgent: String) {
 
     private suspend fun fetch(track: TrackInfo): LrclibRecord? {
         val (artist, title) = LyricsFormats.query(track.title, track.artist)
+        // looked up ahead while it waited in the queue: no request
+        fromAhead(artist, title, track)?.let { return it }
         val q = buildMap {
             put("track_name", title)
             put("artist_name", artist)
@@ -122,10 +180,7 @@ class Lrclib(private val dir: File, private val userAgent: String) {
 
     private fun writeCache(track: TrackInfo, record: LrclibRecord?) {
         dir.mkdirs()
-        val o = if (record == null) JSONObject().put("notFound", true).put("search", SEARCH_VERSION) else JSONObject()
-            .put("id", record.id).put("trackName", record.trackName).put("artistName", record.artistName)
-            .put("duration", record.durationSec).put("instrumental", record.instrumental)
-            .put("syncedLyrics", record.syncedLyrics ?: JSONObject.NULL).put("lyricsfile", record.lyricsfile ?: JSONObject.NULL)
+        val o = if (record == null) JSONObject().put("notFound", true).put("search", SEARCH_VERSION) else toJson(record)
         val f = file(track)
         val tmp = File(dir, f.name + ".tmp")
         tmp.writeText(o.toString())
@@ -133,8 +188,16 @@ class Lrclib(private val dir: File, private val userAgent: String) {
         dir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(MAX_FILES)?.forEach { it.delete() }
     }
 
+    private fun toJson(record: LrclibRecord) = JSONObject()
+        .put("id", record.id).put("trackName", record.trackName).put("artistName", record.artistName)
+        .put("duration", record.durationSec).put("instrumental", record.instrumental)
+        .put("syncedLyrics", record.syncedLyrics ?: JSONObject.NULL).put("lyricsfile", record.lyricsfile ?: JSONObject.NULL)
+
     companion object {
         const val MAX_FILES = 500
+
+        /** Matches kept per song looked up ahead: versions of other lengths (radio edit, live) are among them. */
+        const val AHEAD_KEEP = 6
         const val NOT_FOUND_TTL_MS = 7L * 24 * 3600 * 1000
 
         /** Raise when the search finds more: every "not found" made by an older search is asked again. */
