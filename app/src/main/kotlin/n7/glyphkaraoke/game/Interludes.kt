@@ -115,18 +115,7 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
     val ph = phase(beat)
     val k = kick(beat)
     when (kind) {
-        // a ring is born in the middle on every beat and runs out to the rim over two beats
-        Inter.RIPPLE -> Grid.each { x, y ->
-            val dist = hypot(x - 12.0, y - 12.0)
-            var v = 0.0
-            for (j in 0 until 3) {
-                val age = ph + j
-                val r = age * 6.5
-                v = max(v, max(0.0, 1 - abs(dist - r) * 1.2) * (1 - age / 3))
-            }
-            if (dist < 1.6) v = max(v, k)
-            if (v > 0.1) b.put(x, y, v * f)
-        }
+        Inter.RIPPLE -> pond(b, beat, f)
         Inter.VINYL -> vinyl(b, beat, f)
         // the bars leap to new heights on every beat and sink till the next; the caps fall slower
         Inter.EQ -> {

@@ -33,8 +33,8 @@ class CenteringTest {
         // Fire, sea, car, sky, flower, rain, the house and the cigarette (smoke over them) and the glass (an olive drops in) stand on the ground or hang from the sky; blood and crown sparkle above the shape.
         val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE, Pic.HOME, Pic.GLASS, Pic.SMOKE)
         for (p in Pic.entries) check("$p", middle(1700.0) { b, t -> pict(p, b, t, 1700.0) }, p !in upright)
-        // The equalizer, flame, the saucer and the sea with its boat stand on a floor; the comet, fireworks and rain fly in from outside.
-        val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.COMET, Inter.WARP, Inter.RAIN, Inter.WAVE)
+        // The equalizer, flame, the saucer, the sea with its boat and the pond (a drop falls into it) stand on a floor; the comet, fireworks and rain fly in from outside.
+        val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.COMET, Inter.WARP, Inter.RAIN, Inter.WAVE, Inter.RIPPLE)
         // up to where it starts to leave: leaving, it moves off on purpose (sinks, slides, splits)
         for (k in Inter.entries) check("$k", middle(7500.0) { b, t -> inter(k, b, t, 8000.0, beat = t / 500) }, k !in grounded)
         assertTrue(off.joinToString("\n"), off.isEmpty())
