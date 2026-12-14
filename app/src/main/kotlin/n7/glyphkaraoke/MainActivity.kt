@@ -144,6 +144,9 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val UI_PREFS = "ui"
+
+/** The live toy on the main screen. */
+private val STAGE_SIZE = 224.dp
 private const val KEY_TOY_OPENED = "toy_opened"
 
 @Composable
@@ -221,19 +224,22 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                                 widgets.requestPinAppWidget(widgetName, null, null)
                             }
                         }
-                        // The toy itself, live: the same engine as on the back, fed by the same player.
-                        ToyStage(
-                            engine = engine,
-                            holdLabel = null,
-                            contentDescription = stringResource(R.string.stage_description),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        N7Button(
-                            text = stringResource(R.string.stage_open),
-                            variant = N7ButtonVariant.Secondary,
-                            onClick = { context.startActivity(Intent(context, StageActivity::class.java)) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        // The toy itself, live: the same engine as on the back, fed by the same player. In the empty corner the
+                        // round matrix leaves, a small button opens it on the whole screen.
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(STAGE_SIZE)) {
+                                ToyStage(
+                                    engine = engine,
+                                    holdLabel = null,
+                                    matrixSize = STAGE_SIZE,
+                                    contentDescription = stringResource(R.string.stage_description),
+                                )
+                                ControlButton(R.drawable.ic_expand, stringResource(R.string.stage_open), size = 40.dp,
+                                    modifier = Modifier.align(Alignment.BottomEnd)) {
+                                    context.startActivity(Intent(context, StageActivity::class.java))
+                                }
+                            }
+                        }
                         NowPlayingCard(access)
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
@@ -345,9 +351,9 @@ internal fun PlayerControls(playback: Playback, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ControlButton(icon: Int, label: String, size: Dp, main: Boolean = false, onClick: () -> Unit) {
+private fun ControlButton(icon: Int, label: String, size: Dp, main: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        Modifier.size(size)
+        modifier.size(size)
             .clip(CircleShape)
             .then(if (main) Modifier.background(N7Colors.Primary) else Modifier.border(1.dp, N7Colors.ControlBorder, CircleShape))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),

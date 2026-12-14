@@ -8,7 +8,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -25,6 +37,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -47,18 +60,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -217,29 +230,92 @@ private fun Stage(onClose: () -> Unit) {
     }
 }
 
-/** The song and the line being sung: its sung part white, the rest grey, the next line under it. */
+/**
+ * The song and the line being sung, in boxes of fixed height so the matrix never moves when a line is longer or shorter.
+ * A new line rises into place while the sung one goes up and fades; the light runs along the line smoothly, letter by
+ * letter, between the word times; the next line fades in under it.
+ */
 @Composable
 private fun Words(access: Boolean, track: TrackInfo?, lyrics: Lyrics?, line: LineAt?, center: Boolean, modifier: Modifier) {
     val align = if (center) TextAlign.Center else TextAlign.Start
+    val density = LocalDensity.current
+    val lineHeight = with(density) { (MAIN.lineHeight * MAIN_LINES).toDp() }
+    val nextHeight = with(density) { (N7Type.Body.lineHeight * NEXT_LINES).toDp() }
+    val box = if (center) Alignment.TopCenter else Alignment.TopStart
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) {
         val head = track?.let { listOf(it.artist, it.title).filter { s -> s.isNotBlank() }.joinToString(" — ") }.orEmpty()
-        Text(head, style = N7Type.BodyS, color = N7Colors.InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align)
-        val main: AnnotatedString = when {
-            !access -> AnnotatedString(stringResource(R.string.widget_no_access))
-            track == null -> AnnotatedString(stringResource(R.string.widget_nothing))
-            lyrics == null -> AnnotatedString(stringResource(R.string.widget_loading))
-            line == null -> AnnotatedString(stringResource(R.string.widget_no_words))
-            line.text.isEmpty() -> AnnotatedString("♪")
-            else -> buildAnnotatedString {
-                withStyle(SpanStyle(color = N7Colors.Ink)) { append(line.text.substring(0, line.sung)) }
-                withStyle(SpanStyle(color = UNSUNG)) { append(line.text.substring(line.sung)) }
+        Text(head, style = N7Type.BodyS, color = N7Colors.InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align,
+            modifier = Modifier.fillMaxWidth())
+        // what the big line shows: a status while there are no words, else the line itself
+        val status = when {
+            !access -> stringResource(R.string.widget_no_access)
+            track == null -> stringResource(R.string.widget_nothing)
+            lyrics == null -> stringResource(R.string.widget_loading)
+            line == null -> stringResource(R.string.widget_no_words)
+            line.text.isEmpty() -> "♪"
+            else -> null
+        }
+        val shown = status?.let { Shown(it, isLine = false) } ?: Shown(line!!.text, isLine = true)
+        AnimatedContent(
+            targetState = shown,
+            transitionSpec = {
+                // the sung line is mostly gone before the new one shows: they never sit on top of each other
+                (slideInVertically(tween(ENTER_MS, delayMillis = ENTER_DELAY_MS, easing = FastOutSlowInEasing)) { it / 3 } +
+                    fadeIn(tween(ENTER_MS, delayMillis = ENTER_DELAY_MS)))
+                    .togetherWith(slideOutVertically(tween(LEAVE_MS, easing = FastOutLinearInEasing)) { -it / 3 } + fadeOut(tween(LEAVE_MS)))
+            },
+            contentAlignment = box,
+            label = "line",
+            modifier = Modifier.fillMaxWidth().height(lineHeight),
+        ) { s ->
+            when {
+                !s.isLine -> Text(s.text, style = MAIN, color = N7Colors.InkMuted, maxLines = MAIN_LINES, overflow = TextOverflow.Ellipsis,
+                    textAlign = align, modifier = Modifier.fillMaxWidth())
+                // the line leaving was sung to the end
+                else -> SungLine(s.text, if (line?.text == s.text) line.sung else s.text.length, align)
             }
         }
-        Text(main, style = N7Type.Headline.copy(fontSize = 30.sp, lineHeight = 38.sp), color = N7Colors.Ink, maxLines = 3,
-            overflow = TextOverflow.Ellipsis, textAlign = align)
-        Text(line?.next.orEmpty(), style = N7Type.Body, color = UNSUNG, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = align)
+        AnimatedContent(
+            targetState = line?.next.orEmpty(),
+            transitionSpec = { fadeIn(tween(ENTER_MS, delayMillis = LEAVE_MS / 2)).togetherWith(fadeOut(tween(LEAVE_MS))) },
+            contentAlignment = box,
+            label = "next",
+            modifier = Modifier.fillMaxWidth().height(nextHeight),
+        ) { next ->
+            Text(next, style = N7Type.Body, color = UNSUNG, maxLines = NEXT_LINES, overflow = TextOverflow.Ellipsis, textAlign = align,
+                modifier = Modifier.fillMaxWidth())
+        }
     }
 }
+
+/** The big line's content: a line of the song, or a status ("Looking for the words…"). */
+private data class Shown(val text: String, val isLine: Boolean)
+
+/** A line lit up to [sung] characters: the light glides there from where it was, the letter at its edge half lit. */
+@Composable
+private fun SungLine(text: String, sung: Int, align: TextAlign) {
+    val lit by animateFloatAsState(sung.toFloat(), tween(SWEEP_MS, easing = LinearEasing), label = "sung")
+    val n = lit.toInt().coerceIn(0, text.length)
+    val edge = (lit - n).coerceIn(0f, 1f)
+    val s = buildAnnotatedString {
+        withStyle(SpanStyle(color = N7Colors.Ink)) { append(text.substring(0, n)) }
+        if (n < text.length) {
+            withStyle(SpanStyle(color = lerp(UNSUNG, N7Colors.Ink, edge))) { append(text[n]) }
+            withStyle(SpanStyle(color = UNSUNG)) { append(text.substring(n + 1)) }
+        }
+    }
+    Text(s, style = MAIN, maxLines = MAIN_LINES, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth())
+}
+
+private val MAIN = N7Type.Headline.copy(fontSize = 30.sp, lineHeight = 38.sp)
+private const val MAIN_LINES = 3
+private const val NEXT_LINES = 2
+private const val ENTER_MS = 380
+private const val ENTER_DELAY_MS = 160
+private const val LEAVE_MS = 220
+
+/** How long the light takes to reach a word just started: about a short word sung. */
+private const val SWEEP_MS = 260
 
 @Composable
 private fun CloseButton(onClose: () -> Unit) {
@@ -252,7 +328,7 @@ private fun CloseButton(onClose: () -> Unit) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text("✕", style = N7Type.Title, color = N7Colors.Ink, modifier = Modifier.clearAndSetSemantics {})
+        Icon(Icons.Rounded.Close, contentDescription = null, tint = N7Colors.Ink, modifier = Modifier.size(24.dp))
     }
 }
 
