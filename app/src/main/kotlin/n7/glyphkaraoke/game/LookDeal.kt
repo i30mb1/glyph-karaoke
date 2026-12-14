@@ -1,0 +1,182 @@
+package n7.glyphkaraoke.game
+
+/**
+ * Which look of its picture ([PIC_LOOKS]) a word gets (owner, 15.12.2026: «ратировать правильно а не рандомно»). Before,
+ * every song dealt the looks in turn from the first, so the first heart of every song was the same one. Now, in this order:
+ * 1. a hint in the line: «половинка» puts the puzzle heart on «сердце», «ключ» the padlock, «овцы» the sheep on the moon ([HINTS]);
+ * 2. the chorus gets the loud looks, the verse the quiet ones ([LOUD]; only where the looks differ that much);
+ * 3. otherwise a look not shown yet, kept across songs ([LookShelf]): a new song goes on where the last one stopped, and all
+ *    the looks come round before any comes again.
+ * A picture never shows the same look twice in a row. The prototype deals in turn ([SongOptions.ownWords] off: the parity tests).
+ */
+internal object LookDeal {
+    /**
+     * Sets [Item.pv] of every word with a picture. [shown]: per picture, a bit per look already shown lately. Returns the
+     * same after this song, for the next one.
+     */
+    fun deal(lineItems: List<List<Item>>, shown: Map<Pic, Int>): Map<Pic, Int> {
+        val mask = HashMap(shown)
+        val prev = HashMap<Pic, Int>()
+        for (items in lineItems) {
+            val words = items.map { norm(it.raw) }
+            for (item in items) {
+                val p = item.pic ?: continue
+                val n = PIC_LOOKS[p] ?: 1
+                if (n <= 1) { item.pv = 0; continue }
+                val full = (1 shl n) - 1
+                var m = (mask[p] ?: 0) and full
+                if (m == full) m = 0
+                val last = prev[p]
+                val fresh = (0 until n).filter { m and (1 shl it) == 0 && it != last }
+                val hinted = hints(p, words, n).filter { it != last }
+                val loud = LOUD[p]
+                val pick = hinted.firstOrNull { it in fresh } ?: hinted.firstOrNull()
+                    ?: loud?.let { l -> fresh.firstOrNull { (it in l) == item.chorus } }
+                    ?: fresh.firstOrNull()
+                    ?: (0 until n).first { it != last }
+                item.pv = pick
+                prev[p] = pick
+                m = m or (1 shl pick)
+                mask[p] = if (m == full) 0 else m
+            }
+        }
+        return mask
+    }
+
+    /** The looks of [p] its line asks for, in the order of [HINTS]. */
+    fun hints(p: Pic, words: List<String>, n: Int): List<Int> {
+        val table = HINTS[p] ?: return emptyList()
+        return table.filter { (look, keys) -> look < n && words.any { w -> keys.any { k -> matches(w, k) } } }.map { it.first }
+    }
+
+    /** "ключ*" is any word starting with it; "key" only that word. */
+    private fun matches(w: String, k: String): Boolean = if (k.endsWith('*')) w.startsWith(k.dropLast(1)) else w == k
+
+    fun norm(raw: String): String = raw.lowercase().replace('ё', 'е').filter { it.isLetter() }
+
+    /**
+     * The words in a line that ask for a look ("*": the word starts so), per picture. The heart's looks: 0 beats twice with a
+     * wave, 1 a glass heart fills, 2 little hearts rise, 3 a balloon, 4 two hearts meet, 5 a heart trace, 6 Cupid's arrow,
+     * 7 a padlock and key, 8 drawn on fogged glass, 9 two puzzle halves, 10 loading to 100 %, 11 a sprout, 12 cupped hands,
+     * 13 fireworks, 14 bubbles, 15 a love letter. The other pictures' looks: AtlasExport's PIC_LOOKS_RU.
+     */
+    val HINTS: Map<Pic, List<Pair<Int, List<String>>>> = mapOf(
+        Pic.HEART to listOf(
+            6 to listOf("стрел*", "ранил*", "ранен*", "ранишь", "попал*", "амур*", "купидон*", "arrow*", "cupid", "shot"),
+            7 to listOf("ключ*", "замок", "замке", "замка", "запер*", "закрыт*", "закрой", "открой*", "открыт*", "открыл*", "key", "keys", "lock*", "unlock*", "open"),
+            8 to listOf("стекл*", "окн*", "рисую", "рисуй", "нарисую", "нарисовал*", "туман*", "glass", "window*", "draw*", "fog*", "foggy"),
+            9 to listOf("половин*", "кусоч*", "часть", "части", "частичк*", "пазл*", "целое", "целый", "half", "halves", "piece*", "puzzle*", "missing", "complete"),
+            10 to listOf("жду", "ждать", "ждешь", "жди", "подожди", "скоро", "загруз*", "wait*", "loading", "soon"),
+            11 to listOf("расту", "растет", "растем", "вырос*", "расцв*", "цвет*", "весн*", "сад", "grow*", "bloom*", "spring", "flower*", "garden"),
+            12 to listOf("держ*", "ладон*", "руках", "руки", "рука", "hold*", "hands", "hand", "keep"),
+            13 to listOf("салют*", "взрыв*", "огни", "огнями", "праздник*", "firework*", "explode*", "boom", "fire"),
+            14 to listOf("пузыр*", "мечт*", "воздух*", "лопн*", "bubble*", "dream*", "air", "pop"),
+            15 to listOf("письм*", "напиш*", "пишу", "пиши", "конверт*", "сообщен*", "letter*", "write", "writing", "wrote", "message*", "text"),
+            4 to listOf("вместе", "встреч*", "двое", "вдвоем", "together", "meet", "met"),
+            5 to listOf("пульс*", "жив", "живой", "живая", "живу", "alive", "pulse", "breath*", "дыш*"),
+            0 to listOf("бьет*", "бьется", "стучит", "стук*", "beat*", "pound*", "racing"),
+            3 to listOf("шар*", "лететь", "лечу", "летим", "летать", "взлет*", "небо", "небе", "fly", "flying", "float*", "high", "sky"),
+            1 to listOf("полна", "полно", "полное", "полный", "наполн*", "full", "fill*"),
+        ),
+        Pic.NOTE to listOf(
+            0 to listOf("пластинк*", "винил*", "танц*", "record*", "vinyl", "dance*", "dancing"),
+            2 to listOf("кассет*", "магнитофон*", "радио", "tape*", "mixtape", "radio", "cassette*"),
+            1 to listOf("ноты", "нот", "пою", "петь", "пой", "sing", "singing", "sang"),
+        ),
+        Pic.MOON to listOf(
+            3 to listOf("овц*", "овеч*", "считаю", "бессонниц*", "sheep", "count", "counting", "insomnia"),
+            1 to listOf("сплю", "спать", "спи", "усн*", "засып*", "sleep*", "asleep"),
+            2 to listOf("сова", "совы", "филин*", "owl*", "темнот*", "тьма", "dark", "darkness"),
+            0 to listOf("звезд*", "star", "stars", "полнолун*"),
+        ),
+        Pic.EYES to listOf(
+            1 to listOf("очки", "очках", "круто", "крутой", "cool", "glasses", "sunglasses", "shades"),
+            2 to listOf("ищу", "искать", "ищешь", "найти", "найду", "далек*", "вдали", "search*", "find", "far", "looking"),
+            3 to listOf("прятк*", "прячу", "прячешь", "спрят*", "тайком", "hide", "hiding", "peek*"),
+        ),
+        Pic.WISH to listOf(
+            3 to listOf("рожден*", "свеч*", "торт*", "birthday", "candle*", "cake"),
+            2 to listOf("монет*", "удач*", "фонтан*", "coin*", "luck*", "lucky", "fountain"),
+            1 to listOf("волшеб*", "маги*", "чудо", "чудеса", "magic*", "miracle*"),
+            0 to listOf("ветер", "ветра", "ветром", "wind", "blow*", "одуванчик*"),
+        ),
+        Pic.CLOCK to listOf(
+            1 to listOf("дни", "дней", "днями", "недел*", "календар*", "days", "week*", "calendar"),
+            2 to listOf("тик*", "минут*", "секунд*", "tick*", "minute*", "second*"),
+            0 to listOf("песок", "песка", "утека*", "sand"),
+        ),
+        Pic.ALONE to listOf(
+            2 to listOf("море", "моря", "морем", "морю", "волн*", "лодк*", "океан*", "берег*", "sea", "ocean", "boat", "wave*", "shore"),
+            1 to listOf("окн*", "дом", "доме", "дома", "ночь", "ночью", "window*", "home", "house", "night"),
+            0 to listOf("двор*", "детств*", "качел*", "парк*", "childhood", "swing*", "park", "playground"),
+        ),
+        Pic.RAIN to listOf(
+            0 to listOf("зонт*", "umbrella*"),
+            1 to listOf("стекл*", "окн*", "слез*", "glass", "window*", "tear", "tears"),
+            2 to listOf("луж*", "кораблик*", "puddle*", "paper"),
+        ),
+        Pic.SNOW to listOf(
+            1 to listOf("новогодн*", "рождеств*", "зим*", "шар*", "christmas", "winter", "globe"),
+            0 to listOf("сосульк*", "капел*", "тает", "таю", "растаял*", "melt*", "крыш*", "roof*"),
+        ),
+        Pic.SMILE to listOf(
+            1 to listOf("любов*", "люблю", "влюб*", "love", "crush"),
+            0 to listOf("смех*", "смеюсь", "смеешься", "смешно", "ха", "хаха", "laugh*", "lol", "haha"),
+        ),
+    )
+
+    /** The looks loud enough for a chorus; the rest are for the verses. Only the heart has so many that it matters. */
+    val LOUD: Map<Pic, Set<Int>> = mapOf(
+        Pic.HEART to setOf(0, 4, 6, 9, 10, 13),
+    )
+}
+
+/**
+ * Which looks of each picture the last songs showed: the next song goes on from there ([LookDeal]). Every engine playing the
+ * same track (the toy, the widgets, the app screen) gets the same start, so they show the same looks; the first one built
+ * moves the shelf on. The app keeps one shelf and saves it ([save], [load]); without a shelf each song starts afresh.
+ */
+class LookShelf {
+    private val shown = HashMap<Pic, Int>()
+    private val given = LinkedHashMap<String, Map<Pic, Int>>()
+    private val done = ArrayDeque<String>()
+
+    /** Called with [save] after a song moves the shelf on. */
+    var onChange: (String) -> Unit = {}
+
+    @Synchronized
+    internal fun startFor(trackKey: String): Map<Pic, Int> {
+        given[trackKey]?.let { return it }
+        val start = HashMap(shown)
+        given[trackKey] = start
+        while (given.size > KEEP) given.remove(given.keys.first())
+        return start
+    }
+
+    @Synchronized
+    internal fun ended(trackKey: String, after: Map<Pic, Int>) {
+        if (trackKey in done) return
+        done.addLast(trackKey)
+        while (done.size > KEEP) done.removeFirst()
+        shown.clear()
+        shown.putAll(after)
+        onChange(save())
+    }
+
+    /** "HEART:1234,MOON:5". */
+    @Synchronized
+    fun save(): String = shown.entries.filter { it.value != 0 }.joinToString(",") { "${it.key.name}:${it.value}" }
+
+    @Synchronized
+    fun load(saved: String?) {
+        shown.clear()
+        for (part in saved.orEmpty().split(',')) {
+            val pic = runCatching { Pic.valueOf(part.substringBefore(':')) }.getOrNull() ?: continue
+            part.substringAfter(':').toIntOrNull()?.let { shown[pic] = it }
+        }
+    }
+
+    private companion object {
+        const val KEEP = 8
+    }
+}

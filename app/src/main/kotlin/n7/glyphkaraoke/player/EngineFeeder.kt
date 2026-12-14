@@ -54,6 +54,8 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         Karaoke.start(app)
         // the pictures it shows go to the collection
         engine.onPicture = { pic, look, word -> n7.glyphkaraoke.PictureBook.saw(app, pic, look, word) }
+        // the looks of the pictures go on from song to song, the same on every surface
+        engine.looks = n7.glyphkaraoke.PictureBook.shelf(app)
         // heard only with "Move to the beat" on: nobody else starts the listening
         engine.spectrum = BeatListener::spectrum
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

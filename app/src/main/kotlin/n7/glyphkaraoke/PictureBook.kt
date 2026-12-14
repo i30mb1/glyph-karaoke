@@ -16,8 +16,20 @@ import n7.glyphkaraoke.game.Pic
  */
 object PictureBook {
     private const val FILE = "pictures"
+    private const val LOOKS = "looks"
 
     private var book: FoundPics? = null
+    private var looks: n7.glyphkaraoke.game.LookShelf? = null
+
+    /** Which looks of each picture the last songs showed: one for every engine, kept in the same file (key `looks`). */
+    fun shelf(context: Context): n7.glyphkaraoke.game.LookShelf = synchronized(this) {
+        looks ?: n7.glyphkaraoke.game.LookShelf().also { s ->
+            val p = prefs(context)
+            s.load(p.getString(LOOKS, null))
+            s.onChange = { saved -> p.edit { putString(LOOKS, saved) } }
+            looks = s
+        }
+    }
     private val _found = MutableStateFlow<Map<Pic, Found>>(emptyMap())
 
     /** The pictures found so far; loaded on the first [load] or [saw]. */

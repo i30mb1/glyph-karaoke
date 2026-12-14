@@ -35,6 +35,8 @@ data class SongOptions(
     val ownWords: Boolean = true,
     /** Bought "Угостить кофе": the supporters' pause scenes ([Inter.SUPPORTER]) join the rotation. */
     val supporter: Boolean = false,
+    /** Which looks of each picture the last songs showed ([LookShelf]): this song goes on from there ([LookDeal]). */
+    val shown: Map<Pic, Int> = emptyMap(),
 )
 
 /**
@@ -133,6 +135,9 @@ class Song internal constructor(
     internal val cover: Cover? = null,
 ) {
     internal var fx: List<Fx> = emptyList()
+
+    /** Which looks of each picture have been shown once this song is over ([LookShelf]). */
+    internal var shownAfter: Map<Pic, Int> = emptyMap()
 
     /** The beat the groove goes with: the one heard, else twice the song's pace from its first line. */
     internal var pulse = BeatGrid(460.0, 0.0)
@@ -328,15 +333,19 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             val last = items.last()
             if (last.pic == Pic.HEART && items.any { it.trick == Trick.CRACK }) last.pic = Pic.BROKEN
         }
-        // a picture's looks in turn through the song
-        val seen = HashMap<Pic, Int>()
-        for (items in lineItems) for (item in items) {
-            val p = item.pic ?: continue
-            val n = seen[p] ?: 0
-            item.pv = n % (PIC_LOOKS[p] ?: 1)
-            seen[p] = n + 1
+        // a picture's looks: by the line's hint, the chorus or what has not been shown yet; the prototype's in turn
+        val shownAfter = if (opt.ownWords) LookDeal.deal(lineItems, opt.shown) else {
+            val seen = HashMap<Pic, Int>()
+            for (items in lineItems) for (item in items) {
+                val p = item.pic ?: continue
+                val n = seen[p] ?: 0
+                item.pv = n % (PIC_LOOKS[p] ?: 1)
+                seen[p] = n + 1
+            }
+            opt.shown
         }
         val song = Song(src.title, src.artist, end, opt, lineItems, lineItems.flatten(), src.cover)
+        song.shownAfter = shownAfter
         song.pulse = opt.grid?.takeIf { it.periodMs > 0 } ?: BeatGrid(clamp(rnd(pace * 2).toDouble(), 340.0, 720.0), lines.firstOrNull()?.s?.toDouble() ?: 0.0)
         song.fx = buildFx(song)
         return song

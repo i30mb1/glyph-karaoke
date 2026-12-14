@@ -56,6 +56,9 @@ class KaraokeEngine(
             rebuild()
         }
 
+    /** Which looks of each picture the last songs showed, shared by the app's engines; null: every song starts afresh. */
+    var looks: LookShelf? = null
+
     var mode = ToyMode.NO_ACCESS
         private set
 
@@ -187,6 +190,8 @@ class KaraokeEngine(
         val options = options
         val grid = wordGrid
         val cover = if (coverKey == track.key) coverNow else null
+        val shelf = looks
+        val shown = shelf?.startFor(track.key) ?: emptyMap()
         val end = songEnd(track, lyrics as? Lyrics.Synced)
         val gen = ++buildGen
         building = true
@@ -196,14 +201,15 @@ class KaraokeEngine(
                 // lines without word times go on the beat heard, if there is one
                 is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, end, lyrics.lines, cover),
                     options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid,
-                        supporter = supporter))
+                        supporter = supporter, shown = shown))
                 // no words: the title once, then interludes back to back
-                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(supporter = supporter))
+                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(supporter = supporter, shown = shown))
             }
         }) { built ->
             // a newer song was asked for, or the player moved on
             if (gen != buildGen || track.key != player.track?.key) return@build
             building = false
+            if (built != null) shelf?.ended(track.key, built.shownAfter)
             this.lyrics = lyrics
             song = built
             updateMode()
