@@ -73,7 +73,7 @@ internal fun decoMore3(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
             }
             b.put(12, 23, 0.95)
         }
-        else -> return false
+        else -> return decoMore4(pic, pv, b, t)
     }
     return true
 }
@@ -88,7 +88,7 @@ internal fun bigMore3(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
         "SKY2" -> kite(b, t)
         "RADAR1" -> magnifier(b, t)
         "RADAR2" -> torch(b, t)
-        else -> return false
+        else -> return bigMore4(pic, pv, b, t)
     }
     return true
 }
