@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
@@ -231,7 +233,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                         NowPlayingCard(access)
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
-                        SettingsCard(settings, onChanged = feeder::reloadSettings)
+                        SettingsCard(settings, glyph, onChanged = feeder::reloadSettings)
                         if (glyph && toyOpened) {
                             N7Button(
                                 text = stringResource(R.string.glyph_toys),
@@ -371,14 +373,61 @@ private fun FolderLink() {
 }
 
 @Composable
-private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
+private fun SettingsCard(settings: Settings, glyph: Boolean, onChanged: () -> Unit) {
     var fx by rememberSaveable { mutableStateOf(settings.fx) }
+    var bright by rememberSaveable { mutableStateOf(settings.brightness) }
+    var night by rememberSaveable { mutableStateOf(settings.nightDim) }
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.settings_title))
             SwitchRow(stringResource(R.string.setting_fx), fx) { fx = it; settings.fx = it; onChanged() }
             N7Divider()
             BeatRow(settings, onChanged)
+            if (glyph) {
+                // the toy reads these itself once a second: nothing to reload
+                N7Divider()
+                BrightnessRow(bright) { bright = it; settings.brightness = it }
+                SwitchRow(stringResource(R.string.setting_night), night) { night = it; settings.nightDim = it }
+                Text(
+                    stringResource(R.string.night_hint, Settings.NIGHT_FROM, Settings.NIGHT_TO),
+                    style = N7Type.Caption,
+                    color = N7Colors.InkSubtle,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Brightness of the Glyph Matrix: three steps side by side, the chosen one filled. */
+@Composable
+private fun BrightnessRow(value: Settings.Brightness, onChange: (Settings.Brightness) -> Unit) {
+    val names = mapOf(
+        Settings.Brightness.HIGH to R.string.bright_high,
+        Settings.Brightness.MEDIUM to R.string.bright_medium,
+        Settings.Brightness.LOW to R.string.bright_low,
+    )
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
+        Text(stringResource(R.string.setting_brightness), style = N7Type.BodyS, color = N7Colors.Ink)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Settings.Brightness.entries.forEach { b ->
+                val on = b == value
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 40.dp)
+                        .clip(CircleShape)
+                        .background(if (on) N7Colors.Primary else N7Colors.Surface)
+                        .border(1.dp, if (on) N7Colors.Primary else N7Colors.ControlBorder, CircleShape)
+                        .selectable(selected = on, role = Role.RadioButton) { onChange(b) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(names.getValue(b)), style = N7Type.BodyS, color = if (on) N7Colors.OnPrimary else N7Colors.Ink)
+                }
+            }
         }
     }
 }

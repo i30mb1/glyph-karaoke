@@ -18,6 +18,7 @@ import n7.glyph.ui.toy.Facing
 import n7.glyph.ui.toy.ToyEngine
 import n7.glyph.ui.toy.ToyHaptics
 import n7.glyph.ui.toy.ToyMotionSource
+import kotlin.math.roundToInt
 import n7.glyphkaraoke.BuildConfig
 
 /**
@@ -36,6 +37,9 @@ abstract class GlyphToyService : Service(), GlyphMatrixManager.Callback {
 
     /** A fresh engine for this session of the toy. */
     protected abstract fun createEngine(): ToyEngine
+
+    /** What every frame is multiplied by before it goes to the matrix, 0..1: the brightness the owner chose. Asked per frame. */
+    protected open fun gain(): Float = 1f
 
     /** Time between live frames. 40 ms is 25 fps, as fast as the matrix usefully goes. */
     protected open val frameMs: Long get() = 40L
@@ -231,7 +235,8 @@ abstract class GlyphToyService : Service(), GlyphMatrixManager.Callback {
     private fun send(frame: IntArray) {
         if (!connected) return
         try {
-            glyph.setMatrixFrame(frame)
+            val g = gain()
+            glyph.setMatrixFrame(if (g >= 1f) frame else IntArray(frame.size) { (frame[it] * g).roundToInt() })
         } catch (e: Exception) {
             Log.e(TAG, "Frame failed", e)
         }
