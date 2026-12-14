@@ -65,6 +65,36 @@ object BeatListener {
      */
     fun spectrum(): FloatArray? = bands?.takeIf { worker != null && SystemClock.elapsedRealtime() - bandsAt < BANDS_STALE_MS }
 
+    /**
+     * The share of the voice band in the sound ([VoiceBand]) of the last minute, with the `elapsedRealtime` each value is of:
+     * written by the listening thread, read by [n7.glyphkaraoke.player.VoiceSync] to find how far the words are off the voice.
+     */
+    object VoiceTrace {
+        private const val SIZE = 3000 // a minute at 50 a second
+        private val times = LongArray(SIZE)
+        private val values = DoubleArray(SIZE)
+        private var next = 0
+        private var count = 0
+
+        @Synchronized fun add(at: Long, value: Double) {
+            times[next] = at
+            values[next] = value
+            next = (next + 1) % SIZE
+            if (count < SIZE) count++
+        }
+
+        /** The values heard after [since] (elapsedRealtime), oldest first. */
+        @Synchronized fun since(since: Long): Pair<LongArray, DoubleArray> {
+            val t = ArrayList<Long>(count)
+            val v = ArrayList<Double>(count)
+            for (k in 0 until count) {
+                val i = (next - count + k + SIZE) % SIZE
+                if (times[i] > since) { t += times[i]; v += values[i] }
+            }
+            return t.toLongArray() to v.toDoubleArray()
+        }
+    }
+
     /** [listener] gets every hit heard (or no longer does, [on] false). Main thread. */
     fun listen(listener: Listener, on: Boolean) {
         if (on) { if (listener !in listeners) listeners += listener } else listeners -= listener
@@ -132,6 +162,7 @@ object BeatListener {
             val detector = OnsetDetector()
             val picker = KickPicker()
             val meter = BandMeter()
+            val voice = VoiceBand()
             var lastRead = 0L
             val n = fft.size / 2
             val mags = FloatArray(n)
@@ -163,6 +194,9 @@ object BeatListener {
                     bands = meter.feed(mags, rate, if (lastRead == 0L) POLL_MS.toDouble() else (now - lastRead).toDouble())
                     bandsAt = now
                     lastRead = now
+                    voice.feed(mags, rate)?.let {
+                        VoiceTrace.add(now - (VoiceBand.DELAY * POLL_MS + VoiceBand.CAPTURE_HALF_MS).toLong(), it)
+                    }
                     val onset = detector.process(mags, rate)
                     peak = maxOf(peak, onset)
                     val kick = picker.add(now.toDouble(), onset, detector.loud)

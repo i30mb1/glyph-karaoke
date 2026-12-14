@@ -61,6 +61,19 @@ speed 0 while PLAYING counts as 1; re-read on every `onPlaybackStateChanged` / `
 pause and seek). Offset = 200 ms when the output is Bluetooth (A2DP/LE), always; nothing to tune (owner, 14.12.2026: the
 per-song «раньше / позже» and the Bluetooth switch are not for an ordinary user).
 
+**Words put on the voice** (owner, 14.12.2026; `VoiceBand`, `ShiftFinder`, `VoiceSync`). While «В такт музыке» listens, the words
+find their own shift, nothing to set. Each spectrum gives the share of the held sound (harmonic half of a median
+harmonic-percussive split: median over 9 spectra in time against over 17 bins in frequency) that lies in 250 Hz-3.5 kHz, of all the
+held sound 40 Hz-8 kHz, median of 5 (a share, because the Visualizer scales every capture to its loudest sample and a kick made the
+whole spectrum dip). Every 5 s the last 45 s of it, placed in song time by notes of the player's position taken every second (seeks and
+pauses left out), are laid against the line starts: each shift from −2.5 s to +2.5 s scores the mean rise of the share across the
+starts (300 ms after against 250 ms before, ±12 dB a line, ≥ 6 lines). The best counts when it stands ≥ 2.6 of the scores' spread
+over their median and the best ≥ 300 ms away from it is under 0.7 of it; two such estimates in a row within 150 ms move the words by
+their mean, a shift under 150 ms is left at 0. On top of the Bluetooth delay; kept per track while the app runs. Made-up songs
+(drums, bass, chords, a voice in the lines, the Visualizer's 8-bit 1024-sample spectra; `ShiftFinderTest`): shifts from −2 s to
++1.5 s come back within 100 ms (most within 60); no voice, another song's words, too few lines or a voice buried under the chords give
+none, never a wrong one. Unchecked on real songs: debug builds log every estimate (`VoiceSync`).
+
 **Lyrics.** lrclib.net, one request per track, from the listener as soon as the track changes (so the words are ready before the toy
 is selected):
 1. `GET /api/get?track_name&artist_name&album_name&duration` (±2 s matching on their side).
