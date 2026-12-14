@@ -1,1 +1,1 @@
-First release: the words of the playing song light up in time on the Glyph Matrix and in a home screen widget on any phone. Pictures and tricks on the big words, animations in the pauses that move to the beat, your own .lrc files.
+First release: the words of the playing song light up in time on the Glyph Matrix and in home screen widgets on any phone. Pictures and tricks on the big words, animations in the pauses that move to the beat, a full screen stage for a phone on a stand.
