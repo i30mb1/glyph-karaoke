@@ -89,7 +89,7 @@ is selected):
 - **Fallback** (owner, 14.12.2026) when LRCLIB has no timed words and the music folder has none either (`MoreLyrics`): NetEase Cloud
   Music (`api/cloudsearch/pc`, then `api/song/lyric/v1`: word times from YRC, else LRC; Chinese credit lines dropped). Unofficial,
   no account, only artist + title are sent. A result counts only with the same artist (either alphabet) and length ±3 s, else the
-  same title. Own cache `filesDir/lyrics_more/`, "not found" for 7 days. Probe 14.12.2026 on 12 popular songs: it adds little over
+  same title. Own cache `filesDir/lyrics_more/`, "not found" for 7 days. Also asked when LRCLIB has a song in Japanese, for its romaji. Probe 14.12.2026 on 12 popular songs: it adds little over
   LRCLIB. Not used: YouTube Music (worked, but YouTube's terms forbid automated access and Play may pull the app — a strike risks
   every n7 app), Musixmatch (without an account answers a decoy), Yandex (not reachable to test, lyrics need a user token).
 **Text cleanup.** Upper case; Ё → Е; inside a Cyrillic word Latin look-alikes become Cyrillic (LRCLIB has «умиpай», «пeсни»);
@@ -101,9 +101,29 @@ has: Latin letters lose their marks (corazón → CORAZON, Straße → STRASSE, 
 have their own glyphs in both fonts (І is the Latin I); Kazakh, Serbian, Macedonian and Tajik Cyrillic letters are drawn with the
 nearest ones (Қ → К, Љ → ЛЬ); Korean is spelled in Latin letters (Revised Romanization, the last consonant moves over to a
 following vowel: 사랑해 → SARANGHAE, 좋아해요 → JOAHAEYO); Japanese kana in Hepburn (ありがとう → ARIGATOU). A word with Chinese
-characters (kanji too) cannot be read without a dictionary and is left out whole, so Japanese and Chinese songs mostly show
-animations. Other scripts (Greek, Arabic, Thai) are dropped as before. The widget shows the line as written. The accent dictionary
-is still Russian and English only. `fixtures.js` writes `fold|text|shown` rows; `FoldTest` checks them.
+characters (kanji too) cannot be read without a dictionary and is left out whole. Other scripts (Greek, Arabic, Thai) are dropped
+as before. The widget shows the line as the lyrics layer gives it (after the step below). The accent dictionary is still Russian and
+English only. `fixtures.js` writes `fold|text|shown` rows; `FoldTest` checks them.
+
+**Chinese and Japanese in Latin letters** (owner, 14.12.2026; `lyrics/Cjk.kt`, before the engine, so `fold` and the prototype are
+untouched; `CjkTest`). A song is Japanese when two lines or more have kana, Chinese when it has Chinese characters and no kana.
+- **Chinese**: every character becomes its pinyin without tones, a syllable a word (我爱你 → WO AI NI); Chinese punctuation goes,
+  ？ and ！ stay on the word before. Word times stay: a timed word of several characters shares its time out evenly; NetEase YRC of a
+  Chinese song keeps a time for every character (before, a whole line was one word). Table `PinyinTable.kt`, 8836 characters (GB2312
+  and Big5 level 1), from Unicode Unihan kMandarin, first reading; songs' readings for 长 cháng, 得 de, 地 dì. Generator:
+  `python -I docs/design/lyrics/gen_pinyin.py <Unihan_Readings.txt>`. LRCLIB and NetEase alike (`Cjk.latin` in `Karaoke`).
+- **Japanese** takes NetEase's romaji: `api/song/lyric/v1` already asked with `rv=-1` returns `romalrc` (the LRC lines) and, with
+  YRC, `yromalrc` (the YRC lines, timed ~0.1 s apart), both a mora at a time: `shi zu mu yo u ni`. Morae become words: «n», a long
+  vowel and a repeated vowel join the mora before; a word ends after a particle or an ending (wa ga no ni wo de to mo he ne yo te ba
+  ya ru ta da tta tte) once it has two pieces, at most 6 letters (8 with its particle), a particle alone at the end of a line joins
+  the word before; a non-mora (an English word) is a word of its own. With YRC the morae are shared out to the timed tokens
+  (`Cjk.align`: kana are read and found, the morae between belong to the kanji between, one piece at the first kanji's time; っ goes
+  with the next kana, small kana and ー with the one before; は may be wa, を wo, へ e), so the words keep their times; when they do
+  not add up, the romaji line with the line's time. On a real song (14.12.2026) 35 of 44 lines kept word times. A line without romaji
+  stays as it was (kanji left out). When LRCLIB has the song in Japanese, its words show at once and NetEase is asked for the same
+  song (same artist and length rules); its version takes their place when fewer of its lines are left in Japanese letters. Artist
+  names in kanji against romaji (米津玄師 / Kenshi Yonezu) do not match, so such songs keep LRCLIB's words. NetEase cache version 2:
+  older entries are asked again.
 
 **Timing rules** (prototype numbers, tune on the phone):
 - A word lasts until the next word of its line; the last word of a line lasts `max(lineEnd, start+700)`, at most 2.5 s, never past
