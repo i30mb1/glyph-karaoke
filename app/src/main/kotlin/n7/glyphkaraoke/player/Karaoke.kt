@@ -107,7 +107,9 @@ object Karaoke {
     private fun launchFetch(track: TrackInfo, client: Lrclib) {
         fetch?.cancel()
         fetch = scope?.launch {
+            val t0 = android.os.SystemClock.elapsedRealtime()
             var lyrics = client.lyricsFor(track)
+            if (BuildConfig.DEBUG) Log.d(TAG, "words of ${track.artist} — ${track.title} in ${android.os.SystemClock.elapsedRealtime() - t0} ms: ${lyrics::class.simpleName}")
             // LRCLIB has no timed words: the owner's own files, if a music folder is chosen
             if (lyrics !is Lyrics.Synced) local?.find(track)?.let { lyrics = it }
             // nowhere of our own: NetEase

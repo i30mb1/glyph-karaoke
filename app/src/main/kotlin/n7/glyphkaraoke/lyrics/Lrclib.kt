@@ -52,7 +52,7 @@ class Lrclib(private val dir: File, private val userAgent: String) {
                 val tmp = File(aheadDir, f.name + ".tmp")
                 tmp.writeText(arr.toString())
                 tmp.renameTo(f)
-                aheadDir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(MAX_FILES)?.forEach { it.delete() }
+                aheadDir.listFiles { x -> x.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.drop(AHEAD_FILES)?.forEach { it.delete() }
             } catch (_: Exception) {
                 // offline or a bad answer: nothing kept, the song is looked up when it plays
             }
@@ -198,6 +198,9 @@ class Lrclib(private val dir: File, private val userAgent: String) {
 
         /** Matches kept per song looked up ahead: versions of other lengths (radio edit, live) are among them. */
         const val AHEAD_KEEP = 6
+
+        /** Songs kept looked up ahead: up to ~60 KB each (several versions with their words), ~12 MB at most. */
+        const val AHEAD_FILES = 200
         const val NOT_FOUND_TTL_MS = 7L * 24 * 3600 * 1000
 
         /** Raise when the search finds more: every "not found" made by an older search is asked again. */
