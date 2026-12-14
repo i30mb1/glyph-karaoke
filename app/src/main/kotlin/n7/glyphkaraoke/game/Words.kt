@@ -16,6 +16,8 @@ enum class Pic {
 enum class Trick {
     GLITCH, CRACK, FALL, RISE, ECHO, MIRROR, WIND, FLIP, DRUNK, WHISPER, LOUD, FAST, WAIT, JUMP,
     GROW, SHRINK, SHIVER, MELT, SLICE, JOIN, PART, PULSE, FLICKER, BACK,
+    /** "нет": the word shakes its head; "да": it nods. */
+    NO, NOD,
 }
 
 /** What a word brings: its picture, whether its letters bounce (ла-ла, dance), and its trick. */

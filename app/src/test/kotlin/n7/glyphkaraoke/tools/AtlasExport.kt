@@ -395,7 +395,7 @@ class AtlasExport {
 
         /** A word that does each trick, and what else does it. */
         val TRICK_RU = mapOf(
-            Trick.GLITCH to ("Сбой" to "глюк, ошибка, безумие; glitch, insane: строки дёргаются"),
+            Trick.GLITCH to ("Сбой" to "глюк, ошибка, безумие, с ума; glitch, insane: строки дёргаются"),
             Trick.CRACK to ("Разбил" to "сломал, осколки; broken: слово трескается"),
             Trick.FALL to ("Падаю" to "упал, вниз; fall, down: буквы падают"),
             Trick.RISE to ("Вверх" to "выше, подними; high, up: буквы взлетают"),
@@ -410,15 +410,17 @@ class AtlasExport {
             Trick.WAIT to ("Жду" to "ждать, подожди; wait: три точки"),
             Trick.JUMP to ("Прыгай" to "прыжок; jump: слово прыгает"),
             Trick.GROW to ("Большой" to "огромный, расту; big: слово растёт"),
-            Trick.SHRINK to ("Мал" to "маленький, крошка; small: слово сжимается"),
+            Trick.SHRINK to ("Мал" to "маленький, крошка, далеко; small, far away: слово сжимается"),
             Trick.SHIVER to ("Дрожу" to "дрожь, мурашки; shiver: буквы дрожат"),
             Trick.MELT to ("Таю" to "растаял; melt: буквы тают"),
             Trick.SLICE to ("Режу" to "нож, лезвие; cut: слово разрезано"),
             Trick.JOIN to ("Вместе" to "вдвоём, рядом; together: половинки сходятся"),
             Trick.PART to ("Прощай" to "расстались; goodbye: половинки расходятся"),
-            Trick.PULSE to ("Живу" to "жизнь, живой; alive: бьётся как сердце"),
+            Trick.PULSE to ("Живу" to "жизнь, живой, бьётся; alive: бьётся как сердце"),
             Trick.FLICKER to ("Темно" to "тьма, тень, неон; dark: мерцает как неон"),
             Trick.BACK to ("Назад" to "обратно, вернись; back: буквы задом наперёд"),
+            Trick.NO to ("Нет" to "никогда; no, never: слово мотает головой"),
+            Trick.NOD to ("Да" to "ага, конечно; yes: слово кивает"),
         )
 
         val MODE_RU = mapOf(
@@ -430,9 +432,9 @@ class AtlasExport {
 
         /** A word that brings each picture, and what else brings it. */
         val PIC_RU = mapOf(
-            Pic.HEART to ("Люблю" to "любовь, влюбилась, сердечко, целую, детка, малыш; love, kiss, baby"),
+            Pic.HEART to ("Люблю" to "любовь, влюбилась, сердечко, целую, детка, малыш, чувства, мама; love, kiss, baby, feel"),
             Pic.STAR to ("Звёзды" to "звезда, созвездие; star, starlight"),
-            Pic.SUN to ("Солнце" to "солнечный, рассвет, закат; sun, summer"),
+            Pic.SUN to ("Солнце" to "солнечный, рассвет, закат, день, сегодня, утро, лето; sun, summer, day, today"),
             Pic.MOON to ("Ночь" to "полночь, луна, сны, засыпай; night, sleep, dream"),
             Pic.FIRE to ("Огонь" to "пламя, сгорю, искры; fire, burn"),
             Pic.RAIN to ("Слёзы" to "дождь, ливень, плакала; rain, tears, cry"),
@@ -444,9 +446,9 @@ class AtlasExport {
             Pic.LIGHT to ("Свет" to "яркий, сияет; light, shine: две вспышки, не чаще 3 в секунду"),
             Pic.EYES to ("Глаза" to "взгляд, смотри, видеть, лицо; eyes, look, see, face: моргают и косятся"),
             Pic.PHONE to ("Звони" to "звонок, телефон; call, phone: вибрирует"),
-            Pic.CLOCK to ("Время" to "часы, минуты; time, clock: стрелки бегут"),
+            Pic.CLOCK to ("Время" to "часы, минуты, год, поздно, скоро, давно; time, clock, year, late, soon: стрелки бегут"),
             Pic.CAR to ("Едем" to "машина, трасса; car, drive, road"),
-            Pic.SKY to ("Небо" to "лечу, крылья, птицы; sky, fly, wings"),
+            Pic.SKY to ("Небо" to "лечу, летят, крылья, птицы; sky, fly, wings"),
             Pic.SKULL to ("Смерть" to "умру, убью, кладбище; die, dead: стучит челюстью"),
             Pic.CROWN to ("Король" to "королева, принцесса; king, queen: корона садится на слово"),
             Pic.BOLT to ("Гром" to "молния; thunder, lightning"),
@@ -455,7 +457,7 @@ class AtlasExport {
             Pic.HOME to ("Домой" to "дом, дома, дверь; home, house, door: в окнах загорается свет"),
             Pic.NOTE to ("Песня" to "музыка, пою, гитара, ла-ла-ла, пластинки, вечеринка; music, song, party"),
             Pic.BROKEN to ("Боль" to "больно, разбил мне сердце; heartbreak, pain"),
-            Pic.ANGEL to ("Ангел" to "рай, святой, бог; angel, heaven"),
+            Pic.ANGEL to ("Ангел" to "рай, святой, бог, душа; angel, heaven, soul"),
             Pic.DEVIL to ("Дьявол" to "демон, чёрт, ад; devil, hell"),
             Pic.CAT to ("Котик" to "кот, кошка; cat, kitty"),
             Pic.GHOST to ("Призрак" to "привидение, вампир; ghost, haunted"),
@@ -465,13 +467,13 @@ class AtlasExport {
             Pic.CODE to ("Код" to "хакер, компьютер, онлайн; code, online"),
             Pic.TREE to ("Ёлка" to "новый год, рождество; christmas"),
             Pic.GIFT to ("Подарок" to "праздник, сюрприз, торт; gift"),
-            Pic.RADAR to ("Ищу" to "искала, найди; find, search"),
+            Pic.RADAR to ("Ищу" to "искала, найди, потерял; find, search, lost"),
             Pic.SMOKE to ("Дым" to "курю, сигарета, туман; smoke"),
             Pic.GLASS to ("Вино" to "бокал, виски, шампанское; drink, wine"),
             Pic.DOG to ("Собака" to "пёс, щенок; dog, puppy"),
             Pic.BFLY to ("Бабочки" to "мотылёк; butterfly"),
             Pic.GEM to ("Алмаз" to "бриллиант, кристалл, жемчуг; diamond"),
-            Pic.LIPS to ("Губы" to "помада; lips, lipstick"),
+            Pic.LIPS to ("Губы" to "помада, скажи, говорю, слова; lips, say, tell, words"),
             Pic.PLANE to ("Самолёт" to "рейс, пилот; plane, flight"),
             Pic.COFFEE to ("Кофе" to "чай, капучино, чашка; coffee, tea"),
             Pic.CAMERA to ("Фото" to "камера, селфи, кадр; photo, camera"),

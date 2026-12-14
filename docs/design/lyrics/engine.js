@@ -341,7 +341,7 @@
   ];
   // Tricks: the meaning of the word changes how its own letters behave. Same rule format as ACC; a word can have a picture too.
   const TRICKS = [
-    ['glitch', /глюк|глюч|^сбой$|^сбо(я|ю|ем|и)$|^ошиб|^помех|^глитч|безум|сумасш|^псих|^(glitch|glitches|glitchy|errors?|static|crazy|insane|insanity|psycho|madness|malfunction)$/],
+    ['glitch', /глюк|глюч|^сбой$|^сбо(я|ю|ем|и)$|^ошиб|^помех|^глитч|безум|сумасш|^ума$|^псих|^(glitch|glitches|glitchy|errors?|static|crazy|insane|insanity|psycho|madness|malfunction)$/],
     ['crack', /^разби|^разобь|^разбе(й|йте)$|^слом|^полома|^поломк|осколк|трещин|^вдребезги$|^(broken|break|breaks|breaking|breakin|broke|shatter|shattered|cracks?|cracked|smash|smashed)$/, /^разбир|^разбег|^разбеж/],
     ['fall', /^тон(у|ешь|ет|ем|ут)$|^утону|^(drown|drowning|sink|sinking)$|^пада|^паден|^упа(л|ла|ли|ду|дешь|дет|дем|сть|ди)$|^вниз$|^(fall|falls|falling|fallin|fallen|fell|down|drop|drops|dropped|dropping|droppin)$/],
     ['rise', /^вверх$|^ввысь$|^выше$|^поднима|^подними|^подня|^(high|higher|highest|rise|rises|rising|risin|raise|above|upward)$/],
@@ -356,13 +356,13 @@
     ['wait', /^жд(у|ешь|ет|ем|ете|ут|ал|ала|али|ать|и|ите)$|^подожд|^дожд(усь|ешься|ется|емся|утся|аться|ись|ался|алась|ались)$|^ожида|^(wait|waits|waiting|waitin|waited)$/],
     ['jump', /^прыг|^прыж|^скач|^подпрыг|^(jump|jumps|jumping|jumpin|jumped|bounce|bounces|bouncing|bouncin|hop|hopping)$/],
     ['grow', /^больш|^огромн|^гигант|^раст(у|ешь|ет|ем|ут|и)$|^вырос|^вырасти|^(big|bigger|biggest|huge|giant|grow|grows|growing|grew|grown|large|larger|massive|enormous)$/, /^больше$|^большинств/],
-    ['shrink', /^маленьк|^мал(а|о|ы)?$|^мелк|^крош|^кроха$|^чуть-чуть$|^капельк|^(little|small|smaller|tiny|mini|shrink|shrinking|petite)$/],
+    ['shrink', /^маленьк|^мал(а|о|ы)?$|^мелк|^крош|^кроха$|^чуть-чуть$|^капельк|^далек(о|ий|ая|ие)?$|^вдал(и|ь)$|^(little|small|smaller|tiny|mini|shrink|shrinking|petite|far|away|distant|faraway)$/],
     ['shiver', /^дрож|^задрож|^трясет|^трясу|^трепе(т|щ)|^озноб|^мурашк|^(shiver|shivers|shivering|tremble|trembles|trembling|shake|shakes|shaking|shook|shaky|quiver|goosebumps|chills)$/],
     ['melt', /^та(ю|ешь|ет|ем|ют|й|ял|яла|яли)$|^раста(ю|ешь|ет|ял|яла|яли|ем|ют|й)$|^плав(люсь|ишься|ится|ит|ятся)$|^расплав|^(melt|melts|melting|melted|molten|dripping|drip|drips)$/],
     ['slice', /^реж(у|ешь|ет|ут|ь|ем)$|^резать$|^разрез|^порез|^нож(а|ом|и|ей|ами)?$|^лезви|^остр(ый|ая|ое|ые|о|ее)$|^бритв|^(cut|cuts|cutting|knife|knives|slice|sliced|blade|blades|razor|sharp|scissors|slash)$/],
     ['join', /^держ(и|у|ать|ишь|ит|им|ите|ал|ала)$|^(hold|holds|holding|holdin|held)$|^вместе$|^вдвоем$|^рядом$|^объедин|^соедин|^(together|united|unite|join|joined)$/],
     ['part', /^проща(й|йте|юсь|емся|ние|нье|ния|лись|лся|лась|ться)$|^расста|^разлук|^врозь$|^порознь$|^пока-пока$|^(goodbye|goodbyes|bye|bye-bye|farewell|apart|separate|separated|parting|adios)$/],
-    ['pulse', /^жить$|^прожи(ть|ву|л|ла|ли)$|^выжи(ть|ву|л|ла|ли)$|^жив(у|ешь|ет|ем|ут|и|ой|ая|ые|ы)?$|^жизн|^пульс|^дыш|^(alive|live|lives|living|life|pulse|breathing|breathe|breath)$/],
+    ['pulse', /^жить$|^прожи(ть|ву|л|ла|ли)$|^выжи(ть|ву|л|ла|ли)$|^жив(у|ешь|ет|ем|ут|и|ой|ая|ые|ы)?$|^жизн|^пульс|^дыш|^бь(ется|ются)$|^(alive|live|lives|living|life|pulse|breathing|breathe|breath)$/],
     ['flicker', /^темн|^тьм(а|ы|у|е|ой)$|^мрак|^тен(ь|и|ью|ей|ями)$|^неон|^мерца|^мига|^(dark|darker|darkness|shadow|shadows|neon|flicker|flickering|blackout|dim|gloom)$/],
     ['back', /^назад$|^обратно$|^наоборот$|^верн(усь|ись|ется|емся|и|ите|у|ешь|уть|уться|улся|улась|улись)$|^возвращ|^(back|backwards|backward|reverse|return|returns|returning|returned)$/],
   ];

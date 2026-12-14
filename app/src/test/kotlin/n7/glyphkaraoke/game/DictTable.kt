@@ -3,9 +3,9 @@ package n7.glyphkaraoke.game
 // GENERATED from docs/design/lyrics/dict_test.js: the same table the prototype passes.
 
 internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
-    Pic.HEART to "baby babe детка детку малыш малышка любовь любви любовью люблю любишь любит любила любил любимая любимый любимой полюбил полюбила влюбился влюбилась влюблён разлюбила нелюбовь сердце сердца сердечко сердечный поцелуй поцелуи целую целуй зацелую обними обнимаю обняла объятия нежность милая родная love loves loved lover loving lovin lovely heart hearts heartbeat kiss kisses kissing hug darling".split(' '),
+    Pic.HEART to "baby babe детка детку малыш малышка любовь любви любовью люблю любишь любит любила любил любимая любимый любимой полюбил полюбила влюбился влюбилась влюблён разлюбила нелюбовь сердце сердца сердечко сердечный поцелуй поцелуи целую целуй зацелую обними обнимаю обняла объятия нежность милая родная love loves loved lover loving lovin lovely heart hearts heartbeat kiss kisses kissing hug darling чувства чувство чувствую feel feeling feelings мама маме mom mama".split(' '),
     Pic.STAR to "звезда звезды звёзды звёздная звёздочка созвездие star stars starry starlight superstar".split(' '),
-    Pic.SUN to "тепло тёплый тёплая warm warmth солнце солнца солнечный солнышко рассвет рассвета закат заката заря sun sunny sunshine sunlight sunset sunrise summer".split(' '),
+    Pic.SUN to "тепло тёплый тёплая warm warmth солнце солнца солнечный солнышко рассвет рассвета закат заката заря sun sunny sunshine sunlight sunset sunrise summer день дня днём дни сегодня утро утром day days today morning лето летом".split(' '),
     Pic.MOON to "ночь ночи ночью ночной полночь полуночи луна луну лунный сон сны снах сне бессонница сонный спать сплю спишь спит спи уснул усну засыпай засыпаю снится снилась колыбельная moon moonlight night nights tonight midnight sleep sleeping slept asleep dream dreams dreaming dreamin".split(' '),
     Pic.FIRE to "горячий горячо страсть passion огонь огня огнём огни огонёк пламя пламени пожар жар жара жаркий жарко искры искра пылаю пылает горю горит гори сгорю сгораю догорает зажигай зажги костёр fire fires burn burning burnin burnt flame flames hot heat spark sparks".split(' '),
     Pic.RAIN to "дождь дождя дожди дождик ливень ливни слёзы слезы слезами слеза плачу плачь плачет заплакала рыдаю гроза грозы rain raining rainy tears tear teardrops cry cries cried crying storm".split(' '),
@@ -17,9 +17,9 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.LIGHT to "свет света светлый яркий ярко ослепительных сияет сияние light lights shine shining bright blinded blinding glow".split(' '),
     Pic.EYES to "видеть видел видела увидеть увидишь лицо лица лицом see seeing saw face глаза глазами глаз взгляд взглядом смотри посмотри смотрю гляжу вижу видишь eyes eye look looking stare watch".split(' '),
     Pic.PHONE to "звони позвони позвоню звонок звонки телефон телефоне мобильный айфон call calling called phone ringing".split(' '),
-    Pic.CLOCK to "момент моменты мгновение moment moments время времени часы минута минуты секунды тик-так time clock tick minutes seconds hours".split(' '),
+    Pic.CLOCK to "момент моменты мгновение moment moments время времени часы минута минуты секунды тик-так time clock tick minutes seconds hours год года годы лет час часа поздно скоро давно year years late soon ago".split(' '),
     Pic.CAR to "лимузин лимузине такси мерседес ламбо порше taxi limo bmw lambo машина машине тачка тачке гоним мчим едем трасса дорога дорогу руль car cars drive driving ride road highway".split(' '),
-    Pic.SKY to "небо небе небеса небесный летать летим улетаю улетел полетели лечу полёт взлёт птица птицы крылья sky skies fly flying wings bird birds".split(' '),
+    Pic.SKY to "небо небе небеса небесный летать летим улетаю улетел полетели лечу полёт взлёт птица птицы крылья sky skies fly flying wings bird birds летят лети".split(' '),
     Pic.SKULL to "кладбище могила смерть смерти умру умрём умри умирай умирать умер убью убит мёртвый die died dying dead death kill killing".split(' '),
     Pic.CROWN to "король королева королевство царь царица принц принцесса king queen crown princess".split(' '),
     Pic.BOLT to "молния молнии гром громом lightning thunder".split(' '),
@@ -28,7 +28,7 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.HOME to "дверь двери дверью door doors дом дома домой доме home house".split(' '),
     Pic.NOTE to "бит басы диджей beat beats bass dj ла-ла-ла ля-ля-ля la-la-la пластинки дискотека вечеринка тусовка party disco музыка музыку песня песни песен мелодия трек припев гитара пою поём петь спой спою пела music song songs sing singing sang melody guitar radio".split(' '),
     Pic.BROKEN to "боль больно болит hurts pain heartbreak heartbroken heartache".split(' '),
-    Pic.ANGEL to "ангел ангелы ангела рай рая раю свято святой бог бога боже господи молитва молюсь angel angels heaven holy god pray praying prayer hallelujah amen".split(' '),
+    Pic.ANGEL to "ангел ангелы ангела рай рая раю свято святой бог бога боже господи молитва молюсь angel angels heaven holy god pray praying prayer hallelujah amen душа душе душу soul".split(' '),
     Pic.DEVIL to "дьявол дьявола демон демоны черт черти ад ада аду адский сатана бесы грех грехи грешник devil demon demons hell sin sins sinner evil".split(' '),
     Pic.CAT to "кот кота коты котик котенок кошка кошки кошку киса мяу кис-кис мур-мур cat cats kitty kitten meow".split(' '),
     Pic.GHOST to "вампиры vampire призрак призраки привидение ghost ghosts haunted spooky phantom".split(' '),
@@ -38,12 +38,12 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.CODE to "код кода хакер хакеры матрица компьютер интернет онлайн робот роботы цифры сеть пиксели code hacker matrix computer internet online digital robot pixel".split(' '),
     Pic.TREE to "елка ёлка елочка новогодний рождество санта гирлянда christmas xmas santa".split(' '),
     Pic.GIFT to "подарок подарки подари праздник сюрприз рождения торт gift gifts present birthday surprise celebrate cake".split(' '),
-    Pic.RADAR to "ищу ищи ищешь искал искала найду найди найти нашел нашла поиск search searching find finding found seek radar".split(' '),
+    Pic.RADAR to "ищу ищи ищешь искал искала найду найди найти нашел нашла поиск search searching find finding found seek radar потерял потеряла потерять lost".split(' '),
     Pic.SMOKE to "дым дыма дымом курю курит сигарета сигареты туман тумане кальян пепел smoke smoking cigarette cigarettes fog mist ashes".split(' '),
     Pic.DOG to "собака собаки собачка пёс псы щенок щенки гав dog dogs puppy woof bark".split(' '),
     Pic.BFLY to "бабочка бабочки бабочек мотылёк butterfly butterflies moth".split(' '),
     Pic.GEM to "кольцо кольца ring rings бриллиант бриллианты алмаз алмазы кристалл драгоценный жемчуг diamond diamonds gem jewel crystal pearl".split(' '),
-    Pic.LIPS to "губы губ губами губах губки помада lips lip lipstick".split(' '),
+    Pic.LIPS to "губы губ губами губах губки помада lips lip lipstick скажи скажу сказал говорю говоришь говорят слова слово say said tell told talk words".split(' '),
     Pic.PLANE to "самолёт самолёты аэропорт рейс пилот plane planes airplane jet airport flight pilot".split(' '),
     Pic.COFFEE to "кофе кофейня капучино чай чая чашка coffee cappuccino tea cup".split(' '),
     Pic.CAMERA to "фото фотография фотограф камера кадр кадры селфи снимок photo photos camera selfie polaroid".split(' '),
@@ -58,10 +58,10 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.GLASS to "вино водка водку виски шампанское пиво бокал бокалы коктейль пью пьем выпьем выпил наливай drink drinking wine whiskey vodka champagne beer cocktail cheers toast".split(' '),
 )
 
-internal val DICT_NONE: List<String> = "клубника клубок одиночка? слушатель? звукорежиссёр? видимо вида дверца? тонкий тоннель уходить? больше большой болото картина карман холл лет годы дорогая дорогой громко громче летом летний светофор свет?? часто часть домик? минус дорогу? любой любая любое любую любом любопытство кровать кровля искренне искренний погнали погнал волнуюсь волнует горы город горе слезай старт start started sunday сонет персона пыль пыльный мороженое морда мороз? лунка чайка вечер шансон губка нежели милиция золушка coldplay nightmare? heartless? подожди дождусь дождаться мирный который вина черты адрес кодекс курица игривый бесит".split(' ').filter { !it.endsWith("?") }
+internal val DICT_NONE: List<String> = "сейчас часто словно душно клубника клубок одиночка? слушатель? звукорежиссёр? видимо вида дверца? тонкий тоннель уходить? больше большой болото картина карман холл дорогая дорогой громко громче летний светофор свет?? часто часть домик? минус дорогу? любой любая любое любую любом любопытство кровать кровля искренне искренний погнали погнал волнуюсь волнует горы город горе слезай старт start started sunday сонет персона пыль пыльный мороженое морда мороз? лунка чайка вечер шансон губка нежели милиция золушка coldplay nightmare? heartless? подожди дождусь дождаться мирный который вина черты адрес кодекс курица игривый бесит".split(' ').filter { !it.endsWith("?") }
 
 internal val DICT_TRICKS: Map<Trick, List<String>> = mapOf(
-    Trick.GLITCH to "глюк глючит сбой ошибка ошибки помехи безумие безумный сумасшедший псих glitch error crazy insane static".split(' '),
+    Trick.GLITCH to "глюк глючит сбой ошибка ошибки помехи безумие безумный сумасшедший псих glitch error crazy insane static ума".split(' '),
     Trick.CRACK to "разбил разбила разбито разбей разобью сломал сломан сломана поломка осколки трещина вдребезги broken break breaking broke shattered crack".split(' '),
     Trick.FALL to "тону тонешь утонуть drown sinking падаю падает падать падение упал упала упаду вниз fall falling fallin fell down drop".split(' '),
     Trick.RISE to "вверх ввысь выше поднимаю подними поднял high higher rise rising above".split(' '),
@@ -75,16 +75,18 @@ internal val DICT_TRICKS: Map<Trick, List<String>> = mapOf(
     Trick.FAST to "быстро быстрей быстрее скорей скорость бегу беги бежим бежать убегаю побежали спешу run running runnin fast faster rush hurry".split(' '),
     Trick.WAIT to "жду ждёшь ждал ждать жди подожди дождусь ожидание wait waiting waited".split(' '),
     Trick.GROW to "большой большая огромный гигант расту растёт вырос big bigger huge giant grow growing".split(' '),
-    Trick.SHRINK to "маленький маленькая мал мало крошка little small tiny shrink".split(' '),
+    Trick.SHRINK to "маленький маленькая мал мало крошка little small tiny shrink далеко вдали вдаль far away".split(' '),
     Trick.SHIVER to "дрожу дрожит дрожь задрожал трясёт озноб мурашки shiver shivering tremble trembling shake shaking".split(' '),
     Trick.MELT to "таю тает растаял растаю плавится melt melting melted drip".split(' '),
     Trick.SLICE to "режу режет резать разрезал нож ножи лезвие острый бритва cut cutting knife blade razor sharp".split(' '),
     Trick.JOIN to "держи держу держать hold holding held вместе вдвоём рядом соединим together united join".split(' '),
     Trick.PART to "прощай прощайте прощаюсь прощание расстались расстаёмся расставание разлука врозь goodbye bye farewell apart".split(' '),
-    Trick.PULSE to "жить прожить выжить жив живу живёт живи живой живая жизнь жизни пульс дышу дыши alive live living life pulse breathe".split(' '),
+    Trick.PULSE to "жить прожить выжить жив живу живёт живи живой живая жизнь жизни пульс дышу дыши alive live living life pulse breathe бьётся бьются".split(' '),
     Trick.FLICKER to "темно тёмный темнота тьма мрак тень тени неон мерцает dark darkness shadow shadows neon flicker".split(' '),
     Trick.BACK to "назад обратно наоборот вернись вернусь вернётся возвращайся back backwards reverse return".split(' '),
+    Trick.NO to "нет неа никогда no nope nah never".split(' '),
+    Trick.NOD to "да ага угу конечно yes yep yup sure".split(' '),
     Trick.JUMP to "прыгай прыгаю прыжок скачи подпрыгни jump jumping bounce hop".split(' '),
 )
 
-internal val DICT_TRICK_NONE: List<String> = "больше прощаю живот вечер разбираться разбег ветеран кружева кружка вертикаль дождь слово любовь".split(' ')
+internal val DICT_TRICK_NONE: List<String> = "нету даже дальше дай больше прощаю живот вечер разбираться разбег ветеран кружева кружка вертикаль дождь слово любовь".split(' ')

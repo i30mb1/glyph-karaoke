@@ -675,6 +675,8 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
     if (tr == Trick.DRUNK) dx += rnd(1.5 * sin(t / 420))
     if (tr == Trick.FAST && tau < 180) dx += rnd(25 * (1 - tau / 180).pow(2))
     if (tr == Trick.SHIVER) dx += rnd((hash(floor(t / 70) + 3) - 0.5) * 1.6)
+    // "нет": shakes its head, three swings that die down
+    if (tr == Trick.NO && tau < 1000) dx += rnd(2.2 * sin(2 * PI * tau / 330) * (1 - tau / 1000))
     // "п-п-прощай": the first letter alone blinks once for every stutter, then the word comes
     val stOn = fx && it.stut > 0 && tau < min(dd * 0.45, it.stut * 200.0)
     if (stOn) nMax = 1
@@ -716,6 +718,8 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         if (tr == Trick.JUMP) return -rnd(3 * abs(sin(PI * tau / 400)))
         if (tr == Trick.DRUNK) return rnd(1.4 * sin(t / 260 + i * 1.9))
         if (tr == Trick.SHIVER) return rnd((hash(floor(t / 50) * 7 + i * 13) - 0.5) * 2.4)
+        // "да": nods twice, down and back up
+        if (tr == Trick.NOD && tau < 760) return rnd(2 * abs(sin(PI * tau / 380)))
         if ((tr == Trick.FALL || tr == Trick.RISE) && late) {
             val q = (tau - end - i * 70) / 300
             return if (q > 0) rnd(q * q * 18) * (if (tr == Trick.FALL) 1 else -1) else 0
@@ -906,7 +910,7 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
                 for (x in 2..22) dec.put(x, 20 + BEAT12[((x - sh) % 12 + 12) % 12], 0.6)
             }
             // these only move or dim the letters
-            Trick.FALL, Trick.RISE, Trick.WHISPER, Trick.GROW, Trick.SHRINK, Trick.SHIVER, Trick.MELT, Trick.SLICE, Trick.PART, Trick.FLICKER -> {}
+            Trick.FALL, Trick.RISE, Trick.WHISPER, Trick.GROW, Trick.SHRINK, Trick.SHIVER, Trick.MELT, Trick.SLICE, Trick.PART, Trick.FLICKER, Trick.NO, Trick.NOD -> {}
         }
     }
     // the last of a run of the same word lands with a flash on the rim
