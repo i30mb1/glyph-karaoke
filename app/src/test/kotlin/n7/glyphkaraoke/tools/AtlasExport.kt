@@ -417,6 +417,8 @@ class AtlasExport {
             Inter.TENNIS to "Теннис", Inter.GLOBE to "Глобус", Inter.RADAR to "Радар", Inter.MATRIX to "Цифровой дождь", Inter.DNA to "Спираль ДНК",
             Inter.LAVA to "Лава-лампа", Inter.SNAKE to "Змейка", Inter.CRADLE to "Маятник Ньютона", Inter.TUNNEL to "Тоннель", Inter.KALEIDO to "Калейдоскоп",
             Inter.UFO to "Тарелка", Inter.FLAME to "Пламя",
+            Inter.JELLYFISH to "Медуза", Inter.TRAIN to "Ночной поезд", Inter.WHEEL to "Колесо обозрения", Inter.MIC to "Микрофон",
+            Inter.JAR to "Светлячки в банке",
         )
 
         val EXIT_RU = mapOf(
