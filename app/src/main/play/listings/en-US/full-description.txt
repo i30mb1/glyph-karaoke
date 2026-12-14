@@ -1,29 +1,24 @@
 Play a song and its words light up one by one, in time with the music: on the Glyph Matrix of your Nothing Phone (3) and in a home screen widget on any Android phone.
 
 SINGS ALONG WITH YOU
-Play music in any app. Glyph Karaoke sees which song is playing and shows every word exactly when it is sung. A long word gets a smaller font or two lines, so it reads at a glance.
+Play music in any app. Glyph Karaoke sees which song is playing and shows every word just as it is sung. A long word gets a smaller font or two lines, so it reads at a glance.
 
 A WIDGET FOR ANY PHONE
-The 4×2 widget shows the same lights as the Glyph Matrix, with the line being sung and the one after it. Tap the dots to pause or play.
+The widget shows the same lights as the Glyph Matrix, with the line being sung. Tap the lights to pause or play.
 
-PICTURES ON THE BIG WORDS
-Love brings a heart, stars shine, fire burns, rain falls, money comes down in coins. 24 pictures on the big words of Russian and English songs, in any form of the word.
+WORDS COME ALIVE
+Love brings a heart, stars shine, fire burns, rain falls, "no" shakes its head and "yes" nods. Pictures and little tricks on the big words of Russian and English songs, in any form of the word. The more often a word comes up in songs, the more ways it has to look.
 
 DANCE TO THE BEAT
-In the intro and the solos, animations play, and every one hits on the beat: a flying saucer takes a cow, a flame leaps, fireworks go up, an equalizer jumps, a record spins, a heart trace beats. Turn on "Move to the beat" and they land on the beats of the song that plays. The app only listens for the hits in the sound the phone plays: nothing is recorded or sent.
+In the intro and the solos, animations move with the music: a flying saucer takes a cow, fireworks go up, the equalizer shows the sound that is playing. Nothing is recorded or sent.
 
 NEVER DARK
-Between lines the last word stays and crumbles away just before the next one; one animation flows into the next.
+Between lines the last word stays and crumbles away just before the next one.
 
 YOUR OWN FILES
-Song not found online? Choose your music folder: .lrc files next to the songs and the words inside MP3 and FLAC files work too.
+Song not found? Choose your music folder: .lrc files next to the songs and the words inside MP3 and FLAC files work too.
 
 PAUSE FROM THE BACK
 On Nothing Phone (3), long press the Glyph button to pause or play.
-
-IN TIME WITH BLUETOOTH
-Headphones add a delay: the app shifts the words for it by itself, with nothing to set up.
-
-The words come from lrclib.net, the open lyrics database, and belong to their authors. Songs without timed words get their title and animations.
 
 Needs notification access, only to see what is playing (notifications are not read). The widget works on any phone with Android 13 or newer; the Glyph Toy needs a Nothing Phone (3). No ads, no account.

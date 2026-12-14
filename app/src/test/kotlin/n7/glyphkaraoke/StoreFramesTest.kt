@@ -51,8 +51,8 @@ class StoreFramesTest {
         "word" to at(5300),
         // The big heart after «любовь».
         "heart" to at(10900),
-    ) + mapOf(Pic.STAR to 900.0, Pic.FIRE to 900.0, Pic.RAIN to 900.0, Pic.MONEY to 600.0, Pic.LIGHT to 900.0, Pic.MOON to 900.0).entries.associate { (p, t) ->
-        // The accent pictures for the grid shot, each at the moment it looks most like itself (the coin shows its $ at 600 ms).
+    ) + mapOf(Pic.STAR to 900.0, Pic.FIRE to 900.0, Pic.RAIN to 900.0, Pic.CITY to 1500.0, Pic.LIGHT to 900.0, Pic.MOON to 900.0).entries.associate { (p, t) ->
+        // The accent pictures for the grid shot, each at the moment it looks most like itself (the city with its windows lit).
         p.name.lowercase() to Buf().also { pict(p, it, t, 1700.0) }.a.map { v -> Math.round(v * MatrixCanvas.MAX) }.toIntArray()
     } + mapOf(
         // The pause animations for the "to the beat" shot, each just after a beat: the cow halfway up the beam, a rocket bursting.
