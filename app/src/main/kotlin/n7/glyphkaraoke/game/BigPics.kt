@@ -25,7 +25,12 @@ import kotlin.math.sin
  */
 
 /** The pictures the app draws its own way (their first look); the rest still as the prototype draws them. */
-internal val OWN_PICS: Set<Pic> = setOf(Pic.HEART, Pic.SMILE, Pic.EYES, Pic.MOON, Pic.NOTE, Pic.STAR, Pic.SUN)
+internal val OWN_PICS: Set<Pic> = setOf(
+    Pic.HEART, Pic.SMILE, Pic.EYES, Pic.MOON, Pic.NOTE, Pic.STAR, Pic.SUN,
+    Pic.CAT, Pic.DOG, Pic.GHOST, Pic.SKULL, Pic.DEVIL, Pic.ANGEL, Pic.BROKEN, Pic.SAD, Pic.ALONE, Pic.LIPS, Pic.BFLY, Pic.EAR,
+    Pic.CLOCK, Pic.PHONE, Pic.CAMERA, Pic.COFFEE, Pic.GLASS, Pic.GIFT, Pic.MAIL, Pic.DICE, Pic.MONEY, Pic.GEM, Pic.CROWN, Pic.HOME,
+    Pic.CAR, Pic.PLANE, Pic.ROCKET,
+)
 
 /** A set of cells: the body of a picture, or the holes cut in it. */
 internal class Mask {
@@ -35,6 +40,24 @@ internal class Mask {
     fun fill(fn: (Int, Int) -> Boolean): Mask { for (y in 0 until Grid.N) for (x in 0 until Grid.N) if (fn(x, y)) m[y * Grid.N + x] = true; return this }
     fun cut(o: Mask): Mask { for (i in m.indices) if (o.m[i]) m[i] = false; return this }
     fun cut(x: Int, y: Int): Mask { set(x, y, false); return this }
+    fun add(o: Mask): Mask { for (i in m.indices) if (o.m[i]) m[i] = true; return this }
+    fun circle(cx: Double, cy: Double, r: Double) = fill { x, y -> hypot(x - cx, y - cy) <= r }
+    fun ellipse(cx: Double, cy: Double, rx: Double, ry: Double) = fill { x, y -> ((x - cx) / rx).pow(2) + ((y - cy) / ry).pow(2) <= 1 }
+    fun rect(x0: Int, y0: Int, x1: Int, y1: Int): Mask { for (y in y0..y1) for (x in x0..x1) set(x, y, true); return this }
+    fun poly(vararg p: Double): Mask {
+        val pts = Array(p.size / 2) { doubleArrayOf(p[it * 2], p[it * 2 + 1]) }
+        return fill { x, y -> inside(x.toDouble(), y.toDouble(), pts) }
+    }
+    /** A stroke from one point to another, [w] cells wide. */
+    fun seg(x0: Double, y0: Double, x1: Double, y1: Double, w: Double = 1.0) = fill { x, y ->
+        val dx = x1 - x0
+        val dy = y1 - y0
+        val q = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy + 1e-9), 0.0, 1.0)
+        hypot(x - (x0 + dx * q), y - (y0 + dy * q)) <= w / 2
+    }
+    fun cells(vararg c: Int): Mask { for (i in 0 until c.size / 2) set(c[i * 2], c[i * 2 + 1], true); return this }
+    fun shift(dx: Int, dy: Int): Mask { val o = Mask(); for (i in m.indices) if (m[i]) o[i % Grid.N + dx, i / Grid.N + dy] = true; return o }
+    fun has(x: Int, y: Int) = get(x, y)
 }
 
 internal fun mask(fn: (Int, Int) -> Boolean) = Mask().fill(fn)
@@ -86,7 +109,7 @@ internal fun Buf.set(x: Int, y: Int, v: Double) {
 }
 
 /** Pops in as a small form, overshoots, settles: the size factor at [t] ms, in steps (whole forms, never in-between). */
-private fun pop(t: Double) = when {
+internal fun pop(t: Double) = when {
     t < 70 -> 0.45
     t < 140 -> 0.8
     t < 220 -> 1.12
@@ -105,7 +128,7 @@ internal fun bigPic(pic: Pic, b: Buf, t: Double, d: Double, dim: (Double) -> Dou
         Pic.NOTE -> notes(tmp, t)
         Pic.STAR -> star(tmp, t)
         Pic.SUN -> sun(tmp, t)
-        else -> return false
+        else -> if (!bigPic2(pic, tmp, t) && !bigPic3(pic, tmp, t)) return false
     }
     for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, dim(tmp.a[i].toDouble()))
     return true
@@ -285,7 +308,7 @@ private fun star(b: Buf, t: Double) {
 }
 
 /** Is ([x], [y]) inside the polygon [p]? */
-private fun inside(x: Double, y: Double, p: Array<DoubleArray>): Boolean {
+internal fun inside(x: Double, y: Double, p: Array<DoubleArray>): Boolean {
     var c = false
     var j = p.size - 1
     for (i in p.indices) {

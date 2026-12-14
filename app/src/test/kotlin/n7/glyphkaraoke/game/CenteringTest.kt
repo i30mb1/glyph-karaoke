@@ -20,19 +20,23 @@ class CenteringTest {
         return (x0 + x1) / 2.0 - 12 to (y0 + y1) / 2.0 - 12
     }
 
+    private val off = mutableListOf<String>()
+
+    /** Notes [name] when it is off the middle; the test lists them all at the end. */
     private fun check(name: String, m: Pair<Double, Double>, vertical: Boolean) {
-        assertTrue("$name is ${m.first} cells off sideways", kotlin.math.abs(m.first) <= 0.5)
-        if (vertical) assertTrue("$name is ${m.second} cells off up or down", kotlin.math.abs(m.second) <= 0.5)
+        if (kotlin.math.abs(m.first) > 0.5) off += "$name is ${m.first} cells off sideways"
+        if (vertical && kotlin.math.abs(m.second) > 0.5) off += "$name is ${m.second} cells off up or down"
     }
 
     @Test
     fun `pictures and interludes are centred`() {
-        // Fire, sea, car, sky, flower and rain stand on the ground or hang from the sky; blood and crown sparkle above the shape.
-        val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE)
+        // Fire, sea, car, sky, flower, rain, the house (smoke over it) and the glass (an olive drops in) stand on the ground or hang from the sky; blood and crown sparkle above the shape.
+        val upright = setOf(Pic.FIRE, Pic.SEA, Pic.CAR, Pic.SKY, Pic.FLOWER, Pic.RAIN, Pic.BLOOD, Pic.CROWN, Pic.NOTE, Pic.HOME, Pic.GLASS)
         for (p in Pic.entries) check("$p", middle(1700.0) { b, t -> pict(p, b, t, 1700.0) }, p !in upright)
         // The equalizer, flame, the saucer and the sea with its boat stand on a floor; the comet, fireworks and rain fly in from outside.
         val grounded = setOf(Inter.EQ, Inter.FLAME, Inter.FIREWORKS, Inter.ECG, Inter.UFO, Inter.COMET, Inter.WARP, Inter.RAIN, Inter.WAVE)
         // up to where it starts to leave: leaving, it moves off on purpose (sinks, slides, splits)
         for (k in Inter.entries) check("$k", middle(7500.0) { b, t -> inter(k, b, t, 8000.0, beat = t / 500) }, k !in grounded)
+        assertTrue(off.joinToString("\n"), off.isEmpty())
     }
 }
