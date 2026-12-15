@@ -120,6 +120,30 @@ class Variety {
     /** The share of big pictures whose look was among the last [last] shown. */
     private fun repeats(all: List<Shown>, last: Int) = all.indices.count { i -> (max(0, i - last) until i).any { all[it].pic == all[i].pic && all[it].look == all[i].look } } / all.size.toDouble()
 
+    /** The share that has to come back within [last] however the looks are dealt: there are too few of them. */
+    private fun leastRepeats(all: List<Shown>, last: Int) = all.indices.count { i ->
+        val n = PIC_LOOKS[all[i].pic] ?: 1
+        (max(0, i - last) until i).count { all[it].pic == all[i].pic } >= n
+    } / all.size.toDouble()
+
+    /** The refrain of a made-up song comes three times, as in real ones: that is where the same looks came back. */
+    @Test
+    fun `a chorus does not bring the same looks again`() {
+        val rnd = Random(9)
+        val bag = SONGS.flatMap { (p, n) -> List(n) { p } }
+        fun line() = List(2) { DICT_FORMS.getValue(bag[rnd.nextInt(bag.size)]).random(rnd) }.joinToString(" ")
+        val songs = List(60) { n ->
+            val chorus = List(4) { line() }
+            val text = (1..3).flatMap { List(6) { line() } + chorus }
+            "Песня $n" to text.mapIndexed { k, l -> LyricLine(k * 5000L, k * 5000L + 2500, l) }
+        }
+        val all = play(songs)
+        val soon = repeats(all, 40)
+        val least = leastRepeats(all, 40)
+        println("variety with choruses: ${all.size} big pictures, the same look within the last 40: ${"%.1f".format(100 * soon)} %, at least ${"%.1f".format(100 * least)} %")
+        assertTrue("${"%.1f".format(100 * soon)} % came back within 40, ${"%.1f".format(100 * least)} % had to", soon < least + 0.02)
+    }
+
     @Test
     fun `a playlist seldom repeats itself`() {
         val rnd = Random(5)
@@ -167,7 +191,10 @@ class Variety {
             Song.build(SongSource(title, "", lines.last().s + 8000, lines), SongOptions(scenes = true)).items.mapNotNull { i -> i.pic?.let { n to it } }
         }
         val all = play(songs)
-        val out = StringBuilder("songs ${songs.size}, big pictures ${all.size}; the same look within the last 20: ${"%.1f".format(100 * repeats(all, 20))} %, 40: ${"%.1f".format(100 * repeats(all, 40))} %\n")
+        val out = StringBuilder("songs ${songs.size}, big pictures ${all.size}; the same look within the last 20: ${"%.1f".format(100 * repeats(all, 20))} %, 40: ${"%.1f".format(100 * repeats(all, 40))} % (at least ${"%.1f".format(100 * leastRepeats(all, 40))} % with so many looks)\n")
+        out.appendLine("\n# repeats within 40 by picture: repeats, shown, looks")
+        all.indices.filter { i -> (max(0, i - 40) until i).any { all[it].pic == all[i].pic && all[it].look == all[i].look } }.groupingBy { all[it].pic }.eachCount()
+            .entries.sortedByDescending { it.value }.take(25).forEach { (p, n) -> out.appendLine("$p\t$n\t${all.count { it.pic == p }}\t${PIC_LOOKS[p] ?: 1}") }
         out.appendLine("\n# manners\n" + all.groupingBy { it.manner }.eachCount().entries.sortedByDescending { it.value }.joinToString("\n") { "${it.value}\t${it.key}" })
         out.appendLine("\n# songs per look (high = draw more): pictures by how often one look comes back\npicture\tsongs\tshown\tlooks\tsongs per look")
         all.groupBy { it.pic }.map { (p, l) -> listOf(p, l.map { it.song }.toSet().size, l.size, PIC_LOOKS[p] ?: 1) }

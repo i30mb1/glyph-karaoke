@@ -7,41 +7,73 @@ package n7.glyphkaraoke.game
  * 2. the chorus gets the loud looks, the verse the quiet ones ([LOUD]; only where the looks differ that much);
  * 3. otherwise a look not shown yet, kept across songs ([LookShelf]): a new song goes on where the last one stopped, and all
  *    the looks come round before any comes again.
+ * A hint works once a song: in a chorus it would bring the same look over and over.
+ * The big picture after a line counts on its own: it takes the look longest not seen BIG. Before, every word of the chorus moved
+ * the turn on, so the big pictures fell on the same looks by chance (on the owner's songs one in six came back within 40).
  * A picture never shows the same look twice in a row. The prototype deals in turn ([SongOptions.ownWords] off: the parity tests).
  */
 internal object LookDeal {
+    /** A picture has at most this many looks: [deal] keeps two sets of them in one Int. */
+    const val MAX = 16
+
     /**
-     * Sets [Item.pv] of every word with a picture. [shown]: per picture, a bit per look already shown lately. Returns the
-     * same after this song, for the next one.
+     * Sets [Item.pv] of every word with a picture. [shown]: per picture, a bit per look already shown lately round a word, and
+     * from bit [MAX] on a bit per look already shown big. Returns the same after this song, for the next one.
      */
     fun deal(lineItems: List<List<Item>>, shown: Map<Pic, Int>): Map<Pic, Int> {
         val mask = HashMap(shown)
         val prev = HashMap<Pic, Int>()
-        for (items in lineItems) {
+        val hintsUsed = HashSet<Pair<Pic, Int>>()
+        val bigs = HashMap<Pic, ArrayList<Int>>() // the looks shown big in this song, the latest last
+        var lastBig: Pic? = null
+        var lastBigAt = -1_000_000L
+        for ((li, items) in lineItems.withIndex()) {
             val words = items.map { norm(it.raw) }
+            // the word whose picture will be shown big after the line, as Song.buildFx picks it
+            val end = items.last().e
+            val room = (lineItems.getOrNull(li + 1)?.first()?.s ?: Long.MAX_VALUE) - end >= BIG_ROOM
+            val big = if (!room) null else items.lastOrNull { it.pic != null && (it.pic != lastBig || end - lastBigAt > 10_000) }
+            if (big != null) { lastBig = big.pic; lastBigAt = end }
             for (item in items) {
                 val p = item.pic ?: continue
                 val n = PIC_LOOKS[p] ?: 1
                 if (n <= 1) { item.pv = 0; continue }
                 val full = (1 shl n) - 1
-                var m = (mask[p] ?: 0) and full
-                if (m == full) m = 0
+                val both = mask[p] ?: 0
+                var small = both and full
+                var large = (both ushr MAX) and full
                 val last = prev[p]
-                val fresh = (0 until n).filter { m and (1 shl it) == 0 && it != last }
+                val before = bigs.getOrPut(p) { ArrayList() }
+                val taken = if (item === big) large else small
+                // the looks to choose from; of the big ones the longest not seen comes first
+                val fresh = (0 until n).filter { taken and (1 shl it) == 0 && it != last }
+                    .let { l -> if (item === big) l.sortedBy { before.lastIndexOf(it) } else l }
                 val hinted = hints(p, words, n).filter { it != last }
                 val loud = LOUD[p]
-                val pick = hinted.firstOrNull { it in fresh } ?: hinted.firstOrNull()
-                    ?: loud?.let { l -> fresh.firstOrNull { (it in l) == item.chorus } }
-                    ?: fresh.firstOrNull()
+                val new = fresh.filter { small and (1 shl it) == 0 } // not seen at all yet, small or big
+                val pick = hinted.firstOrNull { it in fresh } ?: hinted.firstOrNull { p to it !in hintsUsed && it !in before }
+                    ?: new.firstOrNull { loud != null && (it in loud) == item.chorus } ?: new.firstOrNull()
+                    ?: fresh.firstOrNull { loud != null && (it in loud) == item.chorus } ?: fresh.firstOrNull()
                     ?: (0 until n).first { it != last }
+                if (pick in hinted) hintsUsed += p to pick
                 item.pv = pick
                 prev[p] = pick
-                m = m or (1 shl pick)
-                mask[p] = if (m == full) 0 else m
+                small = small or (1 shl pick)
+                if (small == full) small = 0
+                if (item === big) {
+                    before += pick
+                    large = large or (1 shl pick)
+                    // all seen: a new round, but the latest of this song wait for its second half
+                    if (large == full) large = before.takeLast(n / 2).fold(0) { m, l -> m or (1 shl l) }
+                }
+                mask[p] = small or (large shl MAX)
             }
         }
         return mask
     }
+
+    /** A pause this long after a line shows its picture big, ms ([Song]). */
+    private const val BIG_ROOM = 600
 
     /** The looks of [p] its line asks for, in the order of [HINTS]. */
     fun hints(p: Pic, words: List<String>, n: Int): List<Int> {
