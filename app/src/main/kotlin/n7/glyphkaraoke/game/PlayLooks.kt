@@ -56,7 +56,7 @@ internal val PLAY_LOOKS: List<Look> = listOf(
     Look(Pic.RADAR, 6, "золот* земл* монет* gold ground coin*", ::detectorS, ::detector),
     Look(Pic.RADAR, 7, "обман* игр* угада* game* trick* guess", ::cupsS, ::cups),
     Look(Pic.RADAR, 8, "море моря глубин* волн* sea ocean deep", ::periscopeS, ::periscope),
-    Look(Pic.RADAR, 9, "двер* везде нигде door* everywhere nowhere", ::doorsS, ::doors),
+    Look(Pic.RADAR, 9, "цел* попал* попад* точн* target* aim* hit", ::targetS, ::target),
 )
 
 private fun tk(t: Double, ms: Double) = floor(t / ms).toInt()
@@ -1541,42 +1541,40 @@ private fun periscope(b: Buf, t: Double) {
     }
 }
 
-// --- search: nine doors seen from above, opened one by one: empty, empty, empty... a star -------------------------------------------------------------------------------
+// --- search: a dart finds the middle of the target -----------------------------------------------------------------------
 
-private val DOORS = intArrayOf(4, 0, 2, 8, 3, 5)
-
-private fun doorsS(b: Buf, t: Double) {
-    val k = tk(t % 1800, 220.0)
-    for (i in 0..3) {
-        val x = 5 + i * 4
-        val here = i == min(k, 3)
-        val won = k >= 3 && i == 3
-        b.ink(if (won) Ink.YELLOW else if (here) Ink.WHITE else Ink.CYAN) { for (dx in 0..2) for (dy in 0..2) if (i >= min(k, 3) || (dx == dy || dx + dy == 2)) b.put(x + dx, 19 + dy, if (won) (if (k % 2 == 0) 1.0 else 0.6) else if (here) 0.95 else 0.35) }
-    }
+private fun targetS(b: Buf, t: Double) {
+    // a small target under the word, a dart over it: it flies past the word into the middle, again and again
+    val u = t % 1300
+    b.ink(Ink.RED) { b.ring(12.0, 21.0, 3.0, 1.0, 0.85) }
+    val hit = u >= 420
+    b.ink(if (hit) Ink.YELLOW else Ink.RED) { b.disc(12.0, 21.0, if (hit && u < 560) 1.6 else 1.0, 1.0) }
+    if (u < 300) { val y = 0 + rnd(u / 60); b.ink(Ink.CYAN) { b.put(11, y, 0.8); b.put(13, y, 0.8); b.put(12, y + 1, 1.0); b.put(12, y + 2, 1.0) } }
 }
 
-private fun doors(b: Buf, t: Double) {
-    val k = if (t < 180) -1 else min(DOORS.size - 1, tk(t - 180, 150.0))
-    val won = k == DOORS.size - 1 && t > 180 + (DOORS.size - 1) * 150 + 60
-    for (i in 0 until 9) {
-        val x = 3 + i % 3 * 7
-        val y = 3 + i / 3 * 7
-        val order = DOORS.indexOf(i)
-        val been = order in 0 until k
-        val here = k >= 0 && order == k
-        val tile = Mask().rect(x, y, x + 4, y + 4)
-        if (been) b.ink(Ink.SILVER) { for (d in 0..4) { b.put(x + d, y + d, 0.35); b.put(x + 4 - d, y + d, 0.35) } }
-        else b.ink(if (here) Ink.WHITE else Ink.CYAN) { b.shade(tile, if (won) 0.2 else if (here) 1.0 else 0.5) }
+private fun target(b: Buf, t: Double) {
+    val hit = 620.0
+    val k = pop(t)
+    val shake = if (t in hit..hit + 180) (if (tk(t, 45.0) % 2 == 0) 1 else -1) else 0
+    // the target: a bright rim, a dark ring, a red ring, a dark ring, the bull's-eye
+    Grid.each { x, y ->
+        val r = hypot(x - 12.0 - shake, y - 12.0) / k
+        if (r in 8.7..11.2) b.ink(Ink.WHITE) { b.put(x, y, 0.55) }
+        else if (r in 4.6..6.9) b.ink(Ink.RED) { b.put(x, y, 0.7) }
+        else if (r <= 2.4) b.ink(Ink.YELLOW) { b.put(x, y, 1.0) }
     }
-    if (!won) return
-    // it is behind this one: the star grows out over everything
-    val q = ease((t - 180 - (DOORS.size - 1) * 150 - 60) / 260)
-    val r = 2 + 8.0 * q + (if (q >= 1 && tk(t, 130.0) % 2 == 0) 0.8 else 0.0)
-    val cx = 19 - 7 * q
-    val cy = 12 + 0.6 * q
-    b.front(Mask().poly(*DoubleArray(20) { k ->
-        val a = (k / 2) * PI / 5 - PI / 2
-        val rr = if (k / 2 % 2 == 0) r else r * 0.48
-        if (k % 2 == 0) cx + rr * cos(a) else cy + rr * sin(a)
-    }), 0.85, Ink.YELLOW)
+    // the dart flies in from the upper right and stays in the middle
+    if (t < hit - 160) return
+    val q = clamp((t - hit + 160) / 160, 0.0, 1.0)
+    val x0 = 12 + shake + rnd(13 * (1 - q))
+    val y0 = 12 - rnd(13 * (1 - q))
+    val shaft = Mask().seg(x0.toDouble(), y0.toDouble(), x0 + 6.0, y0 - 6.0, 0.8)
+    val wings = Mask().fill { x, y -> val a = x - x0; val v = y0 - y; a + v in 11..17 && abs(a - v) <= 3 && !(a == v && a + v > 14) }
+    val dart = Mask().add(shaft).add(wings)
+    Grid.each { x, y -> if (!dart[x, y] && (-1..1).any { dy -> (-1..1).any { dx -> dart[x + dx, y + dy] } }) b.set(x, y, 0.0) }
+    b.ink(Ink.SILVER) { Grid.each { x, y -> if (shaft[x, y]) b.set(x, y, 1.0) } }
+    b.ink(Ink.CYAN) { Grid.each { x, y -> if (wings[x, y]) b.set(x, y, 0.95) } }
+    // a ring runs out of the hit
+    val u = t - hit
+    if (u in 0.0..320.0) b.ink(Ink.YELLOW) { val r = 3 + u / 320 * 10; Grid.each { x, y -> if (!dart[x, y] && abs(hypot(x - 12.0, y - 12.0) - r) < 0.6) b.put(x, y, 1 - u / 400) } }
 }
