@@ -384,16 +384,16 @@ private fun surfer(b: Buf, t: Double) {
         b.soft(sx - 5.5, sy - 1.2, sx - 3, sy, 1.0); b.soft(sx - 3, sy, sx + 4.5, sy, 1.0)
     }
     b.ink(Ink.WHITE) {
-        val hx = sx + 0.8
-        val hy = sy - 4.0
-        b.soft(sx - 2.2, sy - 1, sx - 2.0, sy - 2.8, 0.9); b.soft(sx - 2.0, sy - 2.8, hx, hy, 0.9)
-        b.soft(sx + 2.6, sy - 1, sx + 2.8, sy - 2.6, 0.9); b.soft(sx + 2.8, sy - 2.6, hx, hy, 0.9)
-        val shx = sx - 0.3 + lean
-        val shy = sy - 7.4
-        b.soft(hx, hy, shx, shy, 1.0); b.soft(hx - 1, hy, shx - 1, shy, 0.8)
-        b.soft(shx - 1, shy + 0.3, shx - 4.8, shy + 0.6 - lean * 2, 0.9)
-        b.soft(shx, shy + 0.3, shx + 4.2, shy + 0.2 + lean * 2, 0.9)
-        b.disc(shx - 0.8, shy - 2.6, 1.0, 1.0)
+        val hx = sx + 1.6
+        val hy = sy - 3.4
+        b.soft(sx - 2.6, sy - 1, sx - 1.8, sy - 3.0, 1.0); b.soft(sx - 1.8, sy - 3.0, hx, hy, 1.0)
+        b.soft(sx + 2.6, sy - 1, sx + 3.6, sy - 2.4, 1.0); b.soft(sx + 3.6, sy - 2.4, hx, hy, 1.0)
+        val shx = sx - 1.4 + lean
+        val shy = sy - 6.8
+        b.soft(hx, hy, shx, shy, 1.0); b.soft(hx - 1, hy, shx - 1, shy, 1.0)
+        b.soft(shx - 1, shy + 0.4, shx - 4.4, shy + 2.2 - lean, 0.9)
+        b.soft(shx, shy + 0.4, shx + 4.6, shy - 1.6 + lean, 0.9)
+        b.disc(shx - 1.6, shy - 2.4, 1.3, 1.0)
     }
 }
 
@@ -553,31 +553,18 @@ private fun unicornS(b: Buf, t: Double) {
     b.clearWord()
 }
 
-/** A thick pencil from ([px], [py]) leaning [a], between [r0] and [r1] from there, its point up. */
-private fun Buf.pencil(px: Double, py: Double, a: Double, r0: Double, r1: Double, rgb: Int) {
-    val dx = sin(a)
-    val dy = -cos(a)
-    // first the dark edge that keeps it apart from the pencil behind it
-    for (pass in 0..1) Grid.each { x, y ->
-        val u = (x - px) * dx + (y - py) * dy
-        val s = -(x - px) * dy + (y - py) * dx
-        val cone = 5.2
-        val half = if (u > r1 - cone) 2.6 * (r1 - u) / cone + 0.25 else 2.6
-        if (u in r0..r1 + (1 - pass) && abs(s) <= half + (1 - pass) * 1.1) {
-            if (pass == 0) set(x, y, 0.0)
-            else if (u > r1 - 2.2) ink(rgb) { set(x, y, 1.0) }
-            else if (u > r1 - cone) ink(Ink.CREAM) { set(x, y, 0.25) }
-            else ink(rgb) { set(x, y, if (s < -0.9) 0.95 else if (s < 0.9) 0.6 else 0.35) }
-        }
-    }
-}
-
+/** Four thick pencils in a row, points up, each hops in turn. */
 private fun pencils(b: Buf, t: Double) {
-    val q = 0.35 + 0.65 * ease(up(t, 40.0, 300.0))
-    val ink = listOf(Ink.RED, Ink.YELLOW, Ink.SKY)
-    for (k in listOf(0, 2, 1)) {
-        val jump = if (t > 350) 2.0 * max(0.0, sin((t - 350) / 160 - k * 1.5)) else 0.0
-        b.pencil(12.0, 26.0, (k - 1) * 0.6 * q, 2.0, (if (k == 1) 23.2 else 21.0) + jump, ink[k])
+    val ink = listOf(Ink.RED, Ink.YELLOW, Ink.LIME, Ink.SKY)
+    val tall = listOf(12, 8, 10, 13)
+    for (k in 0..3) {
+        val x = 1 + k * 6 // five cells wide, a dark one between
+        val jump = rnd(2.4 * max(0.0, sin(t / 150 - k * 1.5)))
+        val top = tall[k] - jump + rnd(16 * (1 - ease(up(t, k * 40.0, 220.0))))
+        // the lead, the sharpened wood, the painted body with its lit edge
+        b.ink(ink[k]) { b.put(x + 2, top - 4, 1.0); b.put(x + 2, top - 3, 1.0) }
+        b.ink(Ink.CREAM) { for (dx in 1..3) b.put(x + dx, top - 2, 0.3); for (dx in 1..3) b.put(x + dx, top - 1, 0.3) }
+        b.ink(ink[k]) { for (y in top..24) for (dx in 0..4) b.put(x + dx, y, if (dx == 0) 1.0 else if (dx == 4) 0.4 else if (dx == 2) 0.75 else 0.6) }
     }
 }
 
