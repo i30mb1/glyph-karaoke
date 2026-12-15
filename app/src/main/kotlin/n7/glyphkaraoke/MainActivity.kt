@@ -89,6 +89,7 @@ import n7.glyph.ui.components.SectionLabel
 import n7.glyph.ui.components.SignatureLabel
 import n7.glyph.ui.family.MoreFromN7
 import n7.glyph.ui.support.SupporterButton
+import n7.glyph.ui.support.SupporterDialog
 import n7.glyph.ui.support.rememberSupporter
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7GlyphTheme
@@ -182,7 +183,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val colorOpen = settings.colorOpen(owned)
     var askCoffee by rememberSaveable { mutableStateOf(false) }
     if (askCoffee) {
-        CoffeeDialog(owned = owned, price = price,
+        SupporterDialog(owned = owned, price = price, perks = listOf(stringResource(R.string.setting_color), stringResource(R.string.supporter_perk_finale)),
             onBuy = { askCoffee = false; (context as? android.app.Activity)?.let(supporter::buy) }, onDismiss = { askCoffee = false })
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle

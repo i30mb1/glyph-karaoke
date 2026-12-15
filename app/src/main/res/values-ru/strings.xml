@@ -51,8 +51,7 @@
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
-    <string name="coffee_title">Угости разработчика кофе</string>
-    <string name="coffee_finale">Свой финал у каждой песни</string>
+    <string name="supporter_perk_finale">Свой финал у каждой песни</string>
     <string name="setting_color">Цветные картинки</string>
     <string name="color_hint">В виджетах и на этом экране. Огоньки сзади телефона белые</string>
     <string name="color_locked">Для тех, кто угостил кофе</string>
