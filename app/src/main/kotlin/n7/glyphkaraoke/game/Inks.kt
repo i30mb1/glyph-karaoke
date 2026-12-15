@@ -74,6 +74,7 @@ internal object Ink {
         Pic.HAND, Pic.EAR, Pic.BOY, Pic.WOUND, Pic.STEPS -> SKIN
         Pic.FRIEND -> MINT
         Pic.RING -> AMBER
+        Pic.SAY -> when (look) { 2 -> RED; 3 -> SILVER; 4 -> GREEN; else -> SKY }
     }
 
     /** The main colour of a pause animation. */

@@ -123,6 +123,26 @@ internal object LookDeal {
             1 to listOf("любов*", "люблю", "влюб*", "love", "crush"),
             0 to listOf("смех*", "смеюсь", "смеешься", "смешно", "ха", "хаха", "laugh*", "lol", "haha"),
         ),
+        // 0 a bubble with typing dots, 1 two bubbles, 2 a megaphone, 3 tins on a string, 4 a parrot
+        Pic.SAY to listOf(
+            2 to listOf("громк*", "громче", "крик*", "крич*", "ору", "орешь", "всем", "loud*", "shout*", "scream*", "everybody", "everyone"),
+            4 to listOf("снова", "опять", "повтор*", "птиц*", "болта*", "again", "repeat*", "bird*"),
+            3 to listOf("далек*", "издалек*", "звон*", "слыш*", "шепч*", "шепт*", "far", "hear", "whisper*", "call*"),
+            1 to listOf("друг", "другу", "спрос*", "ответ*", "вместе", "ask*", "answer*", "together"),
+            0 to listOf("пиш*", "напиш*", "молч*", "жду", "text*", "waiting", "silence"),
+        ),
+        // 0 a kiss flies up, 1 a lipstick, 2 a wide smile
+        Pic.LIPS to listOf(
+            1 to listOf("помад*", "красн*", "lipstick", "lipgloss", "red"),
+            2 to listOf("улыб*", "зуб*", "smil*", "teeth", "grin*"),
+            0 to listOf("цел*", "поцел*", "kiss*"),
+        ),
+        // 0 the sun with its rays, 1 it rises from the sea, 2 in sunglasses, 3 from behind a cloud
+        Pic.SUN to listOf(
+            1 to listOf("утр*", "рассвет*", "заря", "зари", "зарю", "море", "моря", "встает", "morning*", "sunrise*", "sea", "ocean", "rise*", "rising"),
+            2 to listOf("лето", "летом", "лета", "жар*", "пляж*", "круто", "summer*", "hot", "beach*", "cool"),
+            3 to listOf("туч*", "облак*", "дожд*", "пасмурн*", "cloud*", "rain*", "grey", "gray"),
+        ),
     )
 
     /** The looks loud enough for a chorus; the rest are for the verses. Only the heart has so many that it matters. */

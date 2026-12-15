@@ -83,4 +83,5 @@ internal fun picName(pic: Pic): Int = when (pic) {
     Pic.BABY -> R.string.pic_baby
     Pic.MOM -> R.string.pic_mom
     Pic.FEEL -> R.string.pic_feel
+    Pic.SAY -> R.string.pic_say
 }

@@ -35,6 +35,7 @@ internal val OWN_PICS: Set<Pic> = setOf(
     Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND,
     Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN,
     Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL,
+    Pic.SAY,
 )
 
 /** A set of cells: the body of a picture, or the holes cut in it. */
@@ -133,7 +134,7 @@ internal fun bigPic(pic: Pic, b: Buf, t: Double, d: Double, dim: (Double) -> Dou
         Pic.NOTE -> notes(tmp, t)
         Pic.STAR -> star(tmp, t)
         Pic.SUN -> sun(tmp, t)
-        else -> if (!bigPic2(pic, tmp, t) && !bigPic3(pic, tmp, t) && !bigPic4(pic, tmp, t) && !bigPic5(pic, tmp, t) && !bigPic6(pic, tmp, t) && !bigPic7(pic, tmp, t)) return false
+        else -> if (!bigPic2(pic, tmp, t) && !bigPic3(pic, tmp, t) && !bigPic4(pic, tmp, t) && !bigPic5(pic, tmp, t) && !bigPic6(pic, tmp, t) && !bigPic7(pic, tmp, t) && !bigPic8(pic, tmp, t)) return false
     }
     b.lay(tmp, dim)
     return true

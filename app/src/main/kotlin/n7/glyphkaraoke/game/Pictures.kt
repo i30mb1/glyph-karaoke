@@ -79,7 +79,7 @@ private val FIG5 = listOf(".#.", "###", ".#.", ".#.", "#.#")
  * The most frequent pictures have more than one look; a song shows them in turn (13.12.2026: on the owner's playlist five
  * pictures were half of all of them, and each looked the same every time).
  */
-internal val PIC_LOOKS: Map<Pic, Int> = (MORE_LOOKS + MORE_LOOKS2 + MORE_LOOKS3 + MORE_LOOKS4 + HEART_LOOKS).groupBy { it.first }.mapValues { (_, v) -> v.maxOf { it.second } + 1 }
+internal val PIC_LOOKS: Map<Pic, Int> = (MORE_LOOKS + MORE_LOOKS2 + MORE_LOOKS3 + MORE_LOOKS4 + HEART_LOOKS + TALK_LOOKS).groupBy { it.first }.mapValues { (_, v) -> v.maxOf { it.second } + 1 }
     .let { more -> mapOf(Pic.HEART to 3, Pic.NOTE to 3, Pic.MOON to 3, Pic.EYES to 3, Pic.SMILE to 3, Pic.FIRE to 3).let { base -> (base.keys + more.keys).associateWith { maxOf(base[it] ?: 1, more[it] ?: 1) } } }
 
 /** A sprite with every cell drawn as [sc] x [sc]. */
@@ -129,6 +129,7 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> decoNew(pic, b, t)
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> decoNew2(pic, b, t)
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> decoNew3(pic, b, t)
+        Pic.SAY -> decoSay(b, t)
         Pic.HEART -> for ((x, ph) in listOf(3 to 0, 10 to 470, 17 to 930)) {
             b.ink(HEARTS3[x / 7]) { b.sprite(HEART5, x, 24 - flr(((t + ph) % 1400) / 1400 * 9), 0.65) }
         }
@@ -504,6 +505,7 @@ private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> {} // always drawn by bigPic5
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> {} // always drawn by bigPic6
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> {} // always drawn by bigPic7
+        Pic.SAY -> {} // always drawn by bigPic8
         Pic.HEART -> {
             val m = t % 700
             val big = m < 160 || (m > 260 && m < 380)

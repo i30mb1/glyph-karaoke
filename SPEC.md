@@ -209,7 +209,9 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   hearts), mom (мама, мамочка, mom, mother: a mother and child hand in hand, a heart over them), feel (чувства, чувствую, feel,
   felt: a heart lights up in a chest). Their words come *before* the prototype's table (`OWN_FIRST_RULES`, also off with
   `ownWords`): the prototype gives them to heart, gem (кольцо, ring) and sadness (скучаю, тоскую). The heart keeps любовь, сердце,
-  нежность, милая, love, heart, darling. 79 pictures in all. Dance words (танцуй, dance, party) make the wave.
+  нежность, милая, love, heart, darling. Talk (15.12.2026, `TalkLooks.kt`; the owner: «часто эти губы попадаются»): say (скажи, говорю,
+  слова, say, tell, talk, words: a speech bubble being typed) left the lips, which came up in 151 of the owner's 291 songs while only 18
+  sing «губы»; the lips keep губы, помада, lips. 80 pictures in all. Dance words (танцуй, dance, party) make the wave.
   **Looks** (`VARS` in `engine.js`, `PIC_LOOKS` in Kotlin): heart, note, moon, eyes and smile were half of all the pictures on the
   owner's playlist, each the same every time; they have three looks each, and a song shows them in turn (the first «люблю» the
   beating heart, the second hearts lighting up in the corners and a heart filling up from the bottom, the third Cupid's arrow and
@@ -218,7 +220,9 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   wink and a kiss). The big picture in the pause takes the look of the word that brought it. The app adds more looks the more
   often a picture comes up (`MoreLooks*.kt`); the heart, in 186 of the owner's 216 songs, has sixteen (`HeartLooks.kt`, 15.12.2026:
   Cupid's arrow, a padlock and key, a heart on fogged glass, puzzle halves, loading to 100 %, a sprout, cupped hands, fireworks,
-  bubbles, a love letter, each small round the word and big in the pause).
+  bubbles, a love letter, each small round the word and big in the pause). 15.12.2026, `TalkLooks.kt`: talk five (typing, two bubbles,
+  a megaphone, tins on a string, a parrot), lips three (a kiss, a lipstick, a smile), the sun, in 137 songs, four (rays, rising from the
+  sea, in sunglasses, from behind a cloud).
   **Which look** (`LookDeal.kt`, owner 15.12.2026: «ратировать правильно а не рандомно»; before, every song started on the first
   look, so the first heart of every song was the same): a hint in the line first (`HINTS`: «половинка» the puzzle heart, «ключ»
   the padlock, «стрела» the arrow, «держу» the hands, «овцы» the sheep on the moon, «зонт» the umbrella...), then the chorus gets

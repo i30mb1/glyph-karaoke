@@ -42,4 +42,6 @@ internal val OWN_FIRST_RULES: List<AccentRule> = listOf(
     AccentRule(Pic.BABY, Regex("^детк(а|и|у|ой|е)\$|^малыш(ка|ки|ку|кой|ке|ок)?\$|^(baby|babe|babies|bae|babygirl)\$"), null),
     AccentRule(Pic.MOM, Regex("^мам(а|ы|е|у|ой|очка|очки|очку|очке|очкой|уля|уле|улю|ин|ина|ину|ины|ино|ам)\$|^мамуль|^(mom|moms|mama|mamma|momma|mommy|mother|mothers|mum|mummy)\$"), null),
     AccentRule(Pic.FEEL, Regex("^чувств|^почувств|^(feel|feels|feeling|feelings|felt|feelin)\$"), null),
+    // the prototype gives these to the lips: in 151 of the owner's 291 songs they brought the same lips (TalkLooks.kt)
+    AccentRule(Pic.SAY, Regex("^скаж(и|у|ешь|ет|ем|ите|ут)\$|^сказа(л|ла|ли|ть)\$|^говор(ю|ишь|ит|им|ят|и|ил|ила|или|ить)\$|^слов(о|а|ами|ах)?\$|^(say|says|said|saying|tell|tells|told|talk|talks|talking|words?)\$"), null),
 )
