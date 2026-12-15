@@ -339,7 +339,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             for (items in lineItems) for (item in items) {
                 val p = item.pic ?: continue
                 val n = seen[p] ?: 0
-                item.pv = n % (PIC_LOOKS[p] ?: 1)
+                item.pv = n % ((if (opt.ownWords) PIC_LOOKS else PROTOTYPE_LOOKS)[p] ?: 1)
                 seen[p] = n + 1
             }
             opt.shown

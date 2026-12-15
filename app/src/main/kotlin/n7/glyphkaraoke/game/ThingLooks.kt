@@ -568,14 +568,13 @@ private fun bottleS(b: Buf, t: Double) { // a bottle bobs on the waves under the
 
 private fun bottle(b: Buf, t: Double) {
     val s = pop(t)
-    val a = 0.36 + 0.14 * sin(t / 260)
-    val cx = 11.5
-    val cy = 11.5 + 1.2 * sin(t / 260 + 1)
-    fun u(x: Int, y: Int) = ((x - cx) * cos(a) - (y - cy) * sin(a)) / s
-    fun v(x: Int, y: Int) = ((x - cx) * sin(a) + (y - cy) * cos(a)) / s
+    // it lies flat and bobs by whole cells: turned a little, its thin outline came out ragged
+    val cy = 11 + rnd(1.3 * sin(t / 260))
+    fun u(x: Int, y: Int) = (x - 11) / s
+    fun v(x: Int, y: Int) = (y - cy) / s
     val glass = mask { x, y -> val uu = u(x, y); val w = abs(v(x, y)); (uu in -8.5..3.0 && w <= 4.1 && !(uu < -7.6 && w > 3.3)) || (uu in 3.0..5.2 && w <= 4.1 - (uu - 3.0) * 1.2) || (uu in 5.0..8.5 && w <= 1.6) }
     val inner = mask { x, y -> glass[x, y] && glass[x - 1, y] && glass[x + 1, y] && glass[x, y - 1] && glass[x, y + 1] }
-    b.ink(Ink.MINT) { Grid.each { x, y -> if (glass[x, y]) b.put(x, y, if (inner[x, y]) 0.14 else 0.75) } }
+    b.ink(Ink.MINT) { Grid.each { x, y -> if (glass[x, y]) b.put(x, y, if (inner[x, y]) 0.25 else 0.8) } }
     b.ink(Ink.WHITE) { Grid.each { x, y -> if (inner[x, y] && abs(v(x, y) + 2.6) < 0.5 && u(x, y) in -6.0..-3.0) b.put(x, y, 1.0) } } // a shine
     if (t >= 140) {
         val note = mask { x, y -> u(x, y) in -5.5..2.0 && abs(v(x, y)) <= 1.7 }

@@ -32,7 +32,7 @@ internal val PEOPLE_LOOKS: List<Look> = listOf(
     Look(Pic.NAME, 1, "стен* напис* напиш* пиш* улиц* wall* write* wrote street*", ::sprayS, ::spray),
     Look(Pic.THINK, 5, "путь пути выход* найти найд* потеря* way find lost out", ::mazeS, ::maze),
     Look(Pic.THINK, 6, "мозг* голов* ума ум brain* head mind", ::brainS, ::brain),
-    Look(Pic.BELIEVE, 1, "бог* молит* молю* господ* небес* god pray* lord heaven*", ::prayS, ::pray),
+    Look(Pic.BELIEVE, 1, "путь пути дорог* идти иду way road path follow* lead*", ::compassS, ::compass),
     Look(Pic.BELIEVE, 2, "шаг* ид* путь пропаст* step* walk* leap fall*", ::leapS, ::leap),
     Look(Pic.STEPS, 1, "ид* иду город* улиц* walk* street* city", ::walkS, ::walk),
     Look(Pic.WOUND, 1, "бол* леч* залеч* жал* heal* pain hurt*", ::bearS, ::bear),
@@ -813,42 +813,41 @@ private fun brain(b: Buf, t: Double) {
     else if (t < 1400) b.ink(Ink.YELLOW) { val q = (t - 1050) / 350; b.ring(12.0, 11.0, 9 + 5 * q, 1.0, 0.8 * (1 - q)) }
 }
 
-// ---------- believe: hands pressed together, light round them ----------------------------------------------------------------------
+// ---------- believe: a compass: the needle swings about, finds its way and shines ----------------------------------------------------
 
-private val PRAY_S = listOf(".#.#.", ".#.#.", "##.##", "##.##", ".#.#.", "##.##")
-
-private fun prayS(b: Buf, t: Double) {
-    b.ink(Ink.SKIN) { b.sprite(PRAY_S, 10, 1, 0.8) }
-    b.tint(Ink.BLUE) { _, y -> y == 6 }
-    val q = (t % 1200) / 1200
-    b.ink(Ink.YELLOW) { for (a in doubleArrayOf(-1.35, -0.8, 0.8, 1.35)) { val r = 3.5 + 2.5 * q; b.dot(12 + r * sin(a), 4 - r * cos(a), 0.95 * (1 - 0.7 * q)); b.dot(12 + (r + 1) * sin(a), 4 - (r + 1) * cos(a), 0.6 * (1 - 0.7 * q)) } }
+private fun compassS(b: Buf, t: Double) { // a little needle over the word swings, steadies and lights its mark
+    val u = t % 1700
+    val a = if (u < 800) 1.3 * cos(u / 110) * (1 - u / 800) else 0.0
+    val sure = u >= 800
+    b.ink(Ink.AMBER) { b.ring(12.0, 4.0, 3.6, 0.8, 0.45) }
+    b.ink(Ink.WHITE) { b.soft(12.0, 4.0, 12 - 2.2 * sin(a), 4 + 2.2 * cos(a), 0.6) }
+    b.ink(Ink.RED) { b.soft(12.0, 4.0, 12 + 2.4 * sin(a), 4 - 2.4 * cos(a), 1.0) }
+    if (sure) b.ink(Ink.YELLOW) { val v = 1 - up(u, 1100.0, 600.0); b.put(6, 3, 0.8 * v); b.put(18, 3, 0.8 * v); b.put(7, 1, 0.6 * v); b.put(17, 1, 0.6 * v) }
 }
 
-private fun pray(b: Buf, t: Double) {
-    val gap = rnd(5 * (1 - ease(t / 420)))
-    val glow = up(t, 480.0, 350.0)
-    if (glow > 0) b.ink(Ink.YELLOW) {
-        for (i in 0 until 14) {
-            val a = -PI * 0.78 + i * PI * 1.56 / 13
-            val long = (i + tk(t, 260.0)) % 2 == 0
-            val r1 = 8.2 + (if (long) 4.6 else 2.6) * glow
-            b.soft(12 + 8.2 * sin(a), 12 - 8.2 * cos(a), 12 + r1 * sin(a), 12 - r1 * cos(a), (if (long) 0.85 else 0.5) * glow)
-        }
+private fun compass(b: Buf, t: Double) {
+    val s = pop(t)
+    val sure = t >= 1000
+    // the needle swings about, less and less, and stays on the way
+    val a = 0.7 + (if (sure) 0.0 else 2.4 * cos(t / 135) * (1 - t / 1000))
+    b.ink(Ink.AMBER) { b.shade(mask { x, y -> hypot(x - 12.0, y - 12.0) in 8.7 * s..11.2 * s }, 0.65) }
+    if (t < 140) return
+    b.ink(Ink.BLUE) { Grid.each { x, y -> if (hypot(x - 12.0, y - 12.0) < 8.2) b.put(x, y, if (sure) 0.2 else 0.1) } }
+    b.ink(Ink.WHITE) { for ((x, y) in listOf(12 to 5, 19 to 12, 12 to 19, 5 to 12)) b.set(x, y, 0.8) } // north, east, south, west
+    fun half(sgn: Int) = mask { x, y ->
+        val along = sgn * ((x - 12) * sin(a) - (y - 12) * cos(a))
+        val off = abs((x - 12) * cos(a) + (y - 12) * sin(a))
+        along in 0.0..7.6 && off <= 2.3 * (1 - along / 7.9)
     }
-    val hand = mask { x, y ->
-        val half = when { y == 3 -> 0.0; y == 4 -> 1.0; y <= 9 -> 2.0; y <= 11 -> 3.0; y <= 15 -> 4.0; else -> 3.0 }
-        y in 3..18 && x <= 11 && 11 - x <= half
+    b.ink(Ink.SILVER) { b.shade(half(-1), 0.55, over = true) }
+    b.ink(Ink.RED) { b.shade(half(1), if (sure && tk(t, 160.0) % 2 == 0) 1.0 else 0.85, over = true) }
+    b.set(12, 12, 0.0)
+    // the way lights up on the rim where it points
+    if (sure) {
+        val x = 12 + 10.0 * sin(a)
+        val y = 12 - 10.0 * cos(a)
+        b.ink(Ink.WHITE) { b.disc(x, y, 1.3, 1.0) }
     }
-    val sleeve = mask { x, y -> y in 18..22 && x <= 11 && 11 - x <= 4 + (y - 18) }
-    val thumb = Mask().cells(9, 5, 9, 6, 9, 7, 9, 8, 9, 9, 10, 11, 9, 12, 9, 13, 8, 14, 8, 15)
-    for (s in 0..1) {
-        fun side(m: Mask): Mask { val l = m.shift(-gap, 0); return if (s == 0) l else mirror(l) }
-        b.ink(Ink.SKIN) { b.shade(side(hand), 0.75, over = true) }
-        b.ink(Ink.BLUE) { b.front(side(sleeve), 0.55) }
-        val th = side(thumb)
-        for (i in th.m.indices) if (th.m[i]) b.a[i] *= 0.45f
-    }
-    if (gap == 0) b.ink(Ink.SKIN) { for (y in 4..17) b.set(12, y, 0.16) }
 }
 
 // ---------- believe: a step into the void, and a stone lights under the foot -------------------------------------------------------

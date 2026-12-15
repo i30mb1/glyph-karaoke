@@ -223,6 +223,11 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   bubbles, a love letter, each small round the word and big in the pause). 15.12.2026, `TalkLooks.kt`: talk five (typing, two bubbles,
   a megaphone, tins on a string, a parrot), lips three (a kiss, a lipstick, a smile), the sun, in 137 songs, four (rays, rising from the
   sea, in sunglasses, from behind a cloud).
+  **The revision** (15.12.2026, the owner: «очень много вариантов, и разные»): counted on the owner's 291 songs, the more songs a picture
+  is in, the more looks: 116 new ones, every picture but the explosion (the word itself blows up) has at least two. They live in packs by theme
+  (`LoveLooks`, `PeopleLooks`, `NatureLooks`, `ThingLooks`, `PlayLooks`; `LookPacks.kt`: one `Look` entry = small, big and the hint words),
+  the atlas texts in `tools/*LooksRu.kt`. Each look is another thing with its own plot (feel: a thermometer, a spark between fingers, a
+  volcano). `LookPacksTest`: every look is lit and unlike the others of its picture.
   **Which look** (`LookDeal.kt`, owner 15.12.2026: «ратировать правильно а не рандомно»; before, every song started on the first
   look, so the first heart of every song was the same): a hint in the line first (`HINTS`: «половинка» the puzzle heart, «ключ»
   the padlock, «стрела» the arrow, «держу» the hands, «овцы» the sheep on the moon, «зонт» the umbrella...), then the chorus gets

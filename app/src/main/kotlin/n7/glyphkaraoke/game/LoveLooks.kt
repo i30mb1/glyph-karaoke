@@ -23,11 +23,11 @@ internal val LOVE_LOOKS: List<Look> = listOf(
     Look(Pic.HUG, 1, "мишк* мягк* медвед* teddy bear soft", ::teddyS, ::teddy),
     Look(Pic.HUG, 2, "крепк* дерев* tight* tree", ::koalaS, ::koala),
     Look(Pic.RING, 1, "выходи предлож* подар* да will yes propose*", ::ringBoxS, ::ringBox),
-    Look(Pic.MISS, 1, "мор* волн* письм* жду sea ocean letter* wait*", ::bottleS, ::bottle),
+    Look(Pic.MISS, 1, "дни дней день недел* месяц* жду days week* wait* count*", ::daysS, ::days),
     Look(Pic.MISS, 2, "ноч* лун* вою выть волк* night* moon wolf howl*", ::wolfS, ::wolf),
-    Look(Pic.MOM, 1, "сын* дочк* дочь дет* son daughter child*", ::dollsS, ::dolls),
+    Look(Pic.MOM, 1, "сын* дочк* дочь дет* son daughter child*", ::penguinsS, ::penguins),
     Look(Pic.BROKEN, 1, "осколк* вдребезги стекл* piece* glass shatter*", ::vaseS, ::vase),
-    Look(Pic.BROKEN, 2, "связ* ток звон* телефон* connect* call* phone", ::plugS, ::plug),
+    Look(Pic.BROKEN, 2, "связ* цеп* рв* chain* connect* free", ::chainS, ::chain),
     Look(Pic.SAD, 1, "дожд* туч* слез* небо rain* cloud* tear*", ::cloudS, ::cloud),
     Look(Pic.SAD, 2, "лет* сладк* summer sweet", ::iceCreamS, ::iceCream),
     Look(Pic.SORRY, 1, "цвет* роз* букет* flower* rose*", ::bouquetS, ::bouquet),
@@ -440,47 +440,7 @@ private fun ringBox(b: Buf, t: Double) {
     }
 }
 
-// ---------- miss: a message in a bottle, a wolf howls at the moon
-
-private fun bottleS(b: Buf, t: Double) { // a bottle with a note drifts along under the word
-    val x = rnd(9 + 3 * sin(t / 800))
-    val y = 19 + (if (sin(t / 260) > 0) 0 else 1)
-    b.ink(Ink.MINT) { for (k in 0..4) { b.put(x + k, y - 1, 0.6); b.put(x + k, y + 1, 0.6) }; b.put(x - 1, y, 0.6); for (k in 5..6) b.put(x + k, y, 0.6) }
-    b.ink(Ink.CREAM) { for (k in 0..3) b.put(x + k, y, 1.0) }
-    b.ink(Ink.BROWN) { b.put(x + 7, y, 0.8) }
-    b.ink(Ink.BLUE) { for (xx in 5..19) b.set(xx, 22 + (if (sin(xx * 0.8 + t / 220) > 0) 0 else 1), 0.55) }
-}
-
-private fun bottle(b: Buf, t: Double) {
-    val s = pop(t)
-    val bob = 1.1 * sin(t / 230)
-    val a = -0.62 + 0.13 * sin(t / 300)
-    val cx = 11.0
-    val cy = 12.5 + bob
-    fun u(x: Int, y: Int) = ((x - cx) * cos(a) + (y - cy) * sin(a)) / s
-    fun v(x: Int, y: Int) = (-(x - cx) * sin(a) + (y - cy) * cos(a)) / s
-    val glass = mask { x, y ->
-        val p = u(x, y); val q = abs(v(x, y))
-        (p in -8.5..3.0 && q <= (if (p < -7.5) 3.2 else 4.1)) || (p in 3.0..5.2 && q <= 4.1 - (p - 3.0) * 1.1) || (p in 5.2..9.0 && q <= 1.7)
-    }
-    val inside = mask { x, y -> glass[x, y] && glass[x - 1, y] && glass[x + 1, y] && glass[x, y - 1] && glass[x, y + 1] }
-    b.ink(Ink.MINT) { b.shade(glass, 0.55); for (i in inside.m.indices) if (inside.m[i]) b.set(i % 25, i / 25, 0.1) }
-    b.ink(Ink.BROWN) { Grid.each { x, y -> if (u(x, y) in 9.0..11.4 && abs(v(x, y)) <= 1.5) b.set(x, y, 0.85) } }
-    if (t < 140) return
-    // the note, rolled, a red ribbon round it
-    Grid.each { x, y ->
-        val p = u(x, y); val q = abs(v(x, y))
-        if (p in -6.0..3.2 && q <= 1.6) b.ink(if (abs(p + 1.4) < 0.8) Ink.RED else Ink.CREAM) { b.set(x, y, if (abs(p + 1.4) < 0.8) 0.6 else 0.95) }
-    }
-    // the sea in front
-    b.ink(Ink.BLUE) {
-        Grid.each { x, y ->
-            val top = 18 + 1.2 * sin(x * 0.5 - t / 200)
-            if (y >= top) b.set(x, y, if (y - top < 1) 0.8 else if (y >= 21 && sin(x * 0.7 + t / 260 + y) > 0.6) 0.5 else 0.22)
-        }
-    }
-    b.ink(Ink.CREAM) { listOf(4 to 5, 8 to 2, 20 to 12).forEachIndexed { i, (x, y) -> b.put(x, y, 0.3 + 0.6 * abs(sin(t / 260 + i * 1.3))) } }
-}
+// ---------- miss: a wolf howls at the moon
 
 private val WOLF_S = listOf("#.....", ".##...", ".####.", "..###.", "..####", "..#.##")
 private val WOLF = listOf(
@@ -518,51 +478,7 @@ private fun wolf(b: Buf, t: Double) {
     }
 }
 
-// ---------- mom: nesting dolls, the little ones come out of the big one
-
-private fun doll(b: Buf, cx: Double, foot: Double, k: Double, rgb: Int, shut: Boolean) {
-    val body = Mask().ellipse(cx, foot - 6.3 * k, 7.0 * k, 6.8 * k).circle(cx, foot - 15.0 * k, 5.4 * k).ellipse(cx, foot - 11.0 * k, 5.2 * k, 3.0 * k)
-    b.front(body, rgb, 0.62)
-    val fy = foot - 14.5 * k
-    if (k < 0.6) {
-        b.ink(Ink.CREAM) { for (dx in -1..1) for (dy in 0..1) b.set(rnd(cx) + dx, rnd(fy) - 1 + dy, 0.9) }
-        b.set(rnd(cx) - 1, rnd(fy) - 1, 0.0); b.set(rnd(cx) + 1, rnd(fy) - 1, 0.0)
-        b.ink(Ink.YELLOW) { b.set(rnd(cx), rnd(foot - 5 * k), 1.0) }
-        return
-    }
-    b.ink(Ink.CREAM) { b.shade(Mask().circle(cx, fy, 3.5 * k), 0.9, over = true) }
-    val x = rnd(cx); val y = rnd(fy)
-    for (e in intArrayOf(-2, 2)) { b.set(x + e, y, 0.0); if (!shut) b.set(x + e, y - 1, 0.0) else b.set(x + e / 2, y, 0.0) }
-    b.ink(Ink.RED) { b.set(x - 1, y + 2, 0.3); b.set(x, y + 2, 0.3); b.set(x + 1, y + 2, 0.3) }
-    // a flower on its front, the knot of the shawl
-    val py = rnd(foot - 5.0 * k)
-    b.ink(Ink.YELLOW) { for (dx in -2..2) for (dy in -2..2) if (abs(dx) + abs(dy) in 1..2 || (abs(dx) == 2 && abs(dy) <= 1) || (abs(dy) == 2 && abs(dx) <= 1)) b.set(x + dx, py + dy, 0.95) }
-    b.set(x, py, 0.0)
-    b.ink(Ink.GREEN) { for (e in intArrayOf(-4, 4)) { b.set(x + e, py + 1, 0.9); b.set(x + e, py, 0.7) } }
-}
-
-private val DOLL_S = listOf(".#.", "#.#", "###", "###", "###")
-
-private fun dollsS(b: Buf, t: Double) { // dolls under the word, one smaller than the other, hop by turns
-    val k = tk(t, 230.0) % 4
-    b.ink(Ink.RED) { b.sprite(listOf(".###.", "#...#", "#.#.#", "#####", "#####", ".###."), 6, 18 - (if (k == 0) 1 else 0), 0.75) }
-    b.ink(Ink.AMBER) { b.sprite(DOLL_S, 12, 19 - (if (k == 1) 1 else 0), 0.75) }
-    b.ink(Ink.PINK) { b.sprite(listOf("###", "#.#", "###"), 16, 20 - (if (k == 2) 1 else 0), 0.75) }
-}
-
-private fun dolls(b: Buf, t: Double) {
-    val s = pop(t)
-    val hop = if (t in 420.0..520.0 || t in 800.0..900.0) 1 else 0
-    doll(b, 12.0, 22.6 - hop, 1.05 * s, Ink.RED, t > 1150)
-    for ((i, at) in doubleArrayOf(450.0, 830.0).withIndex()) {
-        if (t < at) continue
-        val q = up(t, at, 230.0)
-        val side = if (i == 0) -1 else 1
-        doll(b, 12 + side * 8.0 * ease(q), 21.8 - 5 * q * (1 - q) * 2, if (i == 0) 0.5 else 0.42, if (i == 0) Ink.AMBER else Ink.CYAN, false)
-    }
-}
-
-// ---------- broken: a vase in pieces, a plug pulled out
+// ---------- broken: a vase in pieces
 
 private val CUP_S = listOf("#######..", "#######.#", "#######.#", "#########", ".#####...", "..###....")
 
@@ -598,43 +514,6 @@ private fun vase(b: Buf, t: Double) {
         for (i in m.m.indices) if (m.m[i] && i / 25 in 12..14 && (i / 25 == 13) == ((i % 25) % 3 != 0)) b.a[i] = min(1f, b.a[i] * 1.5f)
     }
     if (split) b.ink(Ink.WHITE) { for (k in 0 until 7) { val p = up(t, 820.0, 600.0); val x = 12 + (k - 3) * 1.9 * p; val y = min(22.0, 10 + (k % 3) * 3 - 8 * p + 22 * p * p); b.put(rnd(x), rnd(y), 0.9) } }
-}
-
-private fun plugS(b: Buf, t: Double) { // a plug and its socket under the word: pulled apart, a spark
-    val u = t % 1400
-    val d = if (u < 450) 0 else 2
-    b.ink(Ink.SILVER) {
-        for (x in 5 - d..6 - d) b.put(x, 20, 0.6)
-        for (x in 7 - d..10 - d) for (y in 19..21) b.put(x, y, 0.75)
-        for (x in 14 + d..17 + d) for (y in 19..21) b.put(x, y, 0.75)
-        for (x in 18 + d..19 + d) b.put(x, 20, 0.6)
-    }
-    b.ink(Ink.AMBER) { for (x in 11 - d..12 - d + (if (d == 0) 1 else 0)) { b.put(x, 19, 0.9); b.put(x, 21, 0.9) } }
-    if (u in 450.0..800.0 && tk(u, 70.0) % 2 == 0) b.ink(Ink.YELLOW) { b.put(13, 18, 1.0); b.put(12, 20, 1.0); b.put(13, 22, 1.0) }
-}
-
-private fun plug(b: Buf, t: Double) {
-    val s = pop(t)
-    val pull = if (t in 300.0..600.0 && tk(t, 75.0) % 2 == 0) 1 else 0
-    val out = rnd(5 * ease((t - 600) / 160))
-    val on = out == 0
-    val h = rnd(4 * s)
-    val l = -out + 1 - pull
-    val r = (out + 1) / 2
-    // the cords, sagging
-    b.ink(Ink.SILVER) { b.soft(5.0 + l, 12.0, -1.0, 12.0 + (if (on) 0 else 4), 0.6); b.soft(20.0 + r, 12.0, 25.0, 12.0 + (if (on) 0 else 3), 0.6) }
-    // prongs, then the plug and the socket over them
-    b.ink(Ink.AMBER) { for (y in intArrayOf(10, 14)) for (x in 11..15) b.put(x + l, y, 0.95) }
-    b.ink(Ink.SKY) { b.shade(box(5 + l, 12 - h, 11 + l, 12 + h), if (on) 0.75 else 0.5, over = true) }
-    val sock = box(13 + r, 12 - h, 19 + r, 12 + h)
-    if (on) b.off(mask { x, _ -> x == 12 })
-    b.ink(Ink.ROSE) { b.shade(sock, if (on) 0.75 else 0.5, over = true) }
-    if (!on) for (y in intArrayOf(10, 14)) { b.set(13 + r, y, 0.0); b.set(14 + r, y, 0.0) }
-    if (on) { if (t >= 140) b.ink(Ink.GREEN) { b.set(8 + l, 12, 1.0); b.set(16 + r, 12, 1.0) }; return } // the light is on while they hold
-    b.set(8 + l, 12, 0.0); b.set(16 + r, 12, 0.0)
-    val q = up(t, 620.0, 500.0)
-    if (q < 1) b.ink(Ink.YELLOW) { for (k in 0 until 10) { val a = k * PI / 5 + 0.3; b.dot(12 + (2 + 7 * q) * cos(a) * 0.6, 12 + (2 + 9 * q) * sin(a), 1 - q) } }
-    if (t < 1000 && tk(t, 60.0) % 2 == 0) b.ink(Ink.WHITE) { b.zigzag(11 + l + 4, 12 + r, 12, t, 2, 1.0) }
 }
 
 // ---------- sad: a cloud that cries, an ice cream that falls
@@ -830,4 +709,126 @@ private fun cheshire(b: Buf, t: Double) {
     val grin = mask { x, y -> teeth(x, y, 12.0, 18.0, w, 2.0) > 0 }
     b.off(wide(grin))
     b.ink(Ink.WHITE) { Grid.each { x, y -> if (grin[x, y]) b.set(x, y, teeth(x, y, 12.0, 18.0, w, 2.0)) } }
+}
+
+// ---------- miss: a calendar, the days crossed off one by one up to the one with a heart
+
+private fun daysS(b: Buf, t: Double) { // a row of days under the word, crossed off up to a heart
+    val k = tk(t % 1600, 160.0)
+    b.ink(Ink.CREAM) { for (i in 0..5) b.put(5 + i * 2, 20, if (i < k) 0.9 else 0.3) }
+    b.ink(Ink.RED) { b.sprite(HEART_3, 17, 19, if (k >= 6) (if (k % 2 == 0) 1.0 else 0.7) else 0.35) }
+}
+
+private fun days(b: Buf, t: Double) {
+    val s = pop(t)
+    val x0 = rnd(12 - 8 * s)
+    val x1 = rnd(12 + 8 * s)
+    val page = Mask().rect(x0, rnd(13 - 4 * s), x1, rnd(13 + 8 * s))
+    val cells = Mask()
+    if (t >= 140) for (r in 0..2) for (c in 0..3) cells.rect(5 + c * 4, 10 + r * 4, 7 + c * 4, 12 + r * 4)
+    page.cut(cells)
+    b.ink(Ink.CREAM) { b.shade(page, 0.45, cells) }
+    b.ink(Ink.RED) { b.shade(Mask().rect(x0, rnd(13 - 8 * s), x1, rnd(13 - 5 * s)), 0.8, over = true) }
+    if (t < 140) return
+    b.ink(Ink.SILVER) { for (x in intArrayOf(8, 16)) for (y in 3..6) b.set(x, y, if (y < 5) 0.9 else 0.5) } // the rings it hangs on
+    val n = tk(t - 220, 95.0)
+    b.ink(Ink.SKY) {
+        for (i in 0 until 11) if (i <= n) {
+            val x = 5 + i % 4 * 4
+            val y = 10 + i / 4 * 4
+            for ((dx, dy) in listOf(0 to 0, 2 to 0, 1 to 1, 0 to 2, 2 to 2)) b.set(x + dx, y + dy, if (i == n) 1.0 else 0.65)
+        }
+    }
+    // the day they meet
+    val come = n >= 11
+    b.ink(Ink.RED) { for (r in 0..2) for (c in 0..2) if (HEART_3[r][c] == '#') b.set(17 + c, 18 + r, if (come && tk(t, 130.0) % 2 == 0) 1.0 else 0.75) }
+    if (come) b.ink(Ink.YELLOW) { for ((x, y) in listOf(16 to 17, 20 to 17, 16 to 21, 20 to 21)) b.set(x, y, 0.95) }
+}
+
+// ---------- mom: a penguin and her chick, which looks out from under her
+
+private val PENGUIN_S = listOf(".bbb.", "bwowb", "bwwwb", "bwwwb", ".bbb.", ".o.o.")
+private val CHICK_S = listOf(".s.", "sos", "sss", "o.o")
+
+private fun penguinsS(b: Buf, t: Double) { // a penguin waddles under the word, her chick after her
+    val k = tk(t, 260.0)
+    val keys = mapOf('b' to Ink.BLUE, 'o' to Ink.AMBER, 's' to Ink.SILVER)
+    val x = 8 + (if (k % 2 == 0) 0 else 1)
+    b.art(PENGUIN_S, x, 18, keys, 0.5)
+    b.art(PENGUIN_S, x, 18, mapOf('w' to Ink.WHITE), 0.95)
+    b.art(CHICK_S, 15, 20 - (if (k % 2 == 0) 1 else 0), keys, 0.7)
+}
+
+private fun penguins(b: Buf, t: Double) {
+    val s = pop(t)
+    val out = ease((t - 450) / 350)
+    val look = t in 600.0..1250.0 // she looks down at it
+    b.ink(Ink.AMBER) { b.shade(Mask().ellipse(8.0, 22.0, 2.6 * s, 1.0).ellipse(16.0, 22.0, 2.6 * s, 1.0), 0.8) }
+    val flap = if (t > 1250 && tk(t, 110.0) % 2 == 0) 1.5 else 0.0
+    val coat = Mask().ellipse(12.0, 12.0, 6.8 * s, 10.4 * s)
+        .ellipse(12 - 7.0 * s - flap * 0.4, 13.0 - flap, 1.6, 4.6 * s).ellipse(12 + 7.0 * s + flap * 0.4, 13.0 - flap, 1.6, 4.6 * s)
+    b.ink(Ink.BLUE) { b.shade(coat, 0.36, over = true) }
+    if (t < 140) return
+    val dy = if (look) 1 else 0
+    b.ink(Ink.WHITE) { b.shade(Mask().ellipse(12.0, 15.5, 4.7, 6.2).circle(9.8, 7.0 + dy, 2.4).circle(14.2, 7.0 + dy, 2.4), 0.8, over = true) }
+    for (x in intArrayOf(10, 14)) { b.set(x, 7 + dy, 0.0); if (!look) b.set(x, 6, 0.0) }
+    b.ink(Ink.AMBER) { for ((x, y) in listOf(11 to 9, 12 to 9, 13 to 9, 12 to 10)) b.set(x, y + dy, 1.0) }
+    if (out <= 0) return
+    // the chick comes up in front of her, blinks and hops
+    val hop = if (t > 1250 && tk(t, 110.0) % 2 == 0) 1 else 0
+    val cy = 27.0 - 8 * out - hop
+    val chick = Mask().circle(12.0, cy, 3.3).ellipse(12.0, cy + 3.2, 3.8, 3.0)
+    b.front(chick, Ink.SILVER, 0.5)
+    b.ink(Ink.WHITE) { b.shade(Mask().circle(10.8, cy, 1.5).circle(13.2, cy, 1.5), 0.95, over = true) }
+    val y = rnd(cy)
+    if (t % 900 > 100) for (x in intArrayOf(11, 13)) b.set(x, y, 0.0)
+    b.ink(Ink.AMBER) { b.set(12, y + 1, 1.0) }
+}
+
+// ---------- broken: a chain is pulled tight and its middle link snaps
+
+private fun link(cx: Double, cy: Double, rx: Double, ry: Double, w: Double) = mask { x, y ->
+    ((x - cx) / rx).pow(2) + ((y - cy) / ry).pow(2) <= 1 && ((x - cx) / (rx - w)).pow(2) + ((y - cy) / (ry - w)).pow(2) > 1
+}
+
+private val LINK_S = listOf(".####.", "#....#", ".####.")
+
+private fun chainS(b: Buf, t: Double) { // a little chain under the word snaps in the middle
+    val u = t % 1600
+    val gone = u > 650
+    val d = if (gone) min(2, 1 + tk(u - 650, 120.0)) else 0
+    b.pen = Ink.SILVER
+    b.sprite(LINK_S, 4 - d, 19, 0.6); b.sprite(LINK_S, 15 + d, 19, 0.6)
+    if (!gone) b.sprite(listOf("######"), 10, 20, if (u > 400) 1.0 else 0.8)
+    else {
+        b.put(10 - d, 20, 0.8); b.put(15 + d, 20, 0.8)
+        if (u < 1000) b.ink(Ink.YELLOW) { b.plus(12, 20, 1 - (u - 650) / 400) }
+    }
+}
+
+private fun chain(b: Buf, t: Double) {
+    val s = pop(t)
+    val snap = 700.0
+    val pull = if (t in 300.0..snap) (if (tk(t, 60.0) % 2 == 0) 1 else 0) else 0
+    val q = ease((t - snap) / 260)
+    val d = 2.6 * q
+    b.pen = Ink.SILVER
+    b.shade(link(3.5 - d - pull, 12 + 2 * q, 5.8 * s, 4.8 * s, 2.5), 0.55)
+    b.shade(link(20.5 + d + pull, 12 + 2 * q, 5.8 * s, 4.8 * s, 2.5), 0.55)
+    val mid = link(12.0, 12.0, 6.6 * s, 5.4 * s, 2.7)
+    if (t < snap) { b.front(mid, if (pull == 1) Ink.ORANGE else Ink.SILVER, 0.85); return }
+    // the two halves of the link fly apart and fall a little
+    val fall = rnd(5 * q * q)
+    val go = rnd(3 * q) + 1
+    b.front(mask { x, y -> x < 12 && mid[x, y] }.shift(-go, fall), Ink.SILVER, 0.85)
+    b.front(mask { x, y -> x > 12 && mid[x, y] }.shift(go, fall), Ink.SILVER, 0.85)
+    if (t < snap + 120) b.ink(Ink.YELLOW) { b.disc(12.0, 12.0, 3.0, 1.0) }
+    b.ink(Ink.YELLOW) {
+        for (i in 0 until 8) {
+            val a = i * PI / 4 + 0.3
+            val r = 2 + (t - snap) / 75
+            val v = 1 - (t - snap) / 900
+            if (v > 0) b.dot(12 + r * cos(a), 12 + r * sin(a) * 0.9 + fall * 0.5, v)
+        }
+    }
 }

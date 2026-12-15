@@ -35,7 +35,7 @@ internal val NATURE_LOOKS: List<Look> = listOf(
     Look(Pic.RAINBOW, 1, "краск* рис* кист* раскрас* paint* draw* brush*", ::paletteS, ::palette),
     Look(Pic.AUTUMN, 1, "лес* еж* гриб* forest woods", ::hedgehogS, ::hedgehog),
     Look(Pic.TREE, 1, "игруш* шар* ornament* toy*", ::baubleS, ::bauble),
-    Look(Pic.MOON, 5, "волк* вою воет выть wolf wolves howl*", ::wolfS, ::wolf),
+    Look(Pic.MOON, 5, "сыр* мыш* ем ешь сладк* cheese mouse sweet* eat*", ::cheeseS, ::cheese),
     Look(Pic.CAT, 1, "короб* прят* спрят* box hide*", ::catBoxS, ::catBox),
     Look(Pic.DOG, 1, "мяч* играть бег* ball run* play", ::dachshundS, ::dachshund),
     Look(Pic.BFLY, 1, "гусениц* кокон* стану change* cocoon", ::cocoonS, ::cocoon),
@@ -786,47 +786,6 @@ private fun baubleS(b: Buf, t: Double) {
     }
 }
 
-// --- moon: a wolf on a hill lifts its head and howls at it ----------------------------------------------------------------------------------------------------------------
-
-private fun wolf(b: Buf, t: Double) {
-    val s = pop(t)
-    val dy = rnd(9 * (1 - ease((t - 60) / 380)))
-    val howl = t >= 560
-    val moon = Mask().circle(12.0, 11.0, 10.2 * s)
-    b.ink(Ink.CREAM) { b.shade(moon, 0.34) }
-    for ((x, y) in listOf(5 to 6, 6 to 6, 5 to 7, 17 to 16, 18 to 16, 18 to 17, 20 to 10)) b.a[y * 25 + x] *= 0.55f // craters
-    if (howl) for (j in 0..2) { // the howl runs out of its mouth over the moon
-        val q = (t - 560) / 700 - j / 3.0
-        if (q >= 0) Grid.each { x, y ->
-            val d = hypot(x - 14.0, y - 8.5)
-            val c = clamp(1.1 - abs(d - 5 - (q % 1.0) * 7), 0.0, 1.0)
-            if (c > 0 && x > 14 && abs(atan2(y - 8.5, x - 14.0) + 0.75) < 0.75) b.ink(Ink.SKY) { b.set(x, y, max(b.a[y * 25 + x].toDouble(), 0.95 * c * (1 - 0.5 * (q % 1.0)))) }
-        }
-    }
-    // the head thrown back: the ruff, an ear laid back, the muzzle up; the jaw drops as it howls
-    val jaw = if (howl) 2.6 else 0.6
-    val head = Mask().poly(1.5, 25.0, 3.0, 17.0, 4.0, 12.5, 1.0, 8.5, 6.5, 9.0, 9.5, 8.0, 12.0, 5.0, 14.0, 1.5, 16.0, 3.0, 14.0, 8.0, 12.5, 11.0, 12.0, 15.0, 14.5, 19.0, 16.0, 25.0)
-        .poly(10.0, 12.0, 13.0, 9.5, 15.5 + jaw * 0.6, 4.5 + jaw, 17.0 + jaw * 0.6, 6.0 + jaw, 14.5, 12.5, 12.0, 15.0)
-        .shift(0, dy)
-    val holes = Mask().cells(8, 11, 9, 10, 10, 10).shift(0, dy) // the eye shut
-    if (howl) holes.poly(12.2, 10.5, 14.6, 5.5, 15.8, 6.5, 13.6, 11.0) else holes.cells(14, 7, 13, 8, 13, 9)
-    head.cut(holes)
-    b.off(wide(head))
-    b.ink(Ink.SILVER) { b.shade(head, 0.78, holes, over = true) }
-    for (i in head.m.indices) if (head.m[i]) { val x = i % 25; val y = i / 25 - dy; if (y > 14 && (x * 2 + y) % 5 == 0) b.a[i] *= 0.5f } // the fur
-    b.off(holes)
-    b.set(14, 2 + dy, 0.15) // the nose
-}
-
-private val WOLF_S = listOf(".....#", "..#.##", "..###.", ".####.", "#####.", "##.##.", "##.###")
-
-private fun wolfS(b: Buf, t: Double) {
-    b.ink(Ink.SILVER) { b.pix(WOLF_S, 7, 17, 0.65) }
-    for (j in 0..1) { val q = (t / 800 + j * 0.5) % 1.0; b.ink(Ink.SKY) { for (d in -1..1) b.dot(14 + 4 * q + abs(d) * -0.6, 17.5 + d * (0.6 + q), 0.9 * (1 - q)) } }
-    b.ink(Ink.CREAM) { b.disc(16.0, 3.8, 2.8, 0.75) }
-    b.set(15, 3, 0.4); b.set(17, 5, 0.4)
-}
-
 // --- cat: a box on the floor: ears, then eyes, then the whole cat -----------------------------------------------------------------------------------------------------------
 
 private fun catBox(b: Buf, t: Double) {
@@ -943,4 +902,44 @@ private fun cocoonS(b: Buf, t: Double) {
     val dy = rnd(sin(t / 300))
     b.ink(Ink.MAGENTA) { for (s in intArrayOf(-1, 1)) for (k in 1..w) { for (y in 2..3) b.put(12 + s * k, y + dy, 0.85); if (k > 1) b.put(12 + s * k, 1 + dy, 0.7); if (k < 3) b.put(12 + s * k, 5 + dy, 0.6) } }
     b.ink(Ink.WHITE) { for (y in 2..5) b.put(12, y + dy, 0.35) }
+}
+
+// ---------- moon: it is a cheese, and a mouse bites it down to a crescent
+
+private val MOUSE_S = listOf(".##", "0##", "###")
+
+private fun cheeseS(b: Buf, t: Double) { // a round moon over the word, bitten away from the right by a mouse
+    val k = tk(t % 1700, 340.0)
+    b.disc(11.0, 3.5, 3.2, 0.85)
+    b.set(10, 2, 0.35); b.set(9, 5, 0.35)
+    if (k > 0) b.off(Mask().circle(15.5 - min(k, 3), 3.5, 2.2))
+    b.ink(Ink.SILVER) { b.sprite(MOUSE_S, 16 - min(k, 3) + (tk(t, 120.0) % 2), 3, 0.7) }
+}
+
+private fun cheese(b: Buf, t: Double) {
+    val moon = Mask().circle(11.5, 12.0, 9.8 * pop(t))
+    val eyes = Mask().circle(6.0, 9.0, 1.7).circle(10.5, 16.5, 2.2).circle(11.5, 6.0, 1.3).circle(5.5, 15.0, 1.0).circle(14.0, 11.0, 1.6)
+    // the bites, each with two teeth marks
+    val bites = listOf(Triple(430.0, 21.5, 8.0), Triple(780.0, 20.0, 13.5), Triple(1130.0, 16.5, 10.5))
+    val bitten = Mask()
+    for ((at, x, y) in bites) if (t >= at) bitten.circle(x, y - 1.9, 3.3).circle(x, y + 1.9, 3.3)
+    moon.cut(bitten)
+    b.ink(Ink.YELLOW) { b.shade(moon, 0.72) }
+    if (t >= 140) for (i in eyes.m.indices) if (eyes.m[i] && moon.m[i]) b.a[i] *= 0.4f
+    if (t < 200) return
+    // the mouse runs in from the right and follows its bites, chewing
+    val n = bites.count { t >= it.first }
+    val (tx, ty) = if (n == 0) 21.0 to 8.0 else bites[n - 1].let { it.second + 0.5 to it.third }
+    val x = rnd(if (n == 0) 27 - 6 * ease((t - 200) / 200) else tx)
+    val y = rnd(ty) + (if (n > 0 && tk(t, 90.0) % 2 == 0) 1 else 0)
+    val mouse = Mask().ellipse(x + 0.5, y + 0.0, 2.6, 2.0).cells(x - 3, y + 1).circle(x + 1.0, y - 2.4, 1.2).ellipse(x + 3.5, y + 1.6, 3.2, 2.3)
+    b.off(wide(mouse))
+    b.ink(Ink.SILVER) { b.shade(mouse, 0.7, over = true) }
+    b.set(x - 1, y, 0.0)
+    b.ink(Ink.PINK) { b.set(x - 3, y + 1, 1.0); b.set(x + 1, y - 2, 0.9) }
+    // crumbs
+    for ((i, bt) in bites.withIndex()) {
+        val u = t - bt.first
+        if (u in 0.0..420.0) b.ink(Ink.YELLOW) { for (k in 0..2) b.put(rnd(bt.second - 4 + k * 2.0), rnd(bt.third + 3 + u / 60 + (k + i) % 2), 0.8) }
+    }
 }
