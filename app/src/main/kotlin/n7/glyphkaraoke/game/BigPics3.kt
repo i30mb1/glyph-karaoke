@@ -233,15 +233,17 @@ private val PIPS = arrayOf(
 )
 
 private fun dice(b: Buf, t: Double) {
-    // it rolls in place: a full turn and a quarter, slowing down, a little past the end and back; a new face at every
-    // quarter turn, six once it stops. Turning about its middle, it never hops aside (it jerked when it did).
+    // it rolls in place: a full turn and a quarter, slowing down to a stop; a new face at every quarter turn, six at the
+    // last. Turning about its middle, it never hops aside (it jerked when it did) and never kicks back.
     val q = clamp(t / 900, 0.0, 1.0)
     val ease = 1 - (1 - q) * (1 - q) * (1 - q)
-    val over = if (t in 900.0..1050.0) sin((t - 900) / 150 * PI) * 0.12 else 0.0
-    val ang = (1 - ease) * 5 * PI / 2 - over
+    val ang = if (ease > 0.985) 0.0 else (1 - ease) * 5 * PI / 2
     val quarter = floor(ang / (PI / 2) + 0.5).toInt()
     val face = if (quarter == 0) 5 else (quarter * 7 + 2) % 6
-    val r = 6.6 * pop(t)
+    // 17 cells across, the pips 5 apart and 3 wide: at rest all six are the same, two lit cells between them (on a smaller die
+    // the middle ones came out bigger and each column ran together)
+    val size = min(1.0, pop(t))
+    val r = 8.4 * size
     val c = cos(ang)
     val sn = sin(ang)
     fun rot(x: Double, y: Double) = doubleArrayOf(12 + x * c - y * sn, 12 + x * sn + y * c)
@@ -258,7 +260,7 @@ private fun dice(b: Buf, t: Double) {
     val holes = Mask()
     if (t >= 140) {
         val p = PIPS[face]
-        for (i in 0 until p.size / 2) { val at = rot(p[i * 2] * (r - 3), p[i * 2 + 1] * (r - 3)); holes.circle(at[0], at[1], 1.2) }
+        for (i in 0 until p.size / 2) { val at = rot(p[i * 2] * 5 * size, p[i * 2 + 1] * 5 * size); holes.circle(at[0], at[1], 1.45 * size) }
     }
     die.cut(holes)
     b.shade(die, 0.62, holes)

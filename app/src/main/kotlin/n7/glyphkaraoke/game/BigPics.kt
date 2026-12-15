@@ -24,6 +24,9 @@ import kotlin.math.sin
  * Fire stays as it is (the owner: it is fine already). The prototype (engine.js) still draws the old flat ones: these are the app's own and the parity tests skip them ([OWN_PICS]).
  */
 
+/** The small pictures round a word the app draws its own way (their first look): the parity test skips them as it does [OWN_PICS]. */
+internal val OWN_DECOS: Set<Pic> = setOf(Pic.DICE)
+
 /** The pictures the app draws its own way (their first look); the rest still as the prototype draws them. */
 internal val OWN_PICS: Set<Pic> = setOf(
     Pic.HEART, Pic.SMILE, Pic.EYES, Pic.MOON, Pic.NOTE, Pic.STAR, Pic.SUN,

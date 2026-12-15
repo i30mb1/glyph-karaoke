@@ -59,9 +59,6 @@ private val PLANE_CLOUDS = intArrayOf(3, 7, 17, 21, 10)
 private val CLOUD4 = listOf(".##.", "####")
 private val CUP6 = listOf("#####.", "######", "#####.", ".###..")
 private val CAMERA6 = listOf(".##...", "######", "#.##.#", "######")
-private val DICE5 = listOf(
-    listOf("#####", "#...#", "#.#.#", "#...#", "#####"), listOf("#####", "#.#.#", "#...#", "#.#.#", "#####"), listOf("#####", "##..#", "#...#", "#..##", "#####"),
-)
 private val DICE_PIPS = arrayOf(
     intArrayOf(), intArrayOf(4), intArrayOf(0, 8), intArrayOf(0, 4, 8), intArrayOf(0, 2, 6, 8), intArrayOf(0, 2, 4, 6, 8), intArrayOf(0, 2, 3, 5, 6, 8),
 )
@@ -347,9 +344,18 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             b.sprite(CAMERA6, 9, 2, 0.75) { r, k -> if (r == 2 && k in 2..3) Ink.CYAN else Ink.SILVER } // the lens blue
             if (t % 700 < 130) b.ink(Ink.YELLOW) { b.plus(18, 3, 1.0) }
         }
-        Pic.DICE -> { // two dice tumble
-            val n = flr(t / 300)
-            b.ink(Ink.WHITE) { b.sprite(DICE5[n % 3], 4, 2, 0.75) }; b.ink(Ink.RED) { b.sprite(DICE5[(n + 1) % 3], 16, 18, 0.6) }
+        Pic.DICE -> { // a die over the word and one under it roll and land on six, by turns
+            for (k in 0..1) {
+                val u = (t + k * 800) % 1600
+                val pip = DICE_PIPS[if (u < 600) 1 + (flr(u / 120) * 2 + k) % 5 else 6]
+                val y0 = k * 18 - (if (k == 1 && u < 600 && flr(u / 120) % 2 == 0) 1 else 0)
+                b.ink(if (k == 0) Ink.WHITE else Ink.RED) {
+                    for (y in 0..6) for (x in 0..6) {
+                        val dot = x % 2 == 1 && y % 2 == 1 && (y / 2) * 3 + x / 2 in pip
+                        b.put(9 + x, y0 + y, if (dot) 1.0 else 0.2) // lit pips on a dim die: dark ones a cell wide would drown
+                    }
+                }
+            }
         }
         Pic.INF -> { // a small sign over the word, a light runs round it
             fun q(a: Double): Pair<Int, Int> { val sn = sin(a); val c = cos(a); val k = 1 + sn * sn; return rnd(12 + 7 * c / k) to rnd(4 + 7 * sn * c / k) }
