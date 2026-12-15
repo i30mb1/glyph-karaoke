@@ -221,7 +221,7 @@ class AtlasExport {
         val again = song((0 until n).map { k -> line(300 + k * 11_000L, 1900 + k * 11_000L, word) }, 3900 + (n - 1) * 11_000L, opt().copy(dealLooks = false))
         listOf(Clip("pic_" + p.name.lowercase(), "pict", word, list, frames(s))) + (1 until n).map { v ->
             assertEquals("the ${v + 1}th $p is its look $v", v, again.items[v].pv)
-            Clip("pic_" + p.name.lowercase() + "_" + (v + 1), "pict", "$word — вид ${v + 1}", LOOKS_RU.getValue(p)[v - 1],
+            Clip("pic_" + p.name.lowercase() + "_" + (v + 1), "pict", "$word — вид ${v + 1}", (LOOKS_RU[p].orEmpty() + PACKS_RU[p].orEmpty())[v - 1],
                 window(again, 300 + v * 11_000L, 3900 + v * 11_000L))
         }
     }
@@ -585,6 +585,9 @@ class AtlasExport {
             Inter.RAIN to listOf("Снеговик: идёт снег, на долю порыв ветра, у снеговика подпрыгивает шляпа и машет рука; иногда моргает, сугроб растёт."),
             Inter.WAVE to listOf("Струна: медиатор опускается, оттягивает струну и отпускает на долю, струна дрожит и затихает; каждые четыре доли щиплет в новом месте.", "Желе: прыгает на долю, сплющивается при приземлении, вытягивается при прыжке, тень на полу сжимается; моргает."),
         )
+        /** The looks of the packs (LookPacks.kt); a picture is in one pack. */
+        val PACKS_RU = LOVE_LOOKS_RU + PEOPLE_LOOKS_RU + NATURE_LOOKS_RU + THING_LOOKS_RU + PLAY_LOOKS_RU
+
         val LOOKS_RU = mapOf(
             Pic.SAY to listOf("Над и под словом два облачка говорят по очереди; большое — одно облачко спрашивает, второе отвечает сердечком.",
                 "Над словом маленький рупор, от него бегут волны; большое — рупор кричит, из раструба расходятся волны звука.",

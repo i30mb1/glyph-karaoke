@@ -16,12 +16,13 @@ import kotlin.math.sin
  */
 
 /** The looks the app draws its own way: (picture, look from 1). */
-internal val OWN_LOOKS: Set<Pair<Pic, Int>> = setOf(Pic.HEART, Pic.NOTE, Pic.MOON, Pic.EYES, Pic.SMILE).flatMap { listOf(it to 1, it to 2) }.toSet() + MORE_LOOKS + MORE_LOOKS2 + MORE_LOOKS3 + MORE_LOOKS4 + HEART_LOOKS + TALK_LOOKS
+internal val OWN_LOOKS: Set<Pair<Pic, Int>> = setOf(Pic.HEART, Pic.NOTE, Pic.MOON, Pic.EYES, Pic.SMILE).flatMap { listOf(it to 1, it to 2) }.toSet() + MORE_LOOKS + MORE_LOOKS2 + MORE_LOOKS3 + MORE_LOOKS4 + HEART_LOOKS + TALK_LOOKS + PACKED.keys
 
 /** Draws look [pv] of [pic]; false when the app has none of its own. */
 internal fun bigLook(pic: Pic, pv: Int, b: Buf, t: Double, dim: (Double) -> Double): Boolean {
     if (pic to pv !in OWN_LOOKS) return false
     val tmp = Buf(b.pen)
+    PACKED[pic to pv]?.let { it.big(tmp, t); b.lay(tmp, dim); return true }
     when ("${pic.name}$pv") {
         "HEART1" -> heartFill(tmp, t)
         "HEART2" -> heartsRise(tmp, t)

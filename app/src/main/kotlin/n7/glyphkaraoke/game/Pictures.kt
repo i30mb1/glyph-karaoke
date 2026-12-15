@@ -79,7 +79,7 @@ private val FIG5 = listOf(".#.", "###", ".#.", ".#.", "#.#")
  * The most frequent pictures have more than one look; a song shows them in turn (13.12.2026: on the owner's playlist five
  * pictures were half of all of them, and each looked the same every time).
  */
-internal val PIC_LOOKS: Map<Pic, Int> = (MORE_LOOKS + MORE_LOOKS2 + MORE_LOOKS3 + MORE_LOOKS4 + HEART_LOOKS + TALK_LOOKS).groupBy { it.first }.mapValues { (_, v) -> v.maxOf { it.second } + 1 }
+internal val PIC_LOOKS: Map<Pic, Int> = (MORE_LOOKS + MORE_LOOKS2 + MORE_LOOKS3 + MORE_LOOKS4 + HEART_LOOKS + TALK_LOOKS + PACKED.keys).groupBy { it.first }.mapValues { (_, v) -> v.maxOf { it.second } + 1 }
     .let { more -> mapOf(Pic.HEART to 3, Pic.NOTE to 3, Pic.MOON to 3, Pic.EYES to 3, Pic.SMILE to 3, Pic.FIRE to 3).let { base -> (base.keys + more.keys).associateWith { maxOf(base[it] ?: 1, more[it] ?: 1) } } }
 
 /** A sprite with every cell drawn as [sc] x [sc]. */
@@ -124,7 +124,7 @@ internal val ZIGZAG = intArrayOf(0, 1, 0, -1)
 internal fun deco(pic: Pic, b: Buf, t: Double, pv: Int = 0) = b.ink(Ink.of(pic, pv)) { deco0(pic, b, t, pv) }
 
 private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
-    if (pv > 0) { decoVar(pic, pv, b, t); return }
+    if (pv > 0) { PACKED[pic to pv]?.small?.invoke(b, t) ?: decoVar(pic, pv, b, t); return }
     when (pic) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> decoNew(pic, b, t)
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> decoNew2(pic, b, t)

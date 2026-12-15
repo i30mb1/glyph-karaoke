@@ -45,7 +45,7 @@ internal object LookDeal {
 
     /** The looks of [p] its line asks for, in the order of [HINTS]. */
     fun hints(p: Pic, words: List<String>, n: Int): List<Int> {
-        val table = HINTS[p] ?: return emptyList()
+        val table = HINTS[p].orEmpty() + PACK_HINTS[p].orEmpty()
         return table.filter { (look, keys) -> look < n && words.any { w -> keys.any { k -> matches(w, k) } } }.map { it.first }
     }
 
