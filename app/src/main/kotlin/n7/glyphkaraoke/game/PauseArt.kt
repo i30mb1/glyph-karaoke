@@ -45,8 +45,9 @@ internal fun fireworks(b: Buf, beat: Double, f: Double) {
         if (age < 0) { // the rocket climbs, slowing, sparkling behind
             val q = (age + 0.6) / 0.6
             fun at(q: Double) = (x0 + sin(q * 7 + m) * 0.35) to (21 - (21 - top) * (1 - (1 - q) * (1 - q)))
+            b.pen = Ink.AMBER
             val (x, y) = at(q)
-            b.dot(x, y, f)
+            b.ink(Ink.CREAM) { b.dot(x, y, f) }
             for (j in 1..5) {
                 val (tx, ty) = at(q - j * 0.06)
                 val tw = 0.4 + 0.6 * hash(floor(beat * 30) + j * 3.0 + m)
@@ -57,10 +58,12 @@ internal fun fireworks(b: Buf, beat: Double, f: Double) {
         light = max(light, exp(-age * 3))
         val type = mod(m, 3)
         val life = 1 - age / 1.8
+        b.pen = Ink.any(m * 3)
         // the flash of the burst
         if (age < 0.15) b.disc(x0, top, 0.5 + 1.3 * (1 - age / 0.15), (1 - age / 0.15) * f)
         val rings = if (type == 2) 2 else 1
         for (ring in 0 until rings) {
+            b.pen = if (ring == 0) Ink.any(m * 3) else Ink.any(m * 3 + 2)
             val cnt = if (ring == 0) 14 else 8
             val reach = (if (type == 1) 6.5 else 7.5) * (if (ring == 0) 1.0 else 0.45)
             val drop = if (type == 1) 3.2 else 1.3
@@ -88,6 +91,7 @@ internal fun fireworks(b: Buf, beat: Double, f: Double) {
         val roof = if (blk == 5) 16 else 19 + flr(hash(blk * 7 + 1) * 3)
         for (y in roof..24) {
             val win = y > roof && (x + y) % 2 == 0 && hash(x * 13 + y * 7) > 0.6
+            b.pen = if (win) Ink.AMBER else Ink.INDIGO
             b.put(x, y, ((if (win) 0.32 else 0.09) + 0.18 * light) * f)
         }
     }
@@ -128,10 +132,13 @@ internal fun globe(b: Buf, beat: Double, f: Double) {
             s > 0.3 -> lit
             else -> 0.07 + 0.14 * lam
         }
+        b.pen = if (abs(lat) > 1.3) Ink.WHITE else if (s > 0.3) Ink.GREEN else Ink.BLUE
         b.put(x, y, v * cov * f)
     }
     // the air: a thin glow that flares on the beat
+    b.pen = Ink.SKY
     b.ring(12.0, 12.0, r + 1.4, 0.7, (0.1 + 0.45 * k) * f)
+    b.pen = Ink.CREAM
     // the moon: round in eight beats on a tilted orbit, hidden while it is behind the globe
     val a = glide(beat) * PI / 4 + 1
     val mx = 12 + 11.2 * cos(a)
@@ -218,7 +225,9 @@ internal fun snakeGame(b: Buf, beat: Double, f: Double) {
         if (grow > 0) grow-- else body.removeLast()
     }
     // the wall of the field
+    b.pen = Ink.SILVER
     b.ring(12.0, 12.0, 11.4, 0.6, 0.1 * f)
+    b.pen = Ink.RED
     // a ring runs out from the apple just eaten
     val age = (steps - ateAt + (beat * 4 - steps)) / 4.0
     if (ateAt != Long.MIN_VALUE && age < 1) b.ring((ateCell % 25).toDouble(), (ateCell / 25).toDouble(), 1 + age * 5, 0.8, (1 - age) * 0.6 * f)
@@ -226,9 +235,11 @@ internal fun snakeGame(b: Buf, beat: Double, f: Double) {
     if (!dead || (steps - deadAt) % 2 == 0L) {
         body.forEachIndexed { i, c ->
             val v = if (i == 0) 1.0 else 0.8 - 0.5 * i / body.size
+            b.pen = if (dead) Ink.RED else if (i == 0) Ink.LIME else Ink.GREEN
             b.put(c % 25, c / 25, (if (dead) 0.7 else v) * f)
         }
     }
+    b.pen = Ink.RED
     if (!dead) b.plus(apple % 25, apple / 25, (0.55 + 0.45 * k) * f)
 }
 
@@ -266,10 +277,11 @@ internal fun pong(b: Buf, beat: Double, f: Double) {
         return (x0 + (x1 - x0) * q) to fold(y0 + (y1u - y0) * q)
     }
     // the court: a dashed line down the middle; the half the point went to flashes on the serve
+    b.pen = Ink.GREEN
     for (y in 1..23) if ((y / 2) % 2 == 0) b.put(12, y, 0.14 * f)
     if (serve(n)) {
         val lost = mod(n - 1, 2) == 0 // the ball of beat n-1 went out on the right
-        Grid.each { x, y -> if ((x > 12) == lost && x != 12) b.put(x, y, 0.22 * k * f) }
+        Grid.each { x, y -> if ((x > 12) == lost && x != 12) b.ink(Ink.RED) { b.put(x, y, 0.22 * k * f) } }
     }
     for (x in 0 until 25) { b.put(x, lo.toInt() - 1, 0.1 * f); b.put(x, hi.toInt() + 1, 0.1 * f) }
     // the paddles: the striker drifts back to the middle, the other runs to where the ball will come
@@ -283,8 +295,10 @@ internal fun pong(b: Buf, beat: Double, f: Double) {
         val kickBack = if (striker && !serve(n)) 0.7 * k else 0.0
         val x = if (side == 0) 3.0 - kickBack else 21.0 + kickBack
         val v = if (striker && !serve(n)) 0.7 + 0.3 * k else 0.7
+        b.pen = if (side == 0) Ink.CYAN else Ink.ORANGE
         for (j in -2..2) b.dot(x, y + j, v * f)
     }
+    b.pen = Ink.YELLOW
     // the ball and its trail
     for (j in 4 downTo 1) {
         val p = ph - j * 0.035
@@ -312,6 +326,7 @@ internal fun cradle(b: Buf, beat: Double, f: Double) {
     val len = 10.5
     val gap = 2.55
     val amp = 0.8
+    b.pen = Ink.BROWN
     b.soft(4.5, top, 19.5, top, 0.5 * f)
     b.soft(4.5, top, 4.5, top + 1.5, 0.35 * f)
     b.soft(19.5, top, 19.5, top + 1.5, 0.35 * f)
@@ -325,13 +340,15 @@ internal fun cradle(b: Buf, beat: Double, f: Double) {
         val jig = if (i in 1..3) 0.18 * k * (if (mod(i + n, 2) == 0) 1 else -1) else 0.0
         val bx = px + len * sin(a) + jig
         val by = top + len * cos(a)
+        b.pen = Ink.SILVER
         b.soft(px, top, bx, by, 0.25 * f)
         b.disc(bx, by, 1.15, 0.6 * f)
-        b.dot(bx - 0.5, by - 0.5, f)
+        b.ink(Ink.WHITE) { b.dot(bx - 0.5, by - 0.5, f) }
         b.dot(bx, 20.0, (0.18 + 0.12 * (1 - abs(a) / amp)) * f)
     }
     // the click: a spark where the returning ball met the row
     if (k > 0.15) {
+        b.pen = Ink.AMBER
         val cx = 12 + -side * 1.5 * gap
         val cy = top + len
         for (j in 0 until 6) {
@@ -366,10 +383,13 @@ internal fun hypercube(b: Buf, beat: Double, f: Double) {
     val inner = cube(-l * 0.7 + 0.4, -l * PI / 3, 2.4 + 0.9 * k)
     fun shade(z: Double) = 0.25 + 0.75 * clamp((z + 1.6) / 3.2, 0.0, 1.0)
     for ((p, dim) in listOf(outer to 1.0, inner to 0.6 + 0.4 * k)) for (i in 0 until 8) for (j in i + 1 until 8) {
+        b.pen = if (p === outer) Ink.CYAN else Ink.MAGENTA
         val e = i xor j
         if (e == 1 || e == 2 || e == 4) b.soft(p[i][0], p[i][1], p[j][0], p[j][1], shade(p[i][2]) * dim * f, shade(p[j][2]) * dim * f)
     }
+    b.pen = Ink.VIOLET
     for (i in 0 until 8) b.soft(outer[i][0], outer[i][1], inner[i][0], inner[i][1], 0.14 * f)
+    b.pen = Ink.CYAN
     for (i in 0 until 8) b.dot(outer[i][0], outer[i][1], shade(outer[i][2]) * f)
 }
 
@@ -389,7 +409,7 @@ internal fun vinyl(b: Buf, beat: Double, f: Double) {
         if (dist <= 3.6) { // the label, its mark turning with the record
             val da = abs(modD(a - rot, 2 * PI) - PI)
             val v = if (da > PI - 0.45 && dist > 1.6) 0.15 else 0.5 + 0.45 * k
-            b.put(x, y, v * f)
+            b.ink(Ink.ORANGE) { b.put(x, y, v * f) }
             return@each
         }
         val groove = if (flr(dist) % 2 != 0) 0.16 else 0.08
@@ -402,6 +422,7 @@ internal fun vinyl(b: Buf, beat: Double, f: Double) {
     val jump = 0.35 * k
     val nx = 15.6
     val ny = 7.2 - jump
+    b.pen = Ink.SILVER
     b.disc(21.0, 4.5, 1.2, 0.75 * f)
     b.soft(21.0, 4.5, 19.0, 10.0, 0.85 * f)
     b.soft(19.0, 10.0, nx + 0.6, ny + 1.0, 0.85 * f)
@@ -446,7 +467,7 @@ internal fun radar(b: Buf, beat: Double, f: Double) {
         if (r > 10.8) continue
         val since = modD(sweep - a, 2 * PI)
         val v = exp(-since * 0.7)
-        if (v > 0.06) b.disc(12 + r * cos(a), 12 + r * sin(a), 0.6, (0.2 + 0.8 * v) * f)
+        if (v > 0.06) b.ink(if (i == 5) Ink.RED else Ink.YELLOW) { b.disc(12 + r * cos(a), 12 + r * sin(a), 0.6, (0.2 + 0.8 * v) * f) }
     }
 }
 
@@ -474,13 +495,14 @@ internal fun lava(b: Buf, t: Double, beat: Double, f: Double) {
         br[j] = (1.15 + 0.3 * (j % 2)) * (1 + 0.18 * k)
     }
     for (y in 1..23) {
+        b.pen = Ink.VIOLET
         val w = hw(y)
         for (x in 0 until 25) {
             val dx = abs(x - 12.0)
             if (dx > w + 0.5) continue
             when {
-                y < 4 -> b.put(x, y, 0.3 * f) // the cap
-                y >= 18 -> b.put(x, y, (if (y == 18) 0.5 else 0.25) * f) // the stand
+                y < 4 -> b.ink(Ink.SILVER) { b.put(x, y, 0.3 * f) } // the cap
+                y >= 18 -> b.ink(Ink.SILVER) { b.put(x, y, (if (y == 18) 0.5 else 0.25) * f) } // the stand
                 else -> {
                     if (dx > w - 0.6) { b.put(x, y, 0.28 * f); continue } // the glass
                     var v = 2.6 * 2.6 / ((x - 12.0).pow(2) + ((y - 19.0) * 2.2).pow(2) + 0.3) // the warm pool
@@ -490,7 +512,9 @@ internal fun lava(b: Buf, t: Double, beat: Double, f: Double) {
                         v > 0.7 -> (v - 0.7) / 0.3 * 0.45
                         else -> 0.05 + 0.05 * (y - 4) / 13.0
                     }
-                    b.put(x, y, out * f)
+                    // the wax: yellow-hot over the lamp, redder as it rises and cools
+                    val wax = Ink.mix(Ink.RED, (17 - y).toFloat(), Ink.YELLOW, (y - 4).toFloat())
+                    b.ink(if (v > 0.7) wax else Ink.VIOLET) { b.put(x, y, out * f) }
                 }
             }
         }
@@ -511,13 +535,16 @@ internal fun sea(b: Buf, beat: Double, f: Double) {
     fun front(x: Double) = 14.5 + amp * sin(x * 0.42 - run) + 0.6 * sin(x * 0.95 + run * 0.6)
     fun back(x: Double) = 11.5 + 0.6 * amp * sin(x * 0.33 - run * 0.7 + 2.1)
     for (x in 0 until 24) {
+        b.pen = Ink.INDIGO
         b.soft(x.toDouble(), back(x.toDouble()), x + 1.0, back(x + 1.0), 0.28 * f)
+        b.pen = Ink.CYAN
         b.soft(x.toDouble(), front(x.toDouble()), x + 1.0, front(x + 1.0), f)
     }
     for (x in 0 until 25) {
         val top = flr(front(x.toDouble())) + 2
         for (y in top..24) {
             val glint = if (hash(x * 13 + y * 7 + n * 31) > 0.93) 0.35 * k else 0.0
+            b.pen = if (glint > 0) Ink.ICE else Ink.BLUE
             b.put(x, y, (0.1 + glint) * f)
         }
     }
@@ -533,10 +560,13 @@ internal fun sea(b: Buf, beat: Double, f: Double) {
     }
     // the dark gap round the boat keeps it apart from the water
     for (y in -1..1) seg(-3.5, y.toDouble(), 3.5, y.toDouble(), 0.0)
+    b.pen = Ink.ORANGE
     seg(-3.0, -1.0, 3.0, -1.0, 1.0) // the deck
     seg(-2.0, 0.0, 2.0, 0.0, 0.9) // the hull
+    b.pen = Ink.BROWN
     seg(0.0, -1.0, 0.0, -7.0, 0.95) // the mast
     // the sail: a solid triangle that fills out on the beat
+    b.pen = Ink.CREAM
     val belly = 0.6 * k
     for (r in 0..4) {
         val y = -2.0 - r

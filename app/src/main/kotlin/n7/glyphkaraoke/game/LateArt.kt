@@ -41,17 +41,23 @@ internal fun cockpit(b: Buf, beat: Double, f: Double) {
         if (y1 > 18.4) continue
         val r0 = max(0.0, r - len)
         val v = clamp(0.3 + r / 8, 0.3, 1.0) * (0.8 + 0.2 * k)
+        b.pen = if (j % 5 == 0) Ink.ROSE else if (j % 5 == 1) Ink.YELLOW else Ink.SKY
         b.soft(cx + r0 * cos(th), cy + r0 * sin(th), x1, y1, v * 0.25 * f, v * f)
     }
+    b.pen = Ink.WHITE
     if (bar == 7 && ph < 0.25) b.disc(cx, cy, 2.5 * (1 - ph * 4), (1 - ph * 4) * f)
     // the console: a dark dash with its top edge lit, three lights and a little screen
+    b.pen = Ink.INDIGO
     for (y in 19..24) for (x in 0 until 25) b.put(x, y, (if (y == 19) 0.32 else 0.1) * f)
     for ((i, x) in intArrayOf(7, 12, 17).withIndex()) {
         val on = ((n + i) % 3 == 0)
+        b.pen = if (i == 0) Ink.RED else if (i == 1) Ink.YELLOW else Ink.GREEN
         b.put(x, 21, (if (on) 0.4 + 0.6 * k else 0.22) * f)
     }
+    b.pen = Ink.CYAN
     for (x in 9..15) b.put(x, 23, (0.2 + 0.2 * jump) * f)
     // the window frame's two struts
+    b.pen = Ink.SILVER
     b.soft(0.0, 13.0, 4.0, 19.0, 0.25 * f); b.soft(24.0, 13.0, 20.0, 19.0, 0.25 * f)
 }
 
@@ -71,17 +77,21 @@ internal fun subway(b: Buf, beat: Double, f: Double) {
     val run = glide(beat) * 0.5
     // the station: the light at the end grows over the bar, and on its last beat everything is lit
     val station = if (bar == 7) 1 - ph else 0.0
+    b.pen = Ink.CREAM
     b.disc(cx, cy, 0.3 + bar * 0.12, (0.35 + bar * 0.08) * f)
     for (j in 0 until 6) {
         val z = ((j + run) % 6) / 6.0 // 0 far, 1 near
         val r = 1.6 / (1.08 - z)
         if (r > 15 || r < 2.5) continue
         val v = (0.08 + 0.5 * z * z) * (1 + 1.5 * station)
+        b.pen = if (bar == 7) Ink.CREAM else Ink.INDIGO
         b.ring(cx, cy, r, 0.5 + z * 0.5, min(1.0, v) * f)
         // the lamps on the walls, upper left and right
+        b.pen = Ink.AMBER
         for (a in doubleArrayOf(-PI * 0.78, -PI * 0.22)) b.disc(cx + r * cos(a), cy + r * sin(a), 0.2 + z * 0.6, min(1.0, 0.35 + 0.65 * z) * f)
     }
     // the sleepers rush by under the train
+    b.pen = Ink.BROWN
     for (j in 0 until 4) {
         val z = ((j + run * 2) % 4) / 4.0
         val y = cy + 3 + (24 - cy - 3) * z * z
@@ -126,17 +136,24 @@ internal fun kaleidoscope(b: Buf, beat: Double, f: Double) {
         val wx = r * cos(a)
         val wy = r * sin(a)
         var v = 0.0
+        var bit = 0 // the piece of glass seen here: each has its colour
         for (i in 0 until 5) {
             val size = 0.5 + hash(i * 5 + 1) * 0.7
             val d = hypot(wx - px[i], wy - py[i])
             val c = clamp(size + 0.5 - d, 0.0, 1.0)
-            if (c > 0) v = max(v, c * (0.3 + 0.65 * hash(i * 11 + 3)))
+            val w = c * (0.3 + 0.65 * hash(i * 11 + 3))
+            if (w > v) { v = w; bit = i }
         }
+        b.pen = GLASS[bit]
         if (v > 0.05) b.put(x, y, v * (0.85 + 0.15 * kick(beat)) * f)
     }
+    b.pen = Ink.VIOLET
     b.ring(12.0, 12.0, 11.6, 0.8, 0.35 * f)
+    b.pen = Ink.WHITE
     b.disc(12.0, 12.0, 0.6, (0.4 + 0.5 * kick(beat)) * f)
 }
+
+private val GLASS = intArrayOf(Ink.YELLOW, Ink.RED, Ink.CYAN, Ink.GREEN, Ink.MAGENTA)
 
 // --- the helix ------------------------------------------------------------------------------------------------------------
 
@@ -155,6 +172,7 @@ internal fun helix(b: Buf, beat: Double, f: Double) {
     var x = 1.0
     while (x <= 23.0) {
         val near = abs(x - spark) < 1.5
+        b.pen = if (rnd(x) % 4 == 1) Ink.YELLOW else Ink.GREEN
         b.soft(x, y(x, 0), x, y(x, 1), (if (near) 0.85 else 0.14) * f)
         x += 2.0
     }
@@ -168,6 +186,7 @@ internal fun helix(b: Buf, beat: Double, f: Double) {
             val front = z(q, s) > 0
             if (front == (pass == 1)) {
                 val v = if (front) 0.65 + 0.35 * z(q, s) else 0.38
+                b.pen = if (s == 0) Ink.CYAN else Ink.MAGENTA
                 b.soft(px, py, q, ny, v * f)
             }
             px = q
@@ -175,5 +194,6 @@ internal fun helix(b: Buf, beat: Double, f: Double) {
             q += 0.5
         }
     }
+    b.pen = Ink.WHITE
     if (spark > -2) b.disc(spark, 12 + amp * sin(spark * 0.3 + turn), 0.7, f)
 }

@@ -30,13 +30,16 @@ private fun liveEq0(b: Buf, live: FloatArray, t: Double) {
         val full = floor(h).toInt()
         for (w in 0 until 2) {
             val x = left + i * 3 + w
-            for (j in 0 until full) b.put(x, FLOOR - j, shadeAt(j) * f)
-            if (full < TOP) b.put(x, FLOOR - full, (h - full) * shadeAt(full) * f)
-            if (cap > h + 0.6) b.dot(x.toDouble(), FLOOR + 1 - cap, 0.75 * f)
+            for (j in 0 until full) b.ink(barInk(j)) { b.put(x, FLOOR - j, shadeAt(j) * f) }
+            if (full < TOP) b.ink(barInk(full)) { b.put(x, FLOOR - full, (h - full) * shadeAt(full) * f) }
+            if (cap > h + 0.6) b.ink(barInk(rnd(cap - 1))) { b.dot(x.toDouble(), FLOOR + 1 - cap, 0.75 * f) }
             for (j in 0 until min(full, 3)) b.put(x, FLOOR + 2 + j, 0.2 * (1 - j / 3.0) * (h / 11 + 0.3) * f)
         }
     }
 }
+
+/** The colour of a bar [j] dots above its foot, as on a mixing desk: green, yellow, red at the top. */
+internal fun barInk(j: Int) = if (j < 5) Ink.GREEN else if (j < 9) Ink.YELLOW else Ink.RED
 
 /** Darker at the foot of a bar, full at its top. */
 private fun shadeAt(j: Int) = 0.35 + 0.65 * j / (TOP - 1)
