@@ -139,6 +139,9 @@ internal fun bigPic(pic: Pic, b: Buf, t: Double, d: Double, dim: (Double) -> Dou
     return true
 }
 
+/** The shine on something red: nearly white, a little warm. */
+internal const val SHINE = 0xFFE0DC
+
 // --- the heart: beats twice, a wave out of each beat ------------------------------------------------------------------------
 
 private fun heartMask(s: Double, cx: Double = 12.0, cy: Double = 12.75) = mask { x, y ->
@@ -160,14 +163,14 @@ private fun heart(b: Buf, t: Double) {
     if (t >= 140) {
         val gx = rnd(12 - 0.52 * s)
         val gy = rnd(12.75 - 0.42 * s)
-        b.put(gx, gy, 1.0); b.put(gx + 1, gy - 1, 0.85)
+        b.ink(SHINE) { b.put(gx, gy, 1.0); b.put(gx + 1, gy - 1, 0.85) }
     }
     // a ring runs out to the rim from each beat
     for (bt in beats) {
         val age = (t - bt) / 450
         if (age < 0 || age >= 1) continue
         val r = 9.5 + age * 4
-        Grid.each { x, y -> if (abs(hypot(x - 12.0, y - 12.5) - r) < 0.5) b.put(x, y, 0.4 * (1 - age)) }
+        b.ink(Ink.PINK) { Grid.each { x, y -> if (abs(hypot(x - 12.0, y - 12.5) - r) < 0.5) b.put(x, y, 0.4 * (1 - age)) } }
     }
 }
 
@@ -190,7 +193,7 @@ private fun smiley(b: Buf, t: Double) {
             if (y >= 14 && (if (grin) d <= 6.2 else d in 5.0..6.2)) holes[x, y] = true
         }
         // the tongue in the grin
-        if (grin) for (x in 11..13) b.put(x, 17, 0.45)
+        if (grin) b.ink(Ink.RED) { for (x in 11..13) b.put(x, 17, 0.45) }
     }
     face.cut(holes)
     b.shade(face, 0.6, holes)
@@ -209,20 +212,27 @@ private fun eyes(b: Buf, t: Double) {
     val blink = t in 1150.0..1290.0
     for (cx in doubleArrayOf(7.0, 17.0)) {
         if (blink) { // shut: a lid, a lit line with lashes down
-            for (x in rnd(cx - r)..rnd(cx + r)) b.put(x, 12, 0.85)
-            b.put(rnd(cx - 2), 13, 0.5); b.put(rnd(cx), 13, 0.5); b.put(rnd(cx + 2), 13, 0.5)
+            b.ink(Ink.SKIN) {
+                for (x in rnd(cx - r)..rnd(cx + r)) b.put(x, 12, 0.85)
+                b.put(rnd(cx - 2), 13, 0.5); b.put(rnd(cx), 13, 0.5); b.put(rnd(cx + 2), 13, 0.5)
+            }
             continue
         }
         val ball = mask { x, y -> hypot(x - cx, y - 12.0) <= r }
         val pupil = mask { x, y -> hypot(x - (cx + lx * 1.9), y - (12.0 + ly * 1.9)) <= 1.75 }
         ball.cut(pupil)
-        b.shade(ball, 0.62, pupil)
+        b.ink(Ink.WHITE) { b.shade(ball, 0.62, pupil) }
+        // the iris: a blue ring round the pupil
+        b.tint(Ink.BLUE) { x, y -> ball[x, y] && hypot(x - (cx + lx * 1.9), y - (12.0 + ly * 1.9)) <= 2.9 }
         // the catchlight: one lit cell in the pupil, toward the light
-        if (t >= 140) b.put(rnd(cx + lx * 1.9 - 0.6), rnd(12.0 + ly * 1.9 - 0.6), 0.9)
+        if (t >= 140) b.ink(Ink.WHITE) { b.put(rnd(cx + lx * 1.9 - 0.6), rnd(12.0 + ly * 1.9 - 0.6), 0.9) }
     }
 }
 
 // --- the moon: craters, a cloud drifting past -----------------------------------------------------------------------------
+
+/** The dents of the moon, browner than its light. */
+internal const val CRATER = 0xE0B070
 
 private fun moon(b: Buf, t: Double) {
     val s = pop(t)
@@ -231,13 +241,15 @@ private fun moon(b: Buf, t: Double) {
     b.shade(body, 0.6)
     // craters: a darker dent each, where the crescent has room
     if (t >= 140) for ((x, y) in listOf(6 to 13, 7 to 17, 10 to 19, 5 to 9)) if (body[x, y] && body[x + 1, y]) {
-        b.set(x, y, 0.3); b.set(x + 1, y, 0.38)
+        b.ink(CRATER) { b.set(x, y, 0.3); b.set(x + 1, y, 0.38) }
     }
     // two stars that belong to the night, twinkling slowly in turn
     if (t >= 220) {
         val tw = (t / 400) % 2 < 1
-        b.plus(19, 16, if (tw) 0.6 else 0.25)
-        b.plus(20, 9, if (tw) 0.25 else 0.6)
+        b.ink(Ink.YELLOW) {
+            b.plus(19, 16, if (tw) 0.6 else 0.25)
+            b.plus(20, 9, if (tw) 0.25 else 0.6)
+        }
     }
     // a little cloud drifts in front, a cell at a time
     if (t >= 300) {
@@ -247,7 +259,7 @@ private fun moon(b: Buf, t: Double) {
         for (y in 0 until 25) for (x in 0 until 25) {
             if (cloud[x, y] || cloud[x - 1, y] || cloud[x + 1, y] || cloud[x, y - 1] || cloud[x, y + 1]) b.set(x, y, 0.0)
         }
-        b.shade(cloud, 0.75, over = true)
+        b.ink(Ink.SKY) { b.shade(cloud, 0.75, over = true) }
     }
 }
 
@@ -278,7 +290,7 @@ private fun notes(b: Buf, t: Double) {
         val ph = ((t - 140 + i * 280) % 560) / 560 // a hop every 560 ms, the two in turn
         val up = if (ph < 0.75) sin(ph / 0.75 * PI) else 0.0
         val y = (if (i == 0) 19 else 17) - rnd(up * 3)
-        note(b, x0, y, ph >= 0.75)
+        b.ink(if (i == 0) Ink.VIOLET else Ink.PINK) { note(b, x0, y, ph >= 0.75) }
     }
 }
 
@@ -307,8 +319,9 @@ private fun star(b: Buf, t: Double) {
         val lit = cos(face) * LX + sin(face) * LY
         var v = 0.52 + 0.4 * clamp(lit * 1.6, 0.0, 1.0)
         if (hypot(x - 12.0, y - cy) < 1.3) v = 1.0
-        if (gleam in 0.0..1.0 && abs((x + y) / 48.0 - gleam) < 0.045) v = min(1.0, v + 0.35)
-        b.put(x, y, v)
+        var rgb = if (lit > 0) Ink.YELLOW else Ink.AMBER // gold in the light, darker gold on the far side of an arm
+        if (gleam in 0.0..1.0 && abs((x + y) / 48.0 - gleam) < 0.045) { v = min(1.0, v + 0.35); rgb = Ink.CREAM }
+        b.ink(rgb) { b.put(x, y, v) }
     }
 }
 
@@ -343,6 +356,6 @@ private fun sun(b: Buf, t: Double) {
         val long = (i + step) % 2 == 0
         val r0 = r + 1.8
         val r1 = if (long) 11.2 else 9.6
-        b.line(rnd(12 + r0 * cos(a)), rnd(12 + r0 * sin(a)), rnd(12 + r1 * cos(a)), rnd(12 + r1 * sin(a)), if (long) 0.85 else 0.55)
+        b.ink(Ink.ORANGE) { b.line(rnd(12 + r0 * cos(a)), rnd(12 + r0 * sin(a)), rnd(12 + r1 * cos(a)), rnd(12 + r1 * sin(a)), if (long) 0.85 else 0.55) }
     }
 }
