@@ -12,7 +12,8 @@ class LookPacksTest {
     fun `packs go on from the looks there were`() {
         assertTrue("LookDeal keeps at most ${LookDeal.MAX} looks of a picture", PIC_LOOKS.values.all { it <= LookDeal.MAX })
         assertEquals("a look is in two packs", LOVE_LOOKS.size + PEOPLE_LOOKS.size + NATURE_LOOKS.size + STAR_LOOKS.size + THING_LOOKS.size + PLAY_LOOKS.size +
-            FIRE_TREE_LOOKS.size + FRIEND_PAIN_LOOKS.size + ROAD_MONEY_LOOKS.size + WORLD_DANCE_LOOKS.size, PACKED.size)
+            FIRE_TREE_LOOKS.size + FRIEND_PAIN_LOOKS.size + ROAD_MONEY_LOOKS.size + WORLD_DANCE_LOOKS.size +
+            NAME_ROOM_LOOKS.size + FLOWER_SEA_LOOKS.size + LIPS_KISS_LOOKS.size + GHOST_MOM_LOOKS.size + CITY_RING_LOOKS.size, PACKED.size)
         for ((p, n) in PIC_LOOKS) for (v in 1 until n) assertTrue("$p has no look $v", p == Pic.FIRE || (p to v) in OWN_LOOKS)
     }
 

@@ -15,7 +15,8 @@ internal class Look(val pic: Pic, val pv: Int, val hints: String = "", val small
 
 internal val PACKED: Map<Pair<Pic, Int>, Look> =
     (LOVE_LOOKS + PEOPLE_LOOKS + NATURE_LOOKS + STAR_LOOKS + THING_LOOKS + PLAY_LOOKS +
-        FIRE_TREE_LOOKS + FRIEND_PAIN_LOOKS + ROAD_MONEY_LOOKS + WORLD_DANCE_LOOKS).associateBy { it.pic to it.pv }
+        FIRE_TREE_LOOKS + FRIEND_PAIN_LOOKS + ROAD_MONEY_LOOKS + WORLD_DANCE_LOOKS +
+        NAME_ROOM_LOOKS + FLOWER_SEA_LOOKS + LIPS_KISS_LOOKS + GHOST_MOM_LOOKS + CITY_RING_LOOKS).associateBy { it.pic to it.pv }
 
 /** The hints of the packs, per picture, as [LookDeal.HINTS] has them. */
 internal val PACK_HINTS: Map<Pic, List<Pair<Int, List<String>>>> =

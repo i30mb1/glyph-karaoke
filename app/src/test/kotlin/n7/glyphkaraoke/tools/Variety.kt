@@ -34,9 +34,13 @@ class Variety {
     private val exempt = setOf(Pic.BOOM, Pic.FIRE) // the word itself blows up; the owner likes the fire as it is
 
     /** Less often in the counted songs, but the owner meets them all the time. */
-    private val seenOften = setOf(Pic.STAR, Pic.TREE, Pic.FRIEND, Pic.CAR, Pic.MONEY, Pic.INF, Pic.BROKEN, Pic.DISCO, Pic.GLOBE)
+    private val seenOften = setOf(Pic.STAR, Pic.TREE, Pic.FRIEND, Pic.CAR, Pic.MONEY, Pic.INF, Pic.BROKEN, Pic.DISCO, Pic.GLOBE,
+        Pic.NAME, Pic.ROOM, Pic.FLOWER, Pic.LIPS, Pic.KISS)
 
-    private fun need(p: Pic) = (SONGS[p] ?: 0).let { if (it >= 60 || p in seenOften) 10 else if (it >= 40) 3 else 2 }
+    /** With two or three looks these still came back on the real songs. */
+    private val sometimes = setOf(Pic.HUG, Pic.GHOST, Pic.BELIEVE, Pic.GLASS, Pic.RING, Pic.PHONE, Pic.SORRY, Pic.SEA, Pic.RAINBOW, Pic.SKULL, Pic.CITY, Pic.MOM)
+
+    private fun need(p: Pic) = (SONGS[p] ?: 0).let { if (it >= 60 || p in seenOften) 10 else if (p in sometimes) 6 else if (it >= 40) 3 else 2 }
 
     @Test
     fun `frequent pictures have enough looks`() {

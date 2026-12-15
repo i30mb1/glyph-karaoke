@@ -599,7 +599,8 @@ class AtlasExport {
         )
         /** The looks of the packs (LookPacks.kt); a picture's looks go on from pack to pack in this order. */
         val PACKS_RU: Map<Pic, List<String>> = listOf(LOVE_LOOKS_RU, PEOPLE_LOOKS_RU, NATURE_LOOKS_RU, THING_LOOKS_RU, PLAY_LOOKS_RU,
-            FIRE_TREE_LOOKS_RU, FRIEND_PAIN_LOOKS_RU, ROAD_MONEY_LOOKS_RU, WORLD_DANCE_LOOKS_RU)
+            FIRE_TREE_LOOKS_RU, FRIEND_PAIN_LOOKS_RU, ROAD_MONEY_LOOKS_RU, WORLD_DANCE_LOOKS_RU,
+            NAME_ROOM_LOOKS_RU, FLOWER_SEA_LOOKS_RU, LIPS_KISS_LOOKS_RU, GHOST_MOM_LOOKS_RU, CITY_RING_LOOKS_RU)
             .flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.flatten() }
 
         val MANNER_RU = mapOf(
