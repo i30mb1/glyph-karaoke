@@ -20,10 +20,11 @@ internal fun scene(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, f: D
     }
 }
 
-private fun Buf.rows(rows: List<String>, x0: Int, y0: Int, v: Double, dim: Double = v * 0.35) {
+/** [rows] at [x0], [y0]: '#' bright, 'o' dim and in the colour [dimInk]. */
+private fun Buf.rows(rows: List<String>, x0: Int, y0: Int, v: Double, dim: Double = v * 0.35, dimInk: Int = pen) {
     for (r in rows.indices) for (k in rows[r].indices) when (rows[r][k]) {
         '#' -> put(x0 + k, y0 + r, v)
-        'o' -> put(x0 + k, y0 + r, dim)
+        'o' -> ink(dimInk) { put(x0 + k, y0 + r, dim) }
     }
 }
 
@@ -35,6 +36,9 @@ private val SAUCER = listOf(
     "#########",
     ".#.#.#.#.",
 )
+/** The lamps along the saucer's rim, in turn. */
+private val RIM_LAMPS = intArrayOf(Ink.RED, Ink.YELLOW, Ink.CYAN)
+
 private val COW = listOf(
     "o.....##",
     ".######.",
@@ -61,6 +65,7 @@ private fun ufo(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
     val n = floor(beat).toInt()
     val up = clamp(p / 0.7, 0.0, 1.0)
     // the night sky: faint stars, a few twinkling on the beat
+    b.pen = Ink.WHITE
     for (i in 0 until 11) {
         val x = 1 + flr(hash(i * 19) * 23)
         val y = 1 + flr(hash(i * 7 + 3) * 17)
@@ -70,12 +75,15 @@ private fun ufo(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
     // lights along the rim run one step per beat; with the cow on board they flash in a hurry
     for (j in 0 until 9) {
         val lit = if (up >= 1) (j + floor(beat * 4).toInt()) % 2 == 0 else (j + n) % 3 == 0
-        b.put(sx + j, sy + 3, (if (lit) 0.9 else 0.15) * f)
+        b.ink(RIM_LAMPS[j % 3]) { b.put(sx + j, sy + 3, (if (lit) 0.9 else 0.15) * f) }
     }
     // off it goes, a streak of light behind
+    b.pen = Ink.MINT
     if (leave > 0) b.soft(sx - 1.0 - 7 * leave, sy + 2.0 + 3 * leave, sx - 1.0, sy + 2.0, 0.0, 0.6 * f)
-    b.rows(SAUCER.dropLast(1), sx, sy, 0.8 * f)
+    b.pen = Ink.SILVER
+    b.rows(SAUCER.dropLast(1), sx, sy, 0.8 * f, dimInk = Ink.CYAN) // the dome is glass
     // the ground
+    b.pen = Ink.GREEN
     for (x in 0 until 25) b.put(x, 21, 0.2 * f)
     // the cow: up one step per beat until it is inside (70 % of the scene)
     val steps = 10.0 * up
@@ -84,20 +92,32 @@ private fun ufo(b: Buf, t: Double, d: Double, beat: Double, f: Double) {
     if (up < 1 && leave == 0.0 && cowY > sy + 4) {
         // the beam: a cone from the saucer to the ground, brighter on the beat
         val cx = sx + 4
+        b.pen = Ink.LIME
         for (y in sy + 4..20) {
             val half = (y - sy - 3) / 3.0
             for (x in rnd(cx - half)..rnd(cx + half)) b.put(x, y, (0.1 + 0.25 * k) * f)
         }
         // sparks rising up the beam
+        b.pen = Ink.YELLOW
         for (i in 0 until 6) {
             val q = (beat * 0.9 + hash(i * 5 + 1)) % 1.0
             val y = 20 - q * (16 - sy)
             val half = (y - sy - 3) / 3.0
             b.dot(cx + (hash(i * 3 + floor(beat * 0.9 + hash(i * 5 + 1)) * 7) - 0.5) * 1.6 * half, y, (1 - q) * 0.6 * f)
         }
-        b.rows(if (phase(beat) < 0.5) COW_KICK else COW, cx - 4, cowY, 0.95 * f)
+        b.pen = Ink.WHITE
+        b.rows(if (phase(beat) < 0.5) COW_KICK else COW, cx - 4, cowY, 0.95 * f, dimInk = Ink.BROWN)
     }
 }
+
+/** The colour of fire by its [heat] 0..1: red at the edges through orange to pale yellow where it is hottest. */
+internal fun fireInk(heat: Double): Int {
+    val q = clamp(heat, 0.0, 1.0) * (FIRE.size - 1)
+    val i = flr(q).coerceAtMost(FIRE.size - 2)
+    return Ink.mix(FIRE[i], (1 - (q - i)).toFloat(), FIRE[i + 1], (q - i).toFloat())
+}
+
+private val FIRE = intArrayOf(Ink.RED, Ink.RED, Ink.ORANGE, Ink.AMBER, Ink.YELLOW, Ink.YELLOW, Ink.CREAM)
 
 // --- the flame of Glyph Flame ---------------------------------------------------------------------------------------------
 
@@ -111,9 +131,11 @@ private fun flame(b: Buf, t: Double, beat: Double, f: Double) {
         val rise = (y - 4) / 20.0 // 0 at the top, 1 at the bottom
         val n = noise(x * 0.45, y * 0.35 + t / 110) * 0.65 + noise(x * 0.9, y * 0.7 + t / 60) * 0.35
         val v = rise * 1.5 - 0.62 + 0.3 * k + (n - 0.5) * 0.9 - abs(x - 12) / 26.0
-        if (v > 0.05) b.put(x, y, clamp(v * 1.6, 0.0, 1.0) * f)
+        val heat = clamp(v * 1.6, 0.0, 1.0)
+        if (v > 0.05) b.ink(fireInk(heat)) { b.put(x, y, heat * f) }
     }
     // sparks: born at the tips on the beat, rising and drifting till the next
+    b.pen = Ink.AMBER
     val m = floor(beat).toInt()
     val ph = phase(beat)
     for (i in 0 until 4) {

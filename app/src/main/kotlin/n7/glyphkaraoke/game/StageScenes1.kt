@@ -41,6 +41,7 @@ private fun Buf.mix(x: Int, y: Int, v: Double, c: Double) {
     if (x < 0 || y < 0 || x >= Grid.N || y >= Grid.N) return
     val i = y * Grid.N + x
     if (!Grid.VIS[i]) return
+    this.c[i] = Ink.mix(this.c[i], (a[i] * (1 - c)).toFloat(), pen, (v * c).toFloat())
     a[i] = clamp(a[i] * (1 - c) + v * c, 0.0, 1.0).toFloat()
 }
 
@@ -140,17 +141,21 @@ private fun band(b: Buf, beat: Double, f: Double) {
     val swing = 0.34 * cos(PI * g / 2)
     val lamps = listOf(7.0 to swing, 17.0 to -swing)
     for ((lx, a) in lamps) {
+        b.pen = if (lx < 12) Ink.MAGENTA else Ink.CYAN
         if (flash > 0.03) b.beam(lx, 3.6, a, 20.5, 0.32 * flash * f, 0.12)
         b.soft(lx + 0.8 * sin(a), 4.4, lx + 7.0 * sin(a) / cos(a), 10.6, (0.35 + 0.4 * flash) * f, 0.0)
     }
+    b.pen = Ink.SILVER
     b.soft(4.5, 2.6, 19.5, 2.6, 0.22 * f)
-    for ((lx, a) in lamps) b.disc(lx + 0.7 * sin(a), 3.5, 0.7, (0.6 + 0.4 * flash) * f)
+    for ((lx, a) in lamps) b.ink(if (lx < 12) Ink.MAGENTA else Ink.CYAN) { b.disc(lx + 0.7 * sin(a), 3.5, 0.7, (0.6 + 0.4 * flash) * f) }
     // the stage floor, a pool of light where each cone lands
+    b.pen = Ink.AMBER
     for (x in 2..22) {
         var pool = 0.0
         for ((lx, a) in lamps) pool = max(pool, clamp(1 - abs(x - (lx + 17.4 * sin(a) / cos(a))) / 2.6, 0.0, 1.0))
         b.put(x, 21, (0.32 + (0.25 + 0.4 * flash) * pool) * f)
     }
+    b.pen = Ink.BROWN
     b.soft(4.0, 22.0, 20.0, 22.0, 0.12 * f)
     // the crash cymbal on its stand, hit every fourth beat: it flashes, wobbles and rings out
     val sinceCrash = beat - (n - Math.floorMod(n, 4))
@@ -158,6 +163,7 @@ private fun band(b: Buf, beat: Double, f: Double) {
     val wob = 0.4 * exp(-sinceCrash * 1.6) * sin(sinceCrash * 12)
     val cx = 20.6
     val cy = 9.0
+    b.pen = Ink.YELLOW
     b.soft(cx + 0.2, cy + 0.6, 21.0, 20.6, 0.2 * f)
     if (sinceCrash < 0.7) for (i in 0 until 5) {
         val a = -PI * (0.12 + 0.19 * i)
@@ -168,15 +174,18 @@ private fun band(b: Buf, beat: Double, f: Double) {
     b.dot(cx, cy - 0.4, (0.35 + 0.6 * crash) * f)
     // the drummer behind the kit, nodding on the beat
     val dhy = 7.3 + 0.5 * surge(ph)
+    b.pen = Ink.GREEN
     b.limb(14.0, 10.6, 16.4, 10.6, 0.95, 0.55 * f, 0.5)
     b.limb(15.2, 10.0, 15.2, 12.5, 1.2, 0.5 * f)
+    b.pen = Ink.SKIN
     b.ball(15.2, dhy, 1.7, 0.8 * f, 0.5)
     // the kit: the bass drum glowing with every beat, the tom on it, the floor tom on its legs
     val tomHit = if (n % 2 != 0) k else 0.0
     val floorHit = if (bar % 4 == 2) k else 0.0
+    b.pen = Ink.RED
     b.ball(15.2, 17.2, 3.3, 0.03 * f, 0.8)
     b.ring(15.2, 17.2, 2.9, 0.9, (0.6 + 0.4 * k) * f)
-    b.disc(15.2, 17.2, 1.0, (0.15 + 0.6 * k) * f)
+    b.ink(Ink.CREAM) { b.disc(15.2, 17.2, 1.0, (0.15 + 0.6 * k) * f) }
     b.soft(11.2, 13.8, 11.6, 20.6, 0.2 * f)
     b.oval(11.2, 13.2, 1.5, 0.8, (0.6 + 0.4 * tomHit) * f, 0.6)
     b.soft(20.0, 16.2, 19.8, 20.6, 0.2 * f)
@@ -196,7 +205,9 @@ private fun band(b: Buf, beat: Double, f: Double) {
         val high = clamp((13.0 - (ay + (by - ay) * e)) / 3.0, 0.0, 1.0)
         val hx = restX + 0.6 * high * (if (upX < 0) 1.0 else -1.0) - 0.2 * upX * lift
         val hy = 11.6 - 1.4 * lift - 1.4 * high
+        b.pen = Ink.SKIN
         b.limb(shx, shy, hx, hy, 0.55, 0.6 * f, 0.3)
+        b.pen = Ink.CREAM
         b.soft(hx, hy, tx, ty, 0.95 * f)
         if (u < 0.1) b.disc(tx, ty - 0.2, 0.8, (1 - u / 0.1) * f)
     }
@@ -216,12 +227,15 @@ private fun band(b: Buf, beat: Double, f: Double) {
     val chX = 5.4 + lean
     val chY = 10.6 + dy
     val footY = min(20.6, hipY + 4.8 - 1.8 * air)
+    b.pen = Ink.BLUE
     b.limb(hipX - 0.5, hipY, 3.3 + 0.8 * air, footY, 0.6, 0.6 * f, 0.3)
     b.limb(hipX + 0.5, hipY, 7.5 - 0.8 * air, footY, 0.6, 0.6 * f, 0.3)
+    b.pen = Ink.VIOLET
     b.limb(hipX, hipY, chX, chY + 0.6, 1.1, 0.5 * f)
     b.limb(chX - 1.6, chY, chX + 1.6, chY, 0.85, 0.55 * f)
     val hx = chX + 0.4 * lean
     val hy = chY - 2.9 + 0.4 * surge(ph)
+    b.pen = Ink.SKIN
     b.ball(hx, hy, 1.6, 0.8 * f, 0.5)
     // the guitar: the body at his hip, the neck up and out to the left, raised high as he jumps
     val na = -PI + 0.55 + 0.9 * air + 0.05 * lean
@@ -229,17 +243,24 @@ private fun band(b: Buf, beat: Double, f: Double) {
     val ndy = sin(na)
     val gx = hipX + 1.4
     val gy = hipY - 1.0
+    b.pen = Ink.BROWN
     b.limb(gx + ndx * 1.6, gy + ndy * 1.6, gx + ndx * 6.6, gy + ndy * 6.6, 0.45, 0.75 * f, 0.5)
     b.ball(gx + ndx * 7.2, gy + ndy * 7.2, 0.7, 0.95 * f)
+    b.pen = Ink.ORANGE
     b.solid(gx, gy, 3.0, 1.0 * f, 0.6) { x, y -> min(hypot(x - gx, y - gy) - 1.8, hypot(x - gx - ndx * 1.5, y - gy - ndy * 1.5) - 1.3) }
     // the arms: one along the neck, one strumming, down fast on the beat and back up slowly
     val strum = surge(ph)
+    b.pen = Ink.SKIN
     b.limb(chX - 1.6, chY + 0.3, gx + ndx * 4.4, gy + ndy * 4.4, 0.5, 0.6 * f, 0.3)
     val sx = gx + 0.6
     val sy = gy - 1.0 + 1.6 * strum
     b.limb(chX + 1.6, chY + 0.3, sx, sy, 0.5, 0.6 * f, 0.3)
+    b.pen = Ink.WHITE
     b.dot(sx + 0.7, sy + 0.4, (0.2 + 0.8 * k) * f)
 }
+
+/** The five beams of the drop and the lamps of the booth, from the left. */
+private val DROP_INKS = intArrayOf(Ink.RED, Ink.YELLOW, Ink.GREEN, Ink.CYAN, Ink.MAGENTA)
 
 // --- a DJ at the decks ----------------------------------------------------------------------------------------------------------
 
@@ -262,6 +283,7 @@ private fun dj(b: Buf, beat: Double, f: Double) {
         val reach = 5.5 + 12 * ease(min(age / 0.35, 1.0))
         for (i in 0 until 5) {
             val a = -PI / 2 + (i - 2) * (0.16 + 0.18 * ease(min(age / 0.6, 1.0))) + 0.12 * sin(PI * g)
+            b.pen = DROP_INKS[i]
             b.soft(12 + 5.0 * cos(a), 11 + 5.0 * sin(a), 12 + reach * cos(a), 11 + reach * sin(a), 0.75 * drop * f, 0.15 * drop * f)
         }
     }
@@ -271,23 +293,27 @@ private fun dj(b: Buf, beat: Double, f: Double) {
         val a = -side * (0.55 + 0.3 * sin(PI * g / 2))
         val x0 = 12 + side * 9.5
         val v = (0.2 + 0.3 * k) * (1 - drop) * f
-        if (v > 0.01) b.soft(x0, 13.0, x0 + 16 * sin(a), 13.0 - 16 * cos(a), v, 0.0)
+        if (v > 0.01) b.ink(if (side < 0) Ink.MAGENTA else Ink.CYAN) { b.soft(x0, 13.0, x0 + 16 * sin(a), 13.0 - 16 * cos(a), v, 0.0) }
     }
     // the DJ: shoulders over the desk, a nod on every beat (harder on the drop)
     val nod = (0.6 + 0.5 * drop) * surge(ph)
     val hx = 12.0
     val hy = 8.0 + nod
+    b.pen = Ink.VIOLET
     b.oval(12.0, 14.4 + 0.3 * nod, 4.2, 2.6, 0.24 * f)
+    b.pen = Ink.SKIN
     b.limb(hx, hy + 2.0, 12.0, 12.2 + 0.3 * nod, 0.8, 0.45 * f)
     b.ball(hx, hy, 2.2, 0.8 * f, 0.6)
     // dark glasses; on the drop his mouth opens
     for (dx in -1..1) b.cut(hx + dx, hy - 0.2)
     if (drop > 0.3) b.cut(hx, hy + 1.4)
     // the headphones: the band over his head, one cup on his ear, the other pushed back
+    b.pen = Ink.SILVER
     for (i in 0..10) {
         val a = -PI * (0.1 + 0.08 * i)
         b.dot(hx + 3.1 * cos(a), hy + 0.2 + 3.1 * sin(a), 0.5 * f)
     }
+    b.pen = Ink.RED
     b.ball(hx + 2.9, hy - 1.5, 0.8, 0.45 * f, 0.4)
     b.ball(hx - 2.9, hy + 0.4, 1.1, 0.95 * f, 0.5)
     // the records, a light running round each; the right one is scratched on the beat: pulled back, pushed on, spinning along again
@@ -296,7 +322,8 @@ private fun dj(b: Buf, beat: Double, f: Double) {
     val ry = 18.0
     for ((cx, turn) in listOf(5.6 to 0.5 * g, 18.4 to 0.5 * g + 0.37 + scratch)) {
         b.oval(cx, ry, 3.6, 2.9, 0.03 * f, 0.6)
-        b.rim(cx, ry, 3.4, 2.7, 0.3 * f)
+        b.ink(Ink.SILVER) { b.rim(cx, ry, 3.4, 2.7, 0.3 * f) }
+        b.pen = if (cx < 12) Ink.PINK else Ink.CYAN
         b.disc(cx, ry, 0.7, 0.7 * f)
         for (j in 0 until 6) {
             val a = 2 * PI * (turn - j * 0.035)
@@ -307,21 +334,29 @@ private fun dj(b: Buf, beat: Double, f: Double) {
     val level = 0.35 + 0.55 * (bar + 1) / 8.0
     for ((i, x) in listOf(11, 13).withIndex()) {
         val h = 4.6 * level * (0.5 + 0.5 * surge(phase(beat - i * 0.06))) + 4 * drop
-        for (j in 0 until 5) b.put(x, 21 - j, (0.06 + 0.6 * clamp(h - j, 0.0, 1.0)) * f)
+        for (j in 0 until 5) b.ink(if (j < 3) Ink.GREEN else if (j == 3) Ink.YELLOW else Ink.RED) { b.put(x, 21 - j, (0.06 + 0.6 * clamp(h - j, 0.0, 1.0)) * f) }
     }
     // the front of the booth, its strip of lamps chasing on the beat
+    b.pen = Ink.VIOLET
     b.soft(4.0, 21.8, 20.0, 21.8, 0.3 * f)
-    for (i in 0 until 5) b.put(8 + i * 2, 23, (0.1 + 0.6 * (if (Math.floorMod(n, 5) == i) k else 0.0) + 0.4 * drop) * f)
+    for (i in 0 until 5) b.ink(DROP_INKS[i]) { b.put(8 + i * 2, 23, (0.1 + 0.6 * (if (Math.floorMod(n, 5) == i) k else 0.0) + 0.4 * drop) * f) }
     // the hands: the left on its record, the right scratching; on the drop both fly up
     val lx = 7.6 + (4.2 - 7.6) * drop
     val ly = 16.4 + (5.4 - 16.4) * drop
     val rx = 16.2 + 5.5 * scratch + (19.8 - 16.2 - 5.5 * scratch) * drop
     val rhy = 16.8 + (5.4 - 16.8) * drop
+    b.pen = Ink.VIOLET
     b.limb(9.0, 13.2 + 0.3 * nod, lx, ly, 0.65, 0.55 * f, 0.5)
+    b.pen = Ink.SKIN
     b.ball(lx, ly, 0.9, 0.85 * f, 0.4)
+    b.pen = Ink.VIOLET
     b.limb(15.0, 13.2 + 0.3 * nod, rx, rhy, 0.65, 0.55 * f, 0.5)
+    b.pen = Ink.SKIN
     b.ball(rx, rhy, 0.95, 0.9 * f, 0.4)
 }
+
+/** The beams that sweep the hall, from the left. */
+private val HALL_BEAMS = intArrayOf(Ink.CYAN, Ink.YELLOW, Ink.PINK)
 
 // --- the hall of a concert, from inside the crowd -------------------------------------------------------------------------------
 
@@ -340,6 +375,7 @@ private fun crowd(b: Buf, t: Double, beat: Double, f: Double) {
     val bar = Math.floorMod(n, 8)
     val flash = if (bar % 4 == 0) k else 0.0
     // the glow of the stage over the hall just below it, flaring on the strong beat; beams sweeping out over the hall
+    b.pen = Ink.VIOLET
     for (y in 9..11) for (x in 0 until Grid.N) {
         val q = (y - 8) / 4.0
         b.put(x, y, (0.16 * (1 - q) + 0.4 * flash * (1 - q)) * f)
@@ -347,9 +383,10 @@ private fun crowd(b: Buf, t: Double, beat: Double, f: Double) {
     for (i in 0 until 3) {
         val x0 = 8.0 + i * 4.0
         val a = (x0 - 12) * 0.12 + 0.5 * sin(PI * g / 4 + i * 2.1)
-        if (flash > 0.03) b.soft(x0, 8.8, x0 + 14 * sin(a), 8.8 + 14 * cos(a), 0.7 * flash * f, 0.0)
+        if (flash > 0.03) b.ink(HALL_BEAMS[i]) { b.soft(x0, 8.8, x0 + 14 * sin(a), 8.8 + 14 * cos(a), 0.7 * flash * f, 0.0) }
     }
     // the stage: the lit screen, the singer a dark figure bouncing on it with the mic, the lamps on the rig chasing, the floor
+    b.pen = Ink.MAGENTA
     for (y in 2..7) for (x in 7..17) b.put(x, y, (0.24 + 0.03 * (7 - y) + 0.65 * flash) * f)
     val bounce = 0.6 * surge(ph)
     val sx = 12.0 + 1.5 * sin(PI * g / 4)
@@ -358,7 +395,8 @@ private fun crowd(b: Buf, t: Double, beat: Double, f: Double) {
         minOf(hypot(x - sx, y - (3.4 + bounce)) - 1.0, segDist(x, y, sx, 4.8 + bounce, sx, 7.6) - 0.9,
             segDist(x, y, sx + 0.6, 5.2 + bounce, sx + 2.0, 4.6 + bounce - micUp) - 0.45)
     }
-    for (i in 0 until 5) b.dot(7.0 + i * 2.5, 1.2, (0.4 + 0.6 * (if (Math.floorMod(n, 5) == i) k else 0.0) + 0.5 * flash) * f)
+    for (i in 0 until 5) b.ink(DROP_INKS[i]) { b.dot(7.0 + i * 2.5, 1.2, (0.4 + 0.6 * (if (Math.floorMod(n, 5) == i) k else 0.0) + 0.5 * flash) * f) }
+    b.pen = Ink.VIOLET
     b.soft(3.0, 8.2, 21.0, 8.2, (0.65 + 0.35 * flash) * f)
     // the sea of phone lights held up over the crowd, two rows deep, swaying in a wave from left to right (each a little after
     // the one on its left); the pulse of the beat runs along them from left to right
@@ -372,13 +410,15 @@ private fun crowd(b: Buf, t: Double, beat: Double, f: Double) {
             val run = exp(-((x0 - (ph * 30 - 3)) / 3.0).pow(2))
             val bright = if (row == 0) 0.55 else 0.8
             // the hand and the arm under it, lit by the screen of the phone
-            if (row == 1) b.soft(x, y + 0.8, x - sway * 0.6, y + 4.5, 0.32 * f, 0.0)
+            if (row == 1) b.ink(Ink.SKIN) { b.soft(x, y + 0.8, x - sway * 0.6, y + 4.5, 0.32 * f, 0.0) }
+            b.pen = if (row == 0) Ink.SKY else Ink.ICE
             if (row == 1) b.disc(x, y, 1.1, 0.3 * run * f)
             b.dot(x, y, (bright + (1 - bright) * run) * f)
         }
     }
     // the people right in front: dark heads and shoulders, their edges lit by the stage, bobbing a little after the beat; one
     // throws a fist up on every beat
+    b.pen = Ink.VIOLET
     for (i in 0 until 3) {
         val x = 5.4 + i * 7.0 + 0.6 * (hash(i * 5 + 2) - 0.5)
         val r = 2.5
@@ -425,6 +465,7 @@ private fun crowd(b: Buf, t: Double, beat: Double, f: Double) {
             if (y > 24 || y < 0) continue
             val spin = t / (90 + 60 * h2) + i * 1.7
             val glint = 0.3 + 0.7 * sin(spin).pow(2)
+            b.pen = Ink.any(i)
             b.dot(x, y, glint * min(1.0, age * 10) * clamp((5 - age) * 1.5, 0.0, 1.0) * clamp((24 - y) / 2, 0.0, 1.0) * f)
         }
     }
