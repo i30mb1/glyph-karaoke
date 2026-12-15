@@ -359,23 +359,28 @@ private fun infinity(b: Buf, t: Double) {
     }
 }
 
-// --- a wish: a star shoots across and lands in the middle -----------------------------------------------------------------
+// --- wish: a comet with a long streaming tail crosses the whole sky (a big star here was the same picture as "star") ---------
 
 private fun wishStar(b: Buf, t: Double) {
-    val p = clamp(t / 600, 0.0, 1.0)
-    val e = 1 - (1 - p) * (1 - p)
-    val cx = 5 + 7 * e
-    val cy = 7 + 5 * e
-    val size = if (p < 1) 0.45 else min(1.0, 0.45 + (t - 600) / 250)
-    // the tail behind it while it flies
-    if (p < 1) for (j in 1..8) { val q = max(0.0, e - j * 0.06); b.ink(Ink.AMBER) { b.put(rnd(5 + 7 * q), rnd(7 + 5 * q), 0.8 - j * 0.09) } }
-    val ro = 9.5 * size
-    val ri = 3.8 * size
-    val pts = DoubleArray(20)
-    for (i in 0 until 10) { val r = if (i % 2 == 0) ro else ri; val a = -PI / 2 + i * PI / 5; pts[i * 2] = cx + r * cos(a); pts[i * 2 + 1] = cy + 0.5 + r * sin(a) }
-    b.shade(Mask().poly(*pts), 0.7)
-    // once it is home, sparkles round it by turns
-    if (t > 850) { val k = step(t, 200.0) % 4; val sp = listOf(4 to 5, 20 to 6, 19 to 19, 5 to 18)[k]; b.ink(Ink.WHITE) { b.plus(sp.first, sp.second, 0.9) } }
+    // it comes in fast, sails slowly through the middle, and is gone
+    val q = if (t < 350) 0.42 * ease(t / 350) else 0.42 + 0.2 * (t - 350) / 1350
+    val hx = 30 - 36 * q
+    val hy = -5 + 32 * q
+    // the tail: streams that waver, thinner and dimmer the farther from the head
+    val ux = 0.747
+    val uy = -0.664
+    Grid.each { x, y ->
+        val dx = x - hx
+        val dy = y - hy
+        val along = dx * ux + dy * uy
+        val off = -dx * uy + dy * ux + 0.8 * sin(along * 0.5 - t / 90)
+        val w = 3.4 + along * 0.14
+        if (along < 0 || along > 24 || abs(off) > w) return@each
+        val stream = 0.5 + 0.5 * cos(off * 2.6)
+        if (stream > 0.45) b.ink(if (along < 7) Ink.YELLOW else if (along < 14) Ink.AMBER else Ink.ORANGE) { b.put(x, y, (0.95 - along / 28) * stream) }
+    }
+    b.ink(Ink.WHITE) { b.disc(hx, hy, 3.3, 1.0) }
+    b.ink(Ink.SKY) { for ((i, p) in listOf(4 to 5, 20 to 19, 10 to 23, 1 to 12).withIndex()) b.put(p.first, p.second, 0.35 + 0.35 * sin(t / 160 + i * 1.7)) }
 }
 
 // --- the mirror ball: it turns, spots of light sweep round ----------------------------------------------------------------

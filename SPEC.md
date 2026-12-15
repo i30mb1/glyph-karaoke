@@ -237,6 +237,9 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   **The guard** (`tools/Variety.kt`, in every test run): enough looks for how often a picture is sung; every big picture big, bright and up
   by 400 ms; no two looks of a picture nearly the same drawing (correlation of five moments under 0.88); in a made-up playlist of 60 songs
   the same look comes back within 40 pictures in under 6 % of cases. With `VARIETY=<folder>` it reports on real lyrics what to draw next.
+  The star (the owner: «часто звезда попадается») has ten looks too (`StarLooks.kt`). It came up so often because the first look of
+  "want", sung eight times as often, ended as the same big star: now a comet; the kiss ended as the big heart: now prints on a face. So the
+  guard also compares different pictures with each other, cell for cell at their fullest (under 0.845; smile/sad and heart/broken are meant).
   **Which look** (`LookDeal.kt`, owner 15.12.2026: «ратировать правильно а не рандомно»; before, every song started on the first
   look, so the first heart of every song was the same): a hint in the line first (`HINTS`: «половинка» the puzzle heart, «ключ»
   the padlock, «стрела» the arrow, «держу» the hands, «овцы» the sheep on the moon, «зонт» the umbrella...), then the chorus gets

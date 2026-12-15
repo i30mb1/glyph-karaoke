@@ -33,12 +33,15 @@ import org.junit.Test
 class Variety {
     private val exempt = setOf(Pic.BOOM, Pic.FIRE) // the word itself blows up; the owner likes the fire as it is
 
-    private fun need(songs: Int) = if (songs >= 60) 10 else if (songs >= 40) 3 else 2
+    /** Less often in the counted songs, but the owner meets them all the time. */
+    private val seenOften = setOf(Pic.STAR)
+
+    private fun need(p: Pic) = (SONGS[p] ?: 0).let { if (it >= 60 || p in seenOften) 10 else if (it >= 40) 3 else 2 }
 
     @Test
     fun `frequent pictures have enough looks`() {
-        val bad = Pic.entries.filter { it !in exempt && (PIC_LOOKS[it] ?: 1) < need(SONGS[it] ?: 0) }
-            .map { "$it: in ${SONGS[it]} songs of 291, ${PIC_LOOKS[it] ?: 1} looks, needs ${need(SONGS[it] ?: 0)}" }
+        val bad = Pic.entries.filter { it !in exempt && (PIC_LOOKS[it] ?: 1) < need(it) }
+            .map { "$it: in ${SONGS[it]} songs of 291, ${PIC_LOOKS[it] ?: 1} looks, needs ${need(it)}" }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
@@ -68,8 +71,9 @@ class Variety {
     }
 
     /** How alike two drawings are, -1..1: the correlation of their light, a little blurred so that a shift by a cell does not hide it. */
-    private fun alike(a: FloatArray, b: FloatArray): Double {
+    private fun alike(a: FloatArray, b: FloatArray, blur: Boolean = true): Double {
         fun soft(s: FloatArray) = DoubleArray(625) { i ->
+            if (!blur) return@DoubleArray s[i].toDouble()
             var sum = 0.0
             for (dy in -1..1) for (dx in -1..1) { val x = i % 25 + dx; val y = i / 25 + dy; if (x in 0..24 && y in 0..24) sum += s[y * 25 + x] }
             sum / 9
@@ -127,6 +131,25 @@ class Variety {
         assertTrue("the same look came back within 40 pictures in ${"%.1f".format(100 * soon)} % of cases", soon < 0.06)
     }
 
+    /**
+     * The first look of "want" was the same big star as "star", and "want" is sung eight times as often: the owner saw the star all
+     * the time. So no two looks of different pictures may be the same drawing either.
+     */
+    @Test
+    fun `different pictures are different drawings`() {
+        val keys = (Pic.entries - exempt).flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { v -> Triple(p, v, key(p, v)) } }
+        val bad = mutableListOf<Pair<Double, String>>()
+        for ((i, a) in keys.withIndex()) for (c in keys.subList(0, i)) {
+            if (a.first == c.first || setOf(a.first, c.first) in meant) continue
+            val k = alike(a.third, c.third, blur = false)
+            if (k > SAME_PICTURE) bad += k to "${c.first}${c.second} and ${a.first}${a.second} are alike: ${"%.2f".format(k)}"
+        }
+        assertTrue(bad.sortedByDescending { it.first }.joinToString("\n") { it.second }, bad.isEmpty())
+    }
+
+    /** Alike on purpose: the same face in another mood, and the broken heart is a heart first. */
+    private val meant = setOf(setOf(Pic.SMILE, Pic.SAD), setOf(Pic.HEART, Pic.BROKEN))
+
     private fun List<String>.random(r: Random) = this[r.nextInt(size)]
 
     @Test
@@ -134,8 +157,15 @@ class Variety {
         val dir = System.getenv("VARIETY")
         assumeTrue(dir != null)
         val songs = File(dir!!).listFiles { f -> f.extension == "txt" }!!.sorted().map { f ->
-            f.name to f.readLines().filter { it.isNotBlank() }.mapIndexed { k, l -> LyricLine(k * 4000L, k * 4000L + 2800, l) }
-        }.filter { it.second.isNotEmpty() }
+            // with their times ("[01:02.34] words") the pauses are the real ones
+            val timed = f.readLines().mapNotNull { Regex("""^\[(\d+):(\d+(?:\.\d+)?)]\s*(.*)$""").find(it)?.destructured }
+                .map { (m, s, l) -> LyricLine(m.toLong() * 60_000 + (s.toDouble() * 1000).toLong(), null, l) }
+            f.name to timed.ifEmpty { f.readLines().filter { it.isNotBlank() }.mapIndexed { k, l -> LyricLine(k * 4000L, k * 4000L + 2800, l) } }
+        }.filter { (_, l) -> l.any { it.text.isNotBlank() } }
+        // what the eye meets: every word with a picture, however often the chorus sings it
+        val words = songs.flatMapIndexed { n, (title, lines) ->
+            Song.build(SongSource(title, "", lines.last().s + 8000, lines), SongOptions(scenes = true)).items.mapNotNull { i -> i.pic?.let { n to it } }
+        }
         val all = play(songs)
         val out = StringBuilder("songs ${songs.size}, big pictures ${all.size}; the same look within the last 20: ${"%.1f".format(100 * repeats(all, 20))} %, 40: ${"%.1f".format(100 * repeats(all, 40))} %\n")
         out.appendLine("\n# manners\n" + all.groupingBy { it.manner }.eachCount().entries.sortedByDescending { it.value }.joinToString("\n") { "${it.value}\t${it.key}" })
@@ -143,11 +173,20 @@ class Variety {
         all.groupBy { it.pic }.map { (p, l) -> listOf(p, l.map { it.song }.toSet().size, l.size, PIC_LOOKS[p] ?: 1) }
             .sortedByDescending { (it[1] as Int).toDouble() / it[3] as Int }
             .forEach { out.appendLine("${it[0]}\t${it[1]}\t${it[2]}\t${it[3]}\t${"%.1f".format((it[1] as Int).toDouble() / it[3] as Int)}") }
+        out.appendLine("\n# words with a picture (${words.size}): times, songs, times per song, looks, times per look")
+        words.groupBy { it.second }.entries.sortedByDescending { it.value.size.toDouble() / (PIC_LOOKS[it.key] ?: 1) }.forEach { (p, l) ->
+            val n = l.map { it.first }.toSet().size
+            val looks = PIC_LOOKS[p] ?: 1
+            out.appendLine("$p\t${l.size}\t$n\t${"%.1f".format(l.size.toDouble() / n)}\t$looks\t${"%.1f".format(l.size.toDouble() / looks)}")
+        }
         File("build/variety.txt").writeText(out.toString())
     }
 
     private companion object {
         const val SAME = 0.88
+
+        /** Two pictures at their fullest, cell for cell: the old star of "want" and the star itself were at 0.848. */
+        const val SAME_PICTURE = 0.845
 
         /** In how many of the owner's 291 songs a picture's words are (WordStats, 15.12.2026). */
         val SONGS: Map<Pic, Int> = mapOf(

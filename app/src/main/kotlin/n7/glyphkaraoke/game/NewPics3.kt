@@ -135,37 +135,27 @@ internal fun bigPic7(pic: Pic, b: Buf, t: Double): Boolean {
     return true
 }
 
-// --- kiss: lips come close, press with a smack and leave a print shaped like a heart, cut by the line where they met ---------------------------------
+// --- kiss: a happy face with its eyes shut is kissed all over, the prints stay (the print used to grow into the same big heart as "love") ---
 
-/** Lips at [cx], [cy]: the upper one [hu] tall with the dip of its bow, the lower one [hl], [hw] half wide. */
-private fun lipsM(cx: Double, cy: Int, hw: Double, hu: Double, hl: Double) = Mask().fill { x, y ->
-    val u = (x - cx) / hw
-    if (abs(u) >= 1) return@fill false
-    val top = cy - hu * (1 - u * u).pow(0.6) + hu * 0.4 * exp(-(u * 5) * (u * 5))
-    val bottom = cy + 1 + hl * (1 - u * u).pow(0.7)
-    y >= rnd(top) && y <= rnd(bottom)
-}
+private val PRINT = listOf("..#.#..", ".#####.", "#######", "0000000", ".#####.", "..###..")
 
 private fun kiss(b: Buf, t: Double) {
-    if (t < 620) {
-        // coming closer, a step at a time, then pressed with a smack
-        val s = when { t < 70 -> 0.45; t < 140 -> 0.6; t < 260 -> 0.75; t < 380 -> 0.9; t < 500 -> 1.05; else -> 1.25 }
-        val lips = lipsM(12.0, 12, 5.0 * s, 3.4 * s, 3.8 * s)
-        val holes = Mask()
-        if (t >= 140) for (x in 0 until Grid.N) if (abs(x - 12) < 5.0 * s - 1.2) holes[x, 12] = true
-        lips.cut(holes)
-        b.shade(lips, if (t >= 500) 0.85 else 0.6, holes)
-        if (t >= 140) { b.ink(Ink.WHITE) { b.set(9, 13 + rnd(2 * s), 0.95) } } // the gloss on the lower lip
-        return
+    val marks = listOf(Triple(3, 13, 330.0), Triple(14, 2, 640.0), Triple(14, 14, 950.0))
+    val hit = marks.any { t >= it.third && t < it.third + 90 }
+    val dx = if (hit) 1 else 0
+    b.ink(Ink.YELLOW) {
+        b.shade(Mask().circle(12.0 + dx, 12.0, 10.6 * pop(t)), 0.22)
+        if (t >= 120) {
+            // eyes shut with pleasure, a small smile
+            for (x in intArrayOf(6, 15)) for ((k, y) in listOf(10, 9, 8, 9, 10).withIndex()) b.set(x + k - 1 + dx, y, 1.0)
+            for ((k, y) in listOf(17, 18, 18, 18, 17).withIndex()) b.set(10 + k + dx, y, 1.0)
+        }
     }
-    // the print: a heart, the line where the lips met across it, fine lines of the lips in it
-    val beat = t in 1150.0..1270.0
-    val heart = heartM(12.0, 12.6, if (beat) 7.3 else 6.8)
-    val holes = Mask()
-    for (x in 0 until Grid.N) holes[x, 12 + (if (abs(x - 12) <= 1) 1 else 0)] = true
-    heart.cut(holes)
-    b.shade(heart, if (t < 700) 0.95 else 0.62, holes)
-    if (t >= 800) b.ink(Ink.WHITE) { b.set(6, 8, 1.0); b.set(7, 7, 0.85) } // the gloss
+    for ((x, y, at) in marks) if (t >= at) {
+        val m = mask { xx, yy -> PRINT.getOrNull(yy - y)?.getOrNull(xx - x - dx)?.let { it != '.' } ?: false }
+        for (yy in y - 1..y + PRINT.size) for (xx in x - 1..x + 8) if ((-1..1).any { a -> (-1..1).any { c -> m[xx + a, yy + c] } }) b.set(xx, yy, 0.0)
+        b.ink(Ink.RED) { for (yy in PRINT.indices) for (xx in PRINT[yy].indices) if (PRINT[yy][xx] == '#') b.set(x + xx + dx, y + yy, if (t < at + 120) 1.0 else 0.85) }
+    }
 }
 
 // --- hug: two come up to each other and lean in, cheek to cheek, a hand on each other's back; they squeeze, a heart lights

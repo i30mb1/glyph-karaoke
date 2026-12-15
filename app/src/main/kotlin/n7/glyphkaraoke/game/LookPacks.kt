@@ -14,7 +14,7 @@ package n7.glyphkaraoke.game
 internal class Look(val pic: Pic, val pv: Int, val hints: String = "", val small: (Buf, Double) -> Unit, val big: (Buf, Double) -> Unit)
 
 internal val PACKED: Map<Pair<Pic, Int>, Look> =
-    (LOVE_LOOKS + PEOPLE_LOOKS + NATURE_LOOKS + THING_LOOKS + PLAY_LOOKS).associateBy { it.pic to it.pv }
+    (LOVE_LOOKS + PEOPLE_LOOKS + NATURE_LOOKS + STAR_LOOKS + THING_LOOKS + PLAY_LOOKS).associateBy { it.pic to it.pv }
 
 /** The hints of the packs, per picture, as [LookDeal.HINTS] has them. */
 internal val PACK_HINTS: Map<Pic, List<Pair<Int, List<String>>>> =

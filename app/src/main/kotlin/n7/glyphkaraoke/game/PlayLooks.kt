@@ -1191,14 +1191,13 @@ private fun orbS(b: Buf, t: Double) {
 private fun orb(b: Buf, t: Double) {
     val s = pop(t)
     val clear = ease((t - 650) / 350)
-    val star = Mask()
+    // a cut diamond: a flat top, a point below, dark lines between its faces
+    val gem = Mask()
+    val faces = Mask()
     if (clear > 0) {
-        val r = 5.6 * clear + (if (clear >= 1 && tk(t, 140.0) % 2 == 0) 0.7 else 0.0)
-        star.poly(*DoubleArray(20) { k ->
-            val a = (k / 2) * PI / 5 - PI / 2
-            val rr = if (k / 2 % 2 == 0) r else r * 0.45
-            if (k % 2 == 0) 12 + rr * cos(a) else 10 + rr * sin(a)
-        })
+        val r = 5.4 * clear
+        gem.poly(12 - r * 0.6, 10 - r * 0.8, 12 + r * 0.6, 10 - r * 0.8, 12 + r, 10 - r * 0.2, 12.0, 10 + r, 12 - r, 10 - r * 0.2)
+        if (clear >= 1) for (y in 6..15) for (x in 6..18) if (y == 9) faces[x, y] = true
     }
     Grid.each { x, y ->
         val d = hypot(x - 12.0, y - 10.0) / s
@@ -1212,7 +1211,8 @@ private fun orb(b: Buf, t: Double) {
         }
     }
     b.ink(Ink.WHITE) { if (t >= 140) { b.set(7, 6, 1.0); b.set(8, 5, 1.0); b.set(6, 7, 0.8) } }
-    if (clear > 0) b.ink(Ink.YELLOW) { b.shade(star, 0.9, over = true) }
+    if (clear > 0) b.ink(Ink.CYAN) { b.shade(gem.cut(faces), 0.85, faces, over = true) }
+    if (clear >= 1) b.ink(Ink.WHITE) { b.plus(if (tk(t, 200.0) % 2 == 0) 8 else 16, 6, 1.0) }
     b.front(Mask().poly(7.0, 19.0, 17.0, 19.0, 19.5, 23.0, 4.5, 23.0), 0.7, Ink.AMBER)
 }
 
