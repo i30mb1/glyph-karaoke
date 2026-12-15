@@ -192,13 +192,17 @@ object WidgetDriver {
         val st = Karaoke.state.value
         val track = st.playback?.track
         val playing = st.playback?.let { it.playing || it.starting } == true
+        val colors = Settings(a).colors(Supporter.owned(a))
         // the matrix is drawn once a frame, and only when some widget shows it
-        val bitmap = if (kinds.any { it != LineWidget::class.java }) matrix.draw(values, if (Settings(a).colors(Supporter.owned(a))) e.colors else null) else null
+        val bitmap = if (kinds.any { it != LineWidget::class.java }) matrix.draw(values, if (colors) e.colors else null) else null
+        // a white frame is brightness only and takes its white here; a coloured one is shown as it is
+        val filter = if (colors) android.graphics.Color.TRANSPARENT else android.graphics.Color.WHITE
         val texts = texts(a, e)
         for (kind in kinds) {
             val views = when (kind) {
                 MatrixWidget::class.java -> RemoteViews(a.packageName, R.layout.widget_matrix).apply {
                     setImageViewBitmap(R.id.widget_matrix, bitmap)
+                    setInt(R.id.widget_matrix, "setColorFilter", filter)
                     setOnClickPendingIntent(R.id.widget_root, toggle)
                     setOnClickPendingIntent(R.id.widget_matrix, toggle)
                 }
@@ -210,6 +214,7 @@ object WidgetDriver {
                 }
                 else -> RemoteViews(a.packageName, R.layout.widget_karaoke).apply {
                     setImageViewBitmap(R.id.widget_matrix, bitmap)
+                    setInt(R.id.widget_matrix, "setColorFilter", filter)
                     setOnClickPendingIntent(R.id.widget_root, openApp)
                     setOnClickPendingIntent(R.id.widget_matrix, toggle)
                     // the buttons: only while there is a player to drive

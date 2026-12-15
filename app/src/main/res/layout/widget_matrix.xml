@@ -15,5 +15,6 @@
         android:layout_gravity="center"
         android:contentDescription="@string/widget_matrix"
         android:scaleType="fitCenter"
-        android:src="@drawable/widget_preview_matrix" />
+        android:src="@drawable/widget_preview_matrix"
+        android:tint="#FFFFFFFF" />
 </FrameLayout>
