@@ -16,7 +16,7 @@ internal val FRIEND_PAIN_LOOKS: List<Look> = listOf(
     Look(Pic.FRIEND, 4, "едем ехать дорог* вместе катать* ride* riding road together", ::tandemS, ::tandem),
     Look(Pic.FRIEND, 5, "пить пьем пив* тост* бар* наливай drink* beer* cheers bar", ::mugsS, ::mugs),
     Look(Pic.FRIEND, 6, "фот* снимк* смотр* улыб* photo* picture* smile* camera", ::selfieS, ::selfie),
-    Look(Pic.FRIEND, 7, "плеч* подним* высок* достан* shoulder* lift* high reach*", ::shouldersS, ::shoulders),
+    Look(Pic.FRIEND, 7, "вер* довер* страш* боюсь боишься trust* afraid scared fear", ::crocS, ::croc),
     Look(Pic.FRIEND, 8, "помо* спас* держ* упа* help* save* hold* fall*", ::ledgeS, ::ledge),
     Look(Pic.FRIEND, 9, "детств* двор* играл* вверх childhood play* kid* up down", ::seesawS, ::seesaw),
     Look(Pic.BROKEN, 3, "окн* стекл* осколк* разби* window* glass crash*", ::paneS, ::pane),
@@ -191,46 +191,43 @@ private fun selfieS(b: Buf, t: Double) {
     b.ink(if (shot) Ink.WHITE else Ink.RED) { b.put(12, 22, if (shot) 1.0 else 0.8); if (shot) b.plus(12, 21, 1.0) }
 }
 
-// --- friend: one stands on the other's shoulders and picks the apple -----------------------------------------------------------
+// --- friend: a crocodile holds its jaws open while a little bird cleans its teeth --------------------------------------------------
 
-private fun shoulders(b: Buf, t: Double) {
-    val climb = ease((t - 150) / 350)
-    val got = t > 800
-    val wob = if (t in 450.0..1000.0) rnd(0.8 * sin(t / 80)) else 0
-    // the branch and its apple
-    b.ink(Ink.GREEN) { for (x in 14..24) b.put(x, 2 + (if (x < 17) 1 else 0), 0.5); for (x in 18..20) b.put(x, 1, 0.5) }
-    val ty = 3 + rnd(13 * (1 - climb))
-    val ax = if (got) 15 + wob else 18
-    val ay = if (got) ty - 1 else 6
-    // the lower one stands firm, hands on the other's ankles
-    b.ink(Ink.SKY) {
-        b.shade(Mask().rect(9, 18, 13, 20), 0.6)
-        for (y in 21..23) { b.put(9, y, 0.6); b.put(10, y, 0.5); b.put(12, y, 0.5); b.put(13, y, 0.6) }
-        for (y in 15..18) { b.put(7, y, 0.8); b.put(15, y, 0.8) }
-        b.put(8, 18, 0.8); b.put(14, 18, 0.8)
+private val BIRD_R = listOf(".##..", ".###.", "#####", ".##..", ".#.#.")
+
+private fun croc(b: Buf, t: Double) {
+    // the jaws snap open, and never shut on the bird
+    val open = ease((t - 100) / 220)
+    val lift = rnd(7 * open)
+    val lower = Mask().poly(24.9, 14.0, 18.0, 15.0, 1.0, 17.0, 0.0, 19.5, 3.0, 21.0, 24.9, 22.0)
+    val upper = Mask().poly(24.9, 15.5, 24.9, 8.0, 19.0, 8.5 - lift * 0.35, 2.0, 12.0 - lift, 0.0, 14.5 - lift, 1.5, 16.0 - lift, 17.0, 14.0 - lift * 0.1)
+    upper.circle(19.0, 7.5 - lift * 0.35, 2.6) // the brow over the eye
+    val eye = Mask().cells(19, rnd(7.0 - lift * 0.35), 18, rnd(7.0 - lift * 0.35), 3, rnd(13.0 - lift))
+    b.ink(Ink.GREEN) { b.shade(lower, 0.45); b.shade(upper.cut(eye), 0.55, eye) }
+    if (open < 0.6) return
+    b.ink(Ink.WHITE) { // the teeth, a cell apart from each other
+        for (k in 0..4) {
+            val x = 2 + k * 3
+            val yu = (0 until Grid.N).lastOrNull { upper[x, it] } ?: continue
+            val yl = (0 until Grid.N).firstOrNull { lower[x, it] } ?: continue
+            b.set(x, yu + 1, 1.0); b.set(x, yl - 1, 1.0)
+        }
     }
-    b.ink(Ink.SKIN) { b.shade(Mask().circle(11.0, 15.0, 2.1), 0.95) }
-    // the upper one
-    b.ink(Ink.AMBER) {
-        val x = 11 + wob
-        for (y in ty + 8..ty + 10) { b.put(x - 2, y, 0.8); b.put(x + 2, y, 0.8) }
-        b.shade(Mask().rect(x - 2, ty + 4, x + 2, ty + 7), 0.8)
-        b.soft(x + 3.0, ty + 4.0, if (climb >= 1) ax - 1.0 else x + 5.0, if (climb >= 1) ay + 1.0 else ty + 6.0, 0.9)
-        b.soft(x - 3.0, ty + 4.0, x - 5.0, ty + 6.0, 0.9)
-        b.ink(Ink.SKIN) { b.shade(Mask().circle(x.toDouble(), ty + 1.0, 2.1), 1.0) }
-    }
-    b.ink(Ink.RED) { b.shade(Mask().circle(ax.toDouble() + 0.5, ay.toDouble(), 1.6), 1.0, over = true) }
-    if (got) b.ink(Ink.YELLOW) { for (k in 0..2) if ((tk(t, 130.0) + k) % 3 == 0) b.plus(intArrayOf(4, 20, 4)[k], intArrayOf(6, 11, 13)[k], 1.0) }
+    // the bird flies in, hops along the jaw and pecks
+    val come = ease((t - 350) / 250)
+    val hop = tk(t - 600, 260.0)
+    val x = if (t < 600) rnd(-6 + 11 * come) else 5 + intArrayOf(0, 2, 4, 2)[Math.floorMod(hop, 4)]
+    val y = 11 - (if (t > 600 && (t - 600) % 260 < 90) 1 else 0)
+    for (yy in -1..5) for (xx in -1..5) if ((-1..1).any { p -> (-1..1).any { q -> BIRD_R.getOrNull(yy + p)?.getOrNull(xx + q) == '#' } }) b.set(x + xx, y + yy, 0.0)
+    b.ink(Ink.YELLOW) { for (yy in BIRD_R.indices) for (xx in 0..4) if (BIRD_R[yy][xx] == '#') b.set(x + xx, y + yy, 1.0) }
 }
 
-private fun shouldersS(b: Buf, t: Double) {
-    // a head and hands over the word, legs and the one who holds them under it: the word is in between
-    val d = if (tk(t, 300.0) % 2 == 0) 0 else 1
-    b.ink(Ink.SKIN) { for (x in 11..13) for (y in 2..4) b.put(x, y + d, 1.0) }
-    b.ink(Ink.AMBER) { for (x in 10..14) b.put(x, 6 + d, 0.8); b.put(8, 4 + d, 0.8); b.put(9, 5 + d, 0.8); b.put(16, 4 + d, 0.8); b.put(15, 5 + d, 0.8) }
-    b.ink(Ink.RED) { b.put(17, 2 + d, 1.0); b.put(18, 2 + d, 1.0); b.put(17, 3 + d, 1.0); b.put(18, 3 + d, 1.0) }
-    b.ink(Ink.SKIN) { for (x in 11..13) for (y in 17..19) b.put(x, y, 0.9) }
-    b.ink(Ink.SKY) { for (x in 10..14) b.put(x, 21, 0.8); for (x in intArrayOf(8, 16)) for (y in 17..20) b.put(x, y, 0.8); for (y in 22..23) { b.put(10, y, 0.7); b.put(14, y, 0.7) } }
+private fun crocS(b: Buf, t: Double) {
+    // the jaws are above and below the word, the bird hops on the lower one
+    b.ink(Ink.GREEN) { for (x in 5..20) { b.put(x, 4, 0.6); if (x > 6) b.put(x, 3, 0.6); if (x in 16..18) b.put(x, 2, 0.6); b.put(x, 21, 0.6); if (x > 6) b.put(x, 22, 0.5) } }
+    b.ink(Ink.WHITE) { for (x in 6..18 step 3) { b.put(x, 5, 1.0); b.put(x, 20, 1.0) }; b.set(17, 3, 0.0) }
+    val x = 8 + intArrayOf(0, 3, 6, 3)[tk(t, 300.0) % 4]
+    b.ink(Ink.YELLOW) { val d = if (t % 300 < 110) 1 else 0; b.put(x, 18 - d, 1.0); b.put(x + 1, 18 - d, 1.0); b.put(x + 1, 17 - d, 1.0); b.put(x + 2, 17 - d, 0.8); b.put(x, 19 - d, 0.8) }
 }
 
 // --- friend: on a ledge against the sun one pulls the other up --------------------------------------------------------------------------
@@ -360,24 +357,19 @@ private fun pencil(b: Buf, t: Double) {
     val x0 = rnd(20 * (1 - ease(t / 230)))
     val jit = if (t in 380.0..snap && tk(t, 45.0) % 2 == 0) 1 else 0
     for (s in intArrayOf(-1, 1)) {
-        // whole it lies flat; broken, each half tips down at the break
-        val a = s * -0.42 * open
-        val cx = 12 + s * (5.8 + 0.8 * open) + x0
-        val cy = 11.5 + 1.0 * open + (if (s < 0) jit else 0)
-        fun part(from: Double, to: Double, w: Double) = turned(cx, cy, a) { u, v ->
-            val k = s * u + 5.8
-            // the break is toothed
-            k >= from + (if (from == 0.0 && open > 0) (if (rnd(v + 4) / 2 % 2 == 0) 1.8 else 0.0) else 0.0) && k <= to && abs(v) <= w
-        }
-        val line = turned(cx, cy, a) { _, v -> open == 0.0 && abs(v) < 0.5 }
-        if (s < 0) { // the sharpened end
-            b.ink(Ink.YELLOW) { b.shade(part(0.0, 4.8, 3.2).cut(line), 0.7, line) }
-            val wood = turned(cx, cy, a) { u, v -> val k = -u + 5.8; k in 5.8..9.4 && abs(v) <= 3.2 * (10.8 - k) / 5.0 }
-            b.ink(Ink.CREAM) { b.shade(wood, 0.45) }
-            b.ink(Ink.WHITE) { b.shade(turned(cx, cy, a) { u, v -> val k = -u + 5.8; k in 8.6..11.4 && abs(v) <= 1.1 }, 1.0, over = true) }
-        } else { // the rubber behind its band
-            b.ink(Ink.YELLOW) { b.shade(part(0.0, 6.4, 3.2).cut(line), 0.7, line) }
-            b.ink(Ink.PINK) { b.shade(part(7.6, 10.8, 3.2), 1.0) }
+        // whole it lies flat; broken, each half stands up on its broken end, as a "V" with a wide gap
+        val a = s * -0.45 * open
+        val cx = 12 + s * (5.8 + 0.6 * open) + x0
+        val cy = 11.5 + (if (s < 0) jit else 0)
+        // k: cells from the break outward
+        fun part(from: Double, to: Double, w: (Double) -> Double) = turned(cx, cy, a) { u, v -> val k = s * u + 5.8; k in from..to && abs(v) <= w(k) }
+        val from = 1.2 * open
+        if (s < 0) {
+            b.ink(Ink.YELLOW) { b.shade(part(from, 7.0) { 2.7 }, 0.7) }
+            b.ink(Ink.WHITE) { b.shade(part(7.0, 11.4) { 2.7 * (11.9 - it) / 4.9 }, 1.0, over = true) } // the sharpened end
+        } else {
+            b.ink(Ink.YELLOW) { b.shade(part(from, 6.8) { 2.7 }, 0.7) }
+            b.ink(Ink.PINK) { b.shade(part(8.2, 11.0) { 2.7 }, 1.0) } // the rubber
         }
     }
     if (t > snap) b.ink(Ink.CREAM) {
