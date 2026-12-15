@@ -121,7 +121,9 @@ internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = nu
     /** PICT: which look of the picture ([PIC_LOOKS]); INTER: which look of the animation ([INTER_LOOKS]). */
     val pv: Int = 0,
     /** BURST: the next words come straight after it. */
-    val toWords: Boolean = false)
+    val toWords: Boolean = false,
+    /** PICT: how the picture is shown ([MannerDeal]). */
+    val manner: Manner = Manner.PLAIN)
 
 /** A song ready to draw: every word with its time and look, and the effects in the pauses. Build once per track. */
 class Song internal constructor(
@@ -393,6 +395,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             return k to (n + rot) % (INTER_LOOKS[k] ?: 1)
         }
         var nb = rot
+        var shots = 0 // big pictures so far, for their manners
         var nc = rot
         var lastPic: Pic? = null
         var lastPicAt = -1_000_000_000L
@@ -401,10 +404,10 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             val b = g.b
             val l = g.after
             // a picture or a flash: on to the next words when no animation would follow it, else fading out over the animation
-            fun shot(type: FxType, pic: Pic?, burst: Inter?, max: Long, pv: Int = 0) {
+            fun shot(type: FxType, pic: Pic?, burst: Inter?, max: Long, pv: Int = 0, manner: Manner = Manner.PLAIN) {
                 var d = min(b - a, max)
                 if (opt.noInterlude || b - a - d < Song.PAUSE_MIN) d = b - a
-                fx += Fx(type, a, a + d, pic = pic, inter = burst, pv = pv, toWords = a + d >= b)
+                fx += Fx(type, a, a + d, pic = pic, inter = burst, pv = pv, toWords = a + d >= b, manner = manner)
                 a = if (a + d < b) a + d - 150 else b
             }
             // the picture of the line: its last word that has one (not the one just shown, unless 10 s went by)
@@ -417,7 +420,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 }
             }
             val pic = pk
-            if (pic != null && b - a >= 600) { lastPic = pic; lastPicAt = a; shot(FxType.PICT, pic, null, 1700L, pv) }
+            if (pic != null && b - a >= 600) { lastPic = pic; lastPicAt = a; shot(FxType.PICT, pic, null, 1700L, pv, if (opt.ownWords && opt.dealLooks) MannerDeal.deal(song.title, shots++, pic, pv) else Manner.PLAIN) }
             else if (l != null && l.chorus && b - a >= 600) shot(FxType.BURST, null, Song.BURSTS[(nb++) % Song.BURSTS.size], 700L)
             // the album cover opens the song when the words leave room; with too little left for anything after it, it stays
             // up to the words
@@ -549,7 +552,10 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
         val tau = t - f.s
         val d = (f.e - f.s).toDouble()
         when (f.type) {
-            FxType.PICT -> pict(f.pic!!, dec, tau, d, f.pv)
+            FxType.PICT -> if (f.manner == Manner.PLAIN) pict(f.pic!!, dec, tau, d, f.pv) else {
+                val drawn = Buf().also { b -> pict(f.pic!!, b, tau, d, f.pv) }
+                f.manner.draw(drawn, dec, tau, d, Ink.of(f.pic!!, f.pv))
+            }
             FxType.BURST -> {
                 // a flash right before the words never runs out to black (a dark frame or two just before the word): the
                 // word cuts in over its last look

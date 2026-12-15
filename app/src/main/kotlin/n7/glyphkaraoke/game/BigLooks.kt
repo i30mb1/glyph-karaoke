@@ -212,24 +212,25 @@ private fun shades(b: Buf, t: Double) {
     }
 }
 
-// --- smiley, look 2: it laughs till it cries ------------------------------------------------------------------------------
+// --- smiley, look 2: it laughs till it cries, so close up that only the eyes and the mouth fit ------------------------------
 
 private fun laugh(b: Buf, t: Double) {
     val dy = if (t > 300 && st(t, 90.0) % 2 == 0) -1 else 0
-    val face = Mask().circle(12.0, 12.0 + dy, 9.6 * pop(t))
-    val holes = Mask()
-    if (t >= 140) {
-        holes.cells(7, 7 + dy, 8, 8 + dy, 9, 9 + dy, 8, 10 + dy, 7, 11 + dy) // > <
-        holes.cells(17, 7 + dy, 16, 8 + dy, 15, 9 + dy, 16, 10 + dy, 17, 11 + dy)
-        holes.fill { x, y -> y >= 14 + dy && hypot(x - 12.0, y - 12.5 - dy) <= 6.4 }
+    val eyes = Mask().seg(3.5, 4.0, 8.5, 7.0, 1.0).seg(8.5, 7.0, 3.5, 10.0, 1.0).seg(20.5, 4.0, 15.5, 7.0, 1.0).seg(15.5, 7.0, 20.5, 10.0, 1.0) // > <
+    b.ink(Ink.YELLOW) { Grid.each { x, y -> if (eyes[x, y - dy]) b.put(x, y, 1.0) } }
+    // the mouth opens wide: a row of teeth, the dark of the throat, the tongue
+    val open = 2 + rnd(7 * ease(t / 220)) + (if (dy != 0) 1 else 0)
+    Grid.each { x, y ->
+        val v = y - 13
+        if (v < 0 || ((x - 12) / 8.6).pow(2) + (v / (open + 0.4)).pow(2) > 1) return@each
+        if (v <= 2) b.ink(Ink.WHITE) { if (v < 2 || open < 5) b.put(x, y, 0.95) }
+        else if (hypot((x - 12) / 1.3, y - 13.0 - open) < 3.6) b.ink(Ink.RED) { b.put(x, y, 0.6) }
+        else if (((x - 12) / 7.4).pow(2) + (v / (open - 0.8)).pow(2) > 1) b.ink(Ink.YELLOW) { b.put(x, y, 0.8) } // the lip
     }
-    face.cut(holes)
-    b.shade(face, 0.6, holes)
-    if (t >= 140) b.ink(Ink.RED) { for (x in 10..14) b.put(x, 18 + dy, 0.5) } // the tongue
     // tears of joy fly off both sides
-    if (t >= 500) for (s in intArrayOf(-1, 1)) {
-        val q = ((t - 500) % 500) / 500
-        b.ink(Ink.CYAN) { b.put(12 + s * (9 + rnd(q * 3)), 9 + dy + rnd(q * q * 6) - 1, 0.9 * (1 - q)) }
+    if (t >= 400) for (s in intArrayOf(-1, 1)) for (k in 0..1) {
+        val q = ((t - 400 + k * 250) % 500) / 500
+        b.ink(Ink.CYAN) { b.dot(12 + s * (9.5 + q * 2.5), 10.5 + q * q * 6, 1 - 0.6 * q) }
     }
 }
 

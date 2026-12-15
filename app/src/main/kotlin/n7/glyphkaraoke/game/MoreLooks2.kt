@@ -207,25 +207,21 @@ private fun balloon(b: Buf, t: Double) {
     b.put(12, tip, 0.7) // the knot
 }
 
-// --- heart: two little hearts come together and become one that beats -------------------------------------------------------
+// --- heart: two hearts come together, lean on each other and beat in turn ---------------------------------------------------
 
 private fun twoHearts(b: Buf, t: Double) {
-    if (t < 700) {
-        val q = clamp(floor(t / 100) / 6, 0.0, 1.0)
-        b.shade(heartBody(6 + 2.5 * q, 12.5, 4.8), 0.62)
-        b.pen = Ink.PINK
-        b.shade(heartBody(18 - 2.5 * q, 12.5, 4.8), 0.62)
-        return
-    }
-    // one heart: it beats, and a ring runs out of each beat
-    val u = (t - 700) % 600
-    val s = if (u < 110) 7.4 else 6.8
-    b.shade(heartBody(12.0, 12.75, s), 0.64)
-    b.ink(Ink.WHITE) { b.put(8, 9, 1.0); b.put(9, 8, 0.85) }
+    val q = ease(t / 500)
+    val turn = floor((t - 500) / 300).toInt()
+    fun size(k: Int) = if (t > 500 && turn % 2 == k && (t - 500) % 300 < 130) 6.0 else 5.3
+    val left = heartBody(2 + 5.5 * q, 14.0, size(0))
+    val right = heartBody(22 - 5.0 * q, 10.5, size(1))
+    // the left one is in front, a dark line between them
+    val edge = Mask().fill { x, y -> (-1..1).any { dy -> (-1..1).any { dx -> left[x + dx, y + dy] } } }
+    b.shade(left, 0.75)
     b.pen = Ink.PINK
-    if (u < 450) { val r = 9.5 + u / 450 * 3.5; Grid.each { x, y -> if (abs(hypot(x - 12.0, y - 12.5) - r) < 0.5) b.put(x, y, 0.4 * (1 - u / 450)) } }
+    b.shade(right.cut(edge), 0.55)
     b.pen = Ink.YELLOW
-    if (t < 900) b.plus(12, 6, 0.9) // the spark where they met
+    if (t in 480.0..760.0) b.plus(12, 4, 0.9) // the spark where they met
 }
 
 // --- heart: a heartbeat trace draws a heart, then it fills and beats ---------------------------------------------------------
