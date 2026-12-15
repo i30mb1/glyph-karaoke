@@ -17,8 +17,7 @@
         android:adjustViewBounds="true"
         android:contentDescription="@string/widget_matrix"
         android:scaleType="fitCenter"
-        android:src="@drawable/widget_preview_matrix"
-        android:tint="#FFFFFFFF" />
+        android:src="@drawable/widget_preview_matrix" />
 
     <LinearLayout
         android:layout_width="0dp"

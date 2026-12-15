@@ -16,14 +16,16 @@ class MatrixBitmap(private val cell: Int = 6) {
     private val canvas = Canvas(bitmap)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    fun draw(values: IntArray): Bitmap {
+    /** The frame [values] (0..4095 a cell), white or in [colors] (0xRRGGBB a cell); an unlit cell is always a faint white. */
+    fun draw(values: IntArray, colors: IntArray? = null): Bitmap {
         bitmap.eraseColor(Color.TRANSPARENT)
         val r = cell * 0.42f
         for (y in 0 until 25) for (x in 0 until 25) {
             if (!visible(x, y)) continue
             val v = values[y * 25 + x] / 4095f
             val a = (0.10f + 0.90f * v).coerceIn(0f, 1f)
-            paint.color = Color.argb((a * 255).toInt(), 255, 255, 255)
+            val rgb = if (colors == null || values[y * 25 + x] == 0) 0xFFFFFF else colors[y * 25 + x]
+            paint.color = ((a * 255).toInt() shl 24) or rgb
             canvas.drawCircle(x * cell + cell / 2f, y * cell + cell / 2f, r, paint)
         }
         return bitmap

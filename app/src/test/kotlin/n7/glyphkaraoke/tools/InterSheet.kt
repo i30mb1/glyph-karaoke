@@ -12,6 +12,7 @@ import n7.glyphkaraoke.game.INTER_LOOKS
 import n7.glyphkaraoke.game.Inter
 import n7.glyphkaraoke.game.PIC_LOOKS
 import n7.glyphkaraoke.game.Pic
+import n7.glyphkaraoke.game.deco
 import n7.glyphkaraoke.game.finale
 import n7.glyphkaraoke.game.inter
 import n7.glyphkaraoke.game.pict
@@ -26,7 +27,8 @@ import org.junit.Test
  * `SHEET_FRAMES` (16), `SHEET_STEP` ms between frames (125: four frames a beat at 120 BPM), `SHEET_START` ms into the
  * pause (1000), `SHEET_DUR` the pause (8000). `SHEET_PICS=1`: the big pictures instead (`pic_HEART.png`, ...; from 0 ms
  * through 1700 ms, the longest they show, unless SHEET_START / SHEET_DUR say otherwise). `SHEET_FINALES=1`: the supporters'
- * song finales the same way (`fin_CURTAIN.png`, ...). Without `SHEET` or `SHEET_DIR` the
+ * song finales the same way (`fin_CURTAIN.png`, ...). `SHEET_DECOS=1`: the small pictures round a word (`deco_HEART.png`, ...).
+ * `SHEET_COLOR=1`: in the colours of the widgets and the screen ([n7.glyphkaraoke.game.Ink]). Without `SHEET` or `SHEET_DIR` the
  * test does nothing.
  */
 class InterSheet {
@@ -37,7 +39,9 @@ class InterSheet {
         val only = System.getenv("SHEET_ONLY")?.split(',')?.map { it.trim().uppercase() }?.toSet()
         val frames = System.getenv("SHEET_FRAMES")?.toInt() ?: 16
         val fins = System.getenv("SHEET_FINALES") != null
-        val pics = fins || System.getenv("SHEET_PICS") != null
+        val decos = System.getenv("SHEET_DECOS") != null
+        val pics = fins || decos || System.getenv("SHEET_PICS") != null
+        val color = System.getenv("SHEET_COLOR") != null
         val dur = System.getenv("SHEET_DUR")?.toDouble() ?: if (pics) 1700.0 else 8000.0
         val start = System.getenv("SHEET_START")?.toDouble() ?: if (pics) 0.0 else 1000.0
         val stepMs = System.getenv("SHEET_STEP")?.toDouble() ?: if (pics) dur / frames else 125.0
@@ -46,7 +50,7 @@ class InterSheet {
         val perRow = (frames + 1) / 2
         val jobs: List<Triple<String, String, (Buf, Double) -> Unit>> =
             if (fins) Finale.entries.map { k -> Triple(k.name, k.name, { b: Buf, t: Double -> finale(k, b, t, dur) }) }
-            else if (pics) Pic.entries.flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { v -> Triple(p.name, if (v == 0) p.name else "${p.name}$v", { b: Buf, t: Double -> pict(p, b, t, dur, v) }) } }
+            else if (pics) Pic.entries.flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { v -> Triple(p.name, if (v == 0) p.name else "${p.name}$v", { b: Buf, t: Double -> if (decos) deco(p, b, t, v) else pict(p, b, t, dur, v) }) } }
             else Inter.entries.flatMap { k -> (0 until (INTER_LOOKS[k] ?: 1)).map { v -> Triple(k.name, if (v == 0) k.name else "${k.name}$v", { b: Buf, t: Double -> inter(k, b, t, dur, t / 500, v) }) } }
         for ((base, name, draw) in jobs) {
             if (only != null && name !in only && base !in only) continue
@@ -64,12 +68,13 @@ class InterSheet {
                 for (y in 0 until 25) for (x in 0 until 25) {
                     if (!Grid.VIS[y * 25 + x]) continue
                     val v = b.a[y * 25 + x]
-                    val l = (30 + v * 225).toInt().coerceIn(0, 255)
-                    g.color = if (v > 0) Color(l, l, l) else Color(32, 32, 32)
+                    val rgb = if (color) b.c[y * 25 + x] else 0xFFFFFF
+                    fun ch(s: Int) = (30 + v * ((rgb shr s and 0xff) - 30)).toInt().coerceIn(0, 255)
+                    g.color = if (v > 0) Color(ch(16), ch(8), ch(0)) else Color(32, 32, 32)
                     g.fillOval(ox + x * c, oy + y * c, c - 1, c - 1)
                 }
             }
-            ImageIO.write(img, "png", File(dir, (if (fins) "fin_" else if (pics) "pic_" else "") + "$name.png"))
+            ImageIO.write(img, "png", File(dir, (if (fins) "fin_" else if (decos) "deco_" else if (pics) "pic_" else "") + "$name.png"))
         }
     }
 }

@@ -31,7 +31,7 @@ enum class Finale {
 }
 
 /** Draws [kind] at [t] ms of [d] (the fade in and out is the engine's). */
-internal fun finale(kind: Finale, b: Buf, t: Double, d: Double) {
+internal fun finale(kind: Finale, b: Buf, t: Double, d: Double) = b.ink(Ink.of(kind)) {
     when (kind) {
         Finale.HEART -> pict(Pic.HEART, b, t, d)
         Finale.CURTAIN -> curtain(b, t)

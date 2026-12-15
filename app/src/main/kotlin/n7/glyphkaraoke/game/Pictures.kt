@@ -99,7 +99,9 @@ private val TREE_LAMPS = listOf(12 to 7, 10 to 10, 14 to 12, 11 to 13, 8 to 16, 
 internal val ZIGZAG = intArrayOf(0, 1, 0, -1)
 
 /** Small decorations in the empty caps above and below the word. */
-internal fun deco(pic: Pic, b: Buf, t: Double, pv: Int = 0) {
+internal fun deco(pic: Pic, b: Buf, t: Double, pv: Int = 0) = b.ink(Ink.of(pic, pv)) { deco0(pic, b, t, pv) }
+
+private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
     if (pv > 0) { decoVar(pic, pv, b, t); return }
     when (pic) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> decoNew(pic, b, t)
@@ -463,7 +465,9 @@ private val BOLT_PTS = arrayOf(
 private val CROWN_TIPS = arrayOf(5 to 7, 12 to 4, 19 to 7)
 
 /** A full-matrix picture in the pause after an accent word that ends a line; [d] is the pause length, ms. */
-internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) {
+internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) = b.ink(Ink.of(pic, pv)) { pict0(pic, b, t, d, pv) }
+
+private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
     val fade = clamp(min(t / 80, (d - t) / 150), 0.0, 1.0)
     fun dim(v: Double) = v * (0.5 + 0.5 * fade)
     if (pv > 0 && bigLook(pic, pv, b, t) { dim(it) }) return

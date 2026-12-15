@@ -110,7 +110,7 @@ private val D4 = arrayOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 internal fun Buf.set(x: Int, y: Int, v: Double) {
     if (x < 0 || y < 0 || x >= Grid.N || y >= Grid.N) return
     val i = y * Grid.N + x
-    if (Grid.VIS[i]) a[i] = clamp(v, 0.0, 1.0).toFloat()
+    if (Grid.VIS[i]) { a[i] = clamp(v, 0.0, 1.0).toFloat(); c[i] = pen }
 }
 
 /** Pops in as a small form, overshoots, settles: the size factor at [t] ms, in steps (whole forms, never in-between). */
@@ -124,7 +124,7 @@ internal fun pop(t: Double) = when {
 /** Draws [pic]'s own big picture at [t] ms of [d]; false when the app has none (the prototype's is drawn instead). */
 internal fun bigPic(pic: Pic, b: Buf, t: Double, d: Double, dim: (Double) -> Double): Boolean {
     if (pic !in OWN_PICS) return false
-    val tmp = Buf()
+    val tmp = Buf(b.pen)
     when (pic) {
         Pic.HEART -> heart(tmp, t)
         Pic.SMILE -> smiley(tmp, t)
@@ -135,7 +135,7 @@ internal fun bigPic(pic: Pic, b: Buf, t: Double, d: Double, dim: (Double) -> Dou
         Pic.SUN -> sun(tmp, t)
         else -> if (!bigPic2(pic, tmp, t) && !bigPic3(pic, tmp, t) && !bigPic4(pic, tmp, t) && !bigPic5(pic, tmp, t) && !bigPic6(pic, tmp, t) && !bigPic7(pic, tmp, t)) return false
     }
-    for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, dim(tmp.a[i].toDouble()))
+    b.lay(tmp, dim)
     return true
 }
 

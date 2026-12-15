@@ -27,11 +27,11 @@ private fun rowsMask(rows: List<String>, x0: Int, y0: Int): Mask {
 
 /** Draws [draw] moved by [dx], [dy] cells (to centre a picture whose form leans to one side). */
 private fun Buf.moved(dx: Int, dy: Int, draw: (Buf) -> Unit) {
-    val tmp = Buf()
+    val tmp = Buf(pen)
     draw(tmp)
     for (y in 0 until Grid.N) for (x in 0 until Grid.N) {
         val v = tmp.a[y * Grid.N + x]
-        if (v > 0f) set(x + dx, y + dy, v.toDouble())
+        if (v > 0f) ink(tmp.c[y * Grid.N + x]) { set(x + dx, y + dy, v.toDouble()) }
     }
 }
 

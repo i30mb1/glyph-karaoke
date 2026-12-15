@@ -275,6 +275,14 @@ class KaraokeEngine(
 
     override fun still(): IntArray = toInts(draw())
 
+    /**
+     * The colour of every cell of the last frame, 0xRRGGBB ([Ink]): for a screen that shows colours; the matrix on the back is
+     * white. The same array every time, rewritten by [frame] and [still].
+     */
+    val colors = IntArray(625) { Ink.WHITE }
+    private val lastColors = IntArray(625) { Ink.WHITE }
+    private val fadeColors = IntArray(625) { Ink.WHITE }
+
     // What was on the matrix: when the mode or the song changes, it fades out under the new picture instead of a cut.
     private var last = FloatArray(625)
     private var fadeFrom: FloatArray? = null
@@ -283,20 +291,28 @@ class KaraokeEngine(
 
     private fun crossFade() {
         fadeFrom = last.copyOf()
+        lastColors.copyInto(fadeColors)
         fadeAt = clock
     }
 
     private fun draw(): FloatArray {
         val now = Pair(mode, song)
         if (now != shown) { if (shown != null) crossFade(); shown = now }
+        colors.fill(Ink.WHITE)
         val out = drawMode()
         val from = fadeFrom
         if (from != null) {
             val k = (clock - fadeAt) / FADE_MS
             if (k >= 1 || k < 0) fadeFrom = null
-            else for (i in out.indices) out[i] = max(out[i] * min(1.0, k * 1.5).toFloat(), from[i] * (1 - k).toFloat())
+            else for (i in out.indices) {
+                val a = out[i] * min(1.0, k * 1.5).toFloat()
+                val b = from[i] * (1 - k).toFloat()
+                colors[i] = Ink.mix(colors[i], a, fadeColors[i], b)
+                out[i] = max(a, b)
+            }
         }
         last = out
+        colors.copyInto(lastColors)
         return out
     }
 
@@ -305,7 +321,7 @@ class KaraokeEngine(
         return when (mode) {
             ToyMode.NO_ACCESS -> drawNoAccess()
             ToyMode.IDLE -> drawIdle()
-            ToyMode.LOADING -> Buf().also { comet(it, clock, 1.0); it.sprite(NOTE, 9, 7, 0.35) }.a
+            ToyMode.LOADING -> shown(Buf().also { comet(it, clock, 1.0); it.ink(Ink.of(Pic.NOTE)) { it.sprite(NOTE, 9, 7, 0.35) } })
             ToyMode.LYRICS, ToyMode.NO_LYRICS -> s?.let(::drawSong) ?: FloatArray(625)
             ToyMode.PAUSED -> drawPaused(s)
         }
@@ -315,7 +331,7 @@ class KaraokeEngine(
         val t = pos - offsetMs
         // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
         if (t < 0 || t >= s.end) return drawIdle()
-        val out = s.frameAt(t, animBeat(), if (player.playing) spectrum() else null)
+        val out = s.frameAt(t, animBeat(), if (player.playing) spectrum() else null, colors)
         val end = s.items.lastOrNull()?.e ?: return out
         // the song's own picture or flash after its last word is covered by the finale past its end (the finale fades out into
         // what comes next), so it never peeps out after it
@@ -327,16 +343,25 @@ class KaraokeEngine(
             val b = Buf()
             finale(Finale.of(s.title), b, t - end, thanks - end)
             val w = (min(1.0, (t - end) / 200) * min(1.0, (thanks - t) / 250)).toFloat()
-            for (i in out.indices) out[i] = out[i] * (1 - w) + b.a[i] * w
+            for (i in out.indices) {
+                colors[i] = Ink.mix(colors[i], out[i] * (1 - w), b.c[i], b.a[i] * w)
+                out[i] = out[i] * (1 - w) + b.a[i] * w
+            }
         }
         return out
     }
 
+    /** [b] as the whole frame, with its colours. */
+    private fun shown(b: Buf): FloatArray {
+        b.c.copyInto(colors)
+        return b.a
+    }
+
     private fun drawIdle(): FloatArray {
-        val b = Buf()
+        val b = Buf(Ink.of(Pic.NOTE))
         val v = 0.25 + 0.75 * (0.5 + 0.5 * sin(clock / 2400 * 2 * PI - PI / 2))
         b.sprite(NOTE, 9, 7, v)
-        return b.a
+        return shown(b)
     }
 
     private fun drawNoAccess(): FloatArray {
@@ -350,12 +375,12 @@ class KaraokeEngine(
     }
 
     private fun drawPaused(s: Song?): FloatArray {
-        val out = s?.frameAt(pos - offsetMs) ?: FloatArray(625)
+        val out = s?.frameAt(pos - offsetMs, ink = colors) ?: FloatArray(625)
         for (i in out.indices) out[i] *= 0.3f
         if ((clock % 1000) < 600) {
             val b = Buf()
             b.sprite(PAUSE, 10, 18, 0.9)
-            for (i in out.indices) if (b.a[i] > out[i]) out[i] = b.a[i]
+            for (i in out.indices) if (b.a[i] > out[i]) { out[i] = b.a[i]; colors[i] = b.c[i] }
         }
         return out
     }

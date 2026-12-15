@@ -46,9 +46,13 @@ internal object Grid {
 
 internal class RimCell(val x: Int, val y: Int, val angle: Double)
 
-/** A frame being drawn: brightness 0..1 per cell. Drawing keeps the brighter value, so layers add up like light. */
-internal class Buf {
+/**
+ * A frame being drawn: brightness 0..1 per cell ([a]) and its colour ([c], [Ink]). Drawing keeps the brighter value, so layers
+ * add up like light, and the cell takes the colour of what was brighter there: the [pen] it was drawn with.
+ */
+internal class Buf(var pen: Int = Ink.WHITE) {
     val a = FloatArray(Grid.N * Grid.N)
+    val c = IntArray(Grid.N * Grid.N) { Ink.WHITE }
 
     /** Like the prototype: a cell given by a fractional coordinate is not drawn at all. */
     fun put(x: Double, y: Double, v: Double) {
@@ -60,7 +64,25 @@ internal class Buf {
         val i = y * Grid.N + x
         if (!Grid.VIS[i]) return
         val f = if (v > 1.0) 1f else v.toFloat()
-        if (f > a[i]) a[i] = f
+        if (f > a[i]) { a[i] = f; c[i] = pen }
+    }
+
+    /** Draws [draw] with the pen of colour [rgb], then takes the old pen back. */
+    inline fun ink(rgb: Int, draw: () -> Unit) {
+        val old = pen
+        pen = rgb
+        draw()
+        pen = old
+    }
+
+    /** Colours what is drawn already, where [on] says so; the brightness stays. */
+    inline fun tint(rgb: Int, on: (x: Int, y: Int) -> Boolean) {
+        for (i in a.indices) if (a[i] > 0f && on(i % Grid.N, i / Grid.N)) c[i] = rgb
+    }
+
+    /** Puts the picture [src] over this one in its own colours, its brightness through [v]. */
+    inline fun lay(src: Buf, v: (Double) -> Double = { it }) {
+        for (i in a.indices) if (src.a[i] > 0) ink(src.c[i]) { put(i % Grid.N, i / Grid.N, v(src.a[i].toDouble())) }
     }
 }
 

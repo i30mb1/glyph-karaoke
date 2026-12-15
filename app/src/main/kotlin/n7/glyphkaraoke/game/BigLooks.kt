@@ -21,7 +21,7 @@ internal val OWN_LOOKS: Set<Pair<Pic, Int>> = setOf(Pic.HEART, Pic.NOTE, Pic.MOO
 /** Draws look [pv] of [pic]; false when the app has none of its own. */
 internal fun bigLook(pic: Pic, pv: Int, b: Buf, t: Double, dim: (Double) -> Double): Boolean {
     if (pic to pv !in OWN_LOOKS) return false
-    val tmp = Buf()
+    val tmp = Buf(b.pen)
     when ("${pic.name}$pv") {
         "HEART1" -> heartFill(tmp, t)
         "HEART2" -> heartsRise(tmp, t)
@@ -35,7 +35,7 @@ internal fun bigLook(pic: Pic, pv: Int, b: Buf, t: Double, dim: (Double) -> Doub
         "SMILE2" -> inLove(tmp, t)
         else -> if (!bigMore(pic, pv, tmp, t)) return false
     }
-    for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, dim(tmp.a[i].toDouble()))
+    b.lay(tmp, dim)
     return true
 }
 

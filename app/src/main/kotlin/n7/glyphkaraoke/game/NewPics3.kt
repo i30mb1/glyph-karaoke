@@ -30,11 +30,11 @@ private fun heartM(cx: Double, cy: Double, s: Double) = Mask().fill { x, y ->
 
 /** Draws [draw] moved by [dx], [dy] cells. */
 private fun Buf.moved(dx: Int, dy: Int, draw: (Buf) -> Unit) {
-    val tmp = Buf()
+    val tmp = Buf(pen)
     draw(tmp)
     for (y in 0 until Grid.N) for (x in 0 until Grid.N) {
         val v = tmp.a[y * Grid.N + x]
-        if (v > 0f) set(x + dx, y + dy, v.toDouble())
+        if (v > 0f) ink(tmp.c[y * Grid.N + x]) { set(x + dx, y + dy, v.toDouble()) }
     }
 }
 

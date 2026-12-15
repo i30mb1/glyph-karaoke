@@ -56,9 +56,10 @@
     <string name="glyph_toys">Glyph Toys</string>
     <string name="supporter_perk">Six pause scenes: a rock band, a DJ, the crowd, a pet, a cat choir, a karaoke bar</string>
     <string name="supporter_perk_finale">Every song ends its own way: a heart, curtains, fireworks, a star, a record</string>
-    <string name="supporter_perk_color">The colour of the dots in widgets</string>
-    <string name="widget_color">Dot colour</string>
-    <string name="widget_color_locked">Colours are for those who bought a coffee</string>
+    <string name="supporter_perk_color">Pictures in colour: in widgets and on the screen</string>
+    <string name="setting_color">Pictures in colour</string>
+    <string name="color_hint">In widgets and on this screen. The lights on the back are white</string>
+    <string name="color_locked">For those who bought a coffee</string>
     <!-- The board of the pause animations -->
     <string name="widgets_title">Widgets</string>
     <string name="widget_add">Add to the home screen</string>

@@ -70,7 +70,8 @@ internal val EXIT: Map<Inter, String> = mapOf(
 
 /** Draws [src] leaving [how] into [b]; [q] 0..1 how far it has gone. */
 internal fun leave(how: String, src: Buf, b: Buf, q: Double) {
-    fun at(x: Int, y: Int): Double = if (x in 0 until 25 && y in 0 until 25) src.a[y * 25 + x].toDouble() else 0.0
+    var rgb = Ink.WHITE // of the cell looked up last
+    fun at(x: Int, y: Int): Double = if (x in 0 until 25 && y in 0 until 25) { rgb = src.c[y * 25 + x]; src.a[y * 25 + x].toDouble() } else 0.0
     val w = q * q // moves off slowly, then faster
     for (y in 0 until 25) for (x in 0 until 25) {
         val i = y * 25 + x
@@ -87,7 +88,7 @@ internal fun leave(how: String, src: Buf, b: Buf, q: Double) {
             "sweep" -> if (((atan2(x - 12.0, 12.0 - y) / (2 * PI)) + 1) % 1 < q) 0.0 else at(x, y)
             else -> if (hash(i * 7 + 3) < q) 0.0 else at(x, y)
         }
-        if (v > 0) b.put(x, y, v)
+        if (v > 0) b.ink(rgb) { b.put(x, y, v) }
     }
 }
 
@@ -116,8 +117,9 @@ private const val ECG_COLS = 12
  */
 internal fun inter(kind: Inter, b: Buf, t: Double, d: Double, beat: Double = t / 500, look: Int = 0) {
     val x = min(500.0, d * 0.2)
-    if (t <= d - x) { inter0(kind, b, t, d, beat, look); return }
-    val tmp = Buf()
+    val rgb = Ink.of(kind, look)
+    if (t <= d - x) { b.ink(rgb) { inter0(kind, b, t, d, beat, look) }; return }
+    val tmp = Buf(rgb)
     inter0(kind, tmp, t, d, beat, look)
     leave(EXIT[kind] ?: "dissolve", tmp, b, (t - (d - x)) / x)
 }

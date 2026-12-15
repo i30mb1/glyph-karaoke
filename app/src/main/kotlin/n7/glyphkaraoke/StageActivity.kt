@@ -89,7 +89,6 @@ import kotlinx.coroutines.delay
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7GlyphTheme
 import n7.glyph.ui.theme.N7Type
-import n7.glyph.ui.toy.ToyStage
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.TrackInfo
@@ -142,6 +141,7 @@ private fun Stage(onClose: () -> Unit) {
     val settings = remember { Settings(context) }
     val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background) }
     val feeder = remember { EngineFeeder(context, engine) }
+    val colors = remember { settings.colors(n7.glyph.ui.support.Supporter.owned(context)) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, e ->
@@ -204,13 +204,13 @@ private fun Stage(onClose: () -> Unit) {
             if (side) {
                 val matrix = minOf(h - 48.dp, w * 0.55f)
                 Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ToyStage(engine = engine, holdLabel = null, matrixSize = matrix, contentDescription = description)
+                    ColorStage(engine = engine, colors = colors, matrixSize = matrix, contentDescription = description)
                     Words(access, track, lyrics, line, center = false, modifier = Modifier.widthIn(max = 560.dp))
                 }
             } else {
                 val matrix = minOf(w - 48.dp, h * 0.6f)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(32.dp)) {
-                    ToyStage(engine = engine, holdLabel = null, matrixSize = matrix, contentDescription = description)
+                    ColorStage(engine = engine, colors = colors, matrixSize = matrix, contentDescription = description)
                     Words(access, track, lyrics, line, center = true, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth())
                 }
             }

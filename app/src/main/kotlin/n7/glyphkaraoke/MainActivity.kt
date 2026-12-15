@@ -63,7 +63,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,7 +73,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,7 +94,6 @@ import n7.glyph.ui.support.rememberSupporter
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7GlyphTheme
 import n7.glyph.ui.theme.N7Type
-import n7.glyph.ui.toy.ToyStage
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.beat.BeatListener
 import n7.glyphkaraoke.lyrics.Lyrics
@@ -182,8 +179,8 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val perks = listOf(stringResource(R.string.supporter_perk), stringResource(R.string.supporter_perk_finale), stringResource(R.string.supporter_perk_color))
     val owned by supporter.owned.collectAsState()
     val price by supporter.price.collectAsState()
-    // the widgets' dot colour, the supporters' (a tap on a colour without the coffee opens the coffee instead)
-    var dotColor by rememberSaveable { mutableIntStateOf(settings.dotColor) }
+    // pictures in colour, the supporters' (a tap on the switch without the coffee opens the coffee instead)
+    var colorPictures by rememberSaveable { mutableStateOf(settings.colorPictures) }
     val colorOpen = settings.colorOpen(owned)
     var askCoffee by rememberSaveable { mutableStateOf(false) }
     if (askCoffee) {
@@ -248,9 +245,9 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                         // round matrix leaves, a small button opens it on the whole screen.
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Box(Modifier.size(STAGE_SIZE + 36.dp)) {
-                                ToyStage(
+                                ColorStage(
                                     engine = engine,
-                                    holdLabel = null,
+                                    colors = colorOpen && colorPictures,
                                     matrixSize = STAGE_SIZE,
                                     contentDescription = stringResource(R.string.stage_description),
                                     modifier = Modifier.align(Alignment.Center),
@@ -269,15 +266,18 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             WidgetsCard(
                                 placed = placed,
                                 onAdd = { kind -> widgets.requestPinAppWidget(ComponentName(context, kind), null, null) },
-                                color = if (colorOpen) dotColor else Settings.DOT_COLORS[0],
-                                colorOpen = colorOpen,
-                                onColor = { c ->
-                                    if (!colorOpen) askCoffee = true
-                                    else { dotColor = c; settings.dotColor = c; n7.glyphkaraoke.widget.WidgetDriver.kick(context) }
-                                },
                             )
                         }
-                        SettingsCard(settings, onChanged = feeder::reloadSettings)
+                        SettingsCard(
+                            settings,
+                            onChanged = feeder::reloadSettings,
+                            colors = colorOpen && colorPictures,
+                            colorOpen = colorOpen,
+                            onColors = { on ->
+                                if (!colorOpen) askCoffee = true
+                                else { colorPictures = on; settings.colorPictures = on; n7.glyphkaraoke.widget.WidgetDriver.kick(context) }
+                            },
+                        )
                         if (glyph && toyOpened) {
                             N7Button(
                                 text = stringResource(R.string.glyph_toys),
@@ -306,7 +306,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
 
 /** The three widgets, each put on the home screen from here: the launcher asks where. */
 @Composable
-private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit, color: Int, colorOpen: Boolean, onColor: (Int) -> Unit) {
+private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
     val kinds = listOf(
         Triple(KaraokeWidget::class.java, R.string.widget_kind_full, R.string.widget_kind_full_text),
         Triple(MatrixWidget::class.java, R.string.widget_kind_matrix, R.string.widget_kind_matrix_text),
@@ -337,33 +337,6 @@ private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit, color:
                         Icon(Icons.Rounded.Add, contentDescription = null, tint = N7Colors.Ink, modifier = Modifier.size(20.dp))
                     }
                 }
-            }
-            N7Divider()
-            DotColorRow(color, colorOpen, onColor)
-        }
-    }
-}
-
-/** The supporters' dot colour for the widgets: a row of round swatches; without the coffee they are dim and open it. */
-@Composable
-private fun DotColorRow(color: Int, open: Boolean, onColor: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.widget_color), style = N7Type.BodyS, color = N7Colors.Ink)
-            if (!open) Text(stringResource(R.string.widget_color_locked), style = N7Type.Caption, color = N7Colors.InkSubtle)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val label = stringResource(R.string.widget_color)
-            Settings.DOT_COLORS.forEachIndexed { i, c ->
-                val on = c == color
-                Box(
-                    Modifier.size(32.dp).clip(CircleShape)
-                        .border(if (on) 2.dp else 1.dp, if (on) N7Colors.Ink else N7Colors.ControlBorder, CircleShape)
-                        .clickable(role = Role.RadioButton) { onColor(c) }
-                        .semantics { selected = on; contentDescription = "$label ${i + 1}" }
-                        .padding(5.dp).clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Color(c).copy(alpha = if (open || i == 0) 1f else 0.35f)),
-                )
             }
         }
     }
@@ -489,11 +462,15 @@ private fun ControlButton(icon: Int, label: String, size: Dp, main: Boolean = fa
 }
 
 @Composable
-private fun SettingsCard(settings: Settings, onChanged: () -> Unit) {
+private fun SettingsCard(settings: Settings, onChanged: () -> Unit, colors: Boolean, colorOpen: Boolean, onColors: (Boolean) -> Unit) {
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.settings_title))
             BeatRow(settings, onChanged)
+            N7Divider()
+            SwitchRow(stringResource(R.string.setting_color), colors, onColors)
+            Text(stringResource(if (colorOpen) R.string.color_hint else R.string.color_locked), style = N7Type.Caption, color = N7Colors.InkSubtle,
+                modifier = Modifier.padding(bottom = 10.dp))
         }
     }
 }

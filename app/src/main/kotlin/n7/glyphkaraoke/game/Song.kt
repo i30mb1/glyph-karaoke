@@ -528,9 +528,10 @@ internal fun titleDur(song: Song): Long = rnd((Font.width(titleText(song)) + 25)
 /**
  * The matrix at [t] ms into the song. [beat]: the beat heard, if any. [live]: the equalizer of the sound heard
  * ([n7.glyphkaraoke.beat.BandMeter]); with it the equalizer pause shows the real sound instead of the drawn bars, and a song
- * without words shows it every other pause.
+ * without words shows it every other pause. [ink], when given, gets the colour of every cell ([Ink]).
  */
-fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null): FloatArray {
+fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink: IntArray? = null): FloatArray {
+    ink?.fill(Ink.WHITE)
     val text = Buf()
     val dec = Buf()
     val moving = Buf()
@@ -573,7 +574,7 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null): Fl
         }
     }
     val bright = beat?.brightness()?.toFloat() ?: 1f
-    for (i in dec.a.indices) { val v = moving.a[i] * bright; if (v > dec.a[i]) dec.a[i] = v }
+    for (i in dec.a.indices) { val v = moving.a[i] * bright; if (v > dec.a[i]) { dec.a[i] = v; dec.c[i] = moving.c[i] } }
     val out = FloatArray(Grid.N * Grid.N)
     val tx = text.a
     if (inv) {
@@ -595,19 +596,20 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null): Fl
             if (xx in 0 until Grid.N && yy in 0 until Grid.N && tx[yy * Grid.N + xx] > 0) { near = true; break@loop }
         }
         out[i] = max(tx[i], if (near) 0f else dec.a[i])
+        if (ink != null && !near) ink[i] = dec.c[i] else if (tx[i] > 0) ink?.set(i, text.c[i])
     }
-    if (opt.fx) iris(out, end - t)
+    if (opt.fx) iris(out, end - t, ink)
     return out
 }
 
 /** The end of the song: a ring closes over the picture; [left] is the time to the end, ms. */
-private fun iris(out: FloatArray, left: Double) {
+private fun iris(out: FloatArray, left: Double, ink: IntArray? = null) {
     if (left >= Song.FINALE) return
     val r = 13.5 * left / Song.FINALE
     for (i in out.indices) {
         if (!Grid.VIS[i]) continue
         val dist = hypot(i % Grid.N - 12.0, i / Grid.N - 12.0)
-        if (dist > r + 0.7) out[i] = 0f else if (dist > r - 0.7 && r > 0.5) out[i] = max(out[i], 0.8f)
+        if (dist > r + 0.7) out[i] = 0f else if (dist > r - 0.7 && r > 0.5 && out[i] < 0.8f) { out[i] = 0.8f; ink?.set(i, Ink.WHITE) }
     }
 }
 
@@ -631,7 +633,10 @@ private fun glow(song: Song, p: Item, q: Double, dec: Buf, dim: Double) {
     if (drawItem(song, p, p.e - 1.0, tmp, Buf())) for (i in tmp.a.indices) tmp.a[i] = if (Grid.VIS[i] && !(tmp.a[i] > 0)) 0.32f else 0f
     for (i in tmp.a.indices) {
         // never under 0.2 (a whispered word held at half would all but vanish)
-        if (tmp.a[i] > 0 && hash(i * 7.0 + p.s) >= q * 0.9) dec.a[i] = max(dec.a[i], max(tmp.a[i] * dim * (1 - q * 0.6), min(tmp.a[i].toDouble(), 0.2)).toFloat())
+        if (tmp.a[i] > 0 && hash(i * 7.0 + p.s) >= q * 0.9) {
+            val v = max(tmp.a[i] * dim * (1 - q * 0.6), min(tmp.a[i].toDouble(), 0.2)).toFloat()
+            if (v > dec.a[i]) { dec.a[i] = v; dec.c[i] = tmp.c[i] }
+        }
     }
 }
 private val SHAKE = intArrayOf(1, -1, 1, -1, 1, -1, 0)
@@ -865,7 +870,7 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         val cols = (0 until Grid.N).filter { x -> ta[bot * Grid.N + x] > 0 }
         if (cols.isNotEmpty()) listOf(cols[cols.size / 3], cols[cols.size * 2 / 3]).forEachIndexed { j, x ->
             val l = floor(min(7.0, (tau / dd) * (9 - j * 3))).toInt()
-            for (q in 0 until l) text.put(x, bot + 1 + q, if (q == l - 1) 0.9 else 0.6)
+            text.ink(Ink.of(Pic.BLOOD)) { for (q in 0 until l) text.put(x, bot + 1 + q, if (q == l - 1) 0.9 else 0.6) }
         }
     }
     if (it.q && one && !inv) Font.draw(dec, "?", 10, 17 + max(0, rnd(7 * (1 - tau / 250))), 0.7)

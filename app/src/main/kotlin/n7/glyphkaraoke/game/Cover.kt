@@ -10,7 +10,14 @@ import kotlin.math.pow
  * samples across a cell, so it can glide softly between cells), levels stretched so a dark cover still shows. [fromArgb] makes
  * it from the player's picture.
  */
-class Cover internal constructor(internal val v: FloatArray) {
+class Cover internal constructor(internal val v: FloatArray, internal val rgb: IntArray? = null) {
+
+    /** The colour at ([u], [w]), as full as it is bright ([fromArgb]); white when the cover has none. */
+    internal fun inkAt(u: Double, w: Double): Int {
+        val i = floor(u).toInt()
+        val j = floor(w).toInt()
+        return if (rgb == null || i < 0 || j < 0 || i >= SIZE || j >= SIZE) Ink.WHITE else rgb[j * SIZE + i]
+    }
 
     /** Brightness at ([u], [w]) in cover units (0..[SIZE]), bilinear; 0 off the cover. */
     internal fun at(u: Double, w: Double): Double {
@@ -26,6 +33,9 @@ class Cover internal constructor(internal val v: FloatArray) {
 
     companion object {
         const val SIZE = 75
+
+        /** Colours are kept a cell of the matrix each: finer ones only shimmer as the cover glides. */
+        private const val CELLS = 25
 
         /** How long the cover stays when there is room before the words: it opens, glides back a little and crumbles away. */
         const val SHOW_MS = 3200L
@@ -46,6 +56,7 @@ class Cover internal constructor(internal val v: FloatArray) {
             val y0 = (height - side) / 2
             val sum = DoubleArray(SIZE * SIZE)
             val n = IntArray(SIZE * SIZE)
+            val col = DoubleArray(CELLS * CELLS * 3)
             // light, not the numbers: the colours to linear light, the sum of light back to how bright it looks
             fun light(x: Int, y: Int): Double {
                 val p = argb[(y0 + y) * width + x0 + x]
@@ -55,6 +66,10 @@ class Cover internal constructor(internal val v: FloatArray) {
                 val k = y * SIZE / side * SIZE + x * SIZE / side
                 sum[k] += light(x, y)
                 n[k]++
+                val p = argb[(y0 + y) * width + x0 + x]
+                val q = (y * CELLS / side * CELLS + x * CELLS / side) * 3
+                val al = (p ushr 24 and 0xff) / 255.0
+                col[q] += lin(p shr 16 and 0xff) * al; col[q + 1] += lin(p shr 8 and 0xff) * al; col[q + 2] += lin(p and 0xff) * al
             }
             // a picture smaller than the cover leaves some of its cells without a pixel: those take the pixel under them
             val look = DoubleArray(SIZE * SIZE) {
@@ -67,7 +82,14 @@ class Cover internal constructor(internal val v: FloatArray) {
             val hi = disc[(disc.size * 0.98).toInt().coerceAtMost(disc.size - 1)]
             if (hi - lo < 0.12) return null
             // LEDs give light as it is: a grey that looks half bright needs about a third of the light
-            return Cover(FloatArray(SIZE * SIZE) { clamp((look[it] - lo) / (hi - lo), 0.0, 1.0).pow(1.8).toFloat() })
+            // the colour of a cell of the matrix, its brightest channel full: how bright the cell is comes from the levels
+            val rgb = IntArray(SIZE * SIZE) {
+                val q = (it / SIZE * CELLS / SIZE * CELLS + it % SIZE * CELLS / SIZE) * 3
+                val top = maxOf(col[q], col[q + 1], col[q + 2])
+                fun ch(i: Int) = ((col[q + i] / top).pow(1 / 2.2) * 255 + 0.5).toInt().coerceIn(0, 255)
+                if (top <= 0.0) Ink.WHITE else (ch(0) shl 16) or (ch(1) shl 8) or ch(2)
+            }
+            return Cover(FloatArray(SIZE * SIZE) { clamp((look[it] - lo) / (hi - lo), 0.0, 1.0).pow(1.8).toFloat() }, rgb)
         }
 
         private fun lin(c: Int): Double = (c / 255.0).pow(2.2)
@@ -106,7 +128,7 @@ internal fun cover(c: Cover, b: Buf, tau: Double, d: Double, bc: Double, crumble
         val dist = hypot(x - 12.0, y - 12.0)
         if (dist > r + 0.7) v = 0.0 else if (open < 1 && dist > r - 0.7) v = maxOf(v, 0.8)
         if (leave > 0) v *= 1 - clamp((leave - hash(i * 7.0 + 3) * 0.6) / 0.4, 0.0, 1.0)
-        b.put(x, y, v)
+        b.ink(c.inkAt(mid + (x - 12) * step, mid + (y - 12) * step)) { b.put(x, y, v) }
     }
 }
 

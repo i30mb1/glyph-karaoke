@@ -11,8 +11,8 @@ import kotlin.math.min
  */
 internal fun liveEq(b: Buf, live: FloatArray, t: Double, d: Double) {
     val x = min(500.0, d * 0.2)
-    if (t <= d - x) { liveEq0(b, live, t); return }
-    val tmp = Buf()
+    if (t <= d - x) { b.ink(Ink.of(Inter.EQ)) { liveEq0(b, live, t) }; return }
+    val tmp = Buf(Ink.of(Inter.EQ))
     liveEq0(tmp, live, t)
     leave(EXIT.getValue(Inter.EQ), tmp, b, (t - (d - x)) / x)
 }
