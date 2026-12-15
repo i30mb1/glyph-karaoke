@@ -15,6 +15,7 @@ play {
     releaseStatus.set(ReleaseStatus.COMPLETED)
 }
 
+
 android {
     namespace = "n7.glyphkaraoke"
     compileSdk {
