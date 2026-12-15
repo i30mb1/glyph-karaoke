@@ -34,7 +34,7 @@ class Variety {
     private val exempt = setOf(Pic.BOOM, Pic.FIRE) // the word itself blows up; the owner likes the fire as it is
 
     /** Less often in the counted songs, but the owner meets them all the time. */
-    private val seenOften = setOf(Pic.STAR)
+    private val seenOften = setOf(Pic.STAR, Pic.TREE, Pic.FRIEND, Pic.CAR, Pic.MONEY, Pic.INF, Pic.BROKEN, Pic.DISCO, Pic.GLOBE)
 
     private fun need(p: Pic) = (SONGS[p] ?: 0).let { if (it >= 60 || p in seenOften) 10 else if (it >= 40) 3 else 2 }
 
