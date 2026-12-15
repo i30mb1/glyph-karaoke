@@ -1302,13 +1302,13 @@ private fun press(b: Buf, t: Double) {
         val top = if (down) 18.5 else 16.5
         b.front(mask { x, yy -> yy in rnd(top) - 1..19 && ((x - 12) / 6.6).pow(2) + ((yy - 19.5) / (20.5 - top + 0.2)).pow(2) <= 1 }, if (down) 1.0 else 0.75)
     }
-    // the hand from above: a fist with its knuckles, one finger out
+    // a pointing hand, as on a road sign: the palm, the index finger down, three fingers folded beside it
     b.ink(Ink.SKIN) {
-        b.front(Mask().rect(5, -4 + y, 19, 5 + y).rect(6, 6 + y, 18, 6 + y), 0.45)
-        for (x in intArrayOf(9, 14, 17)) for (yy in 2 + y..6 + y) b.set(x, yy, 0.0)
-        b.front(Mask().rect(10, 1 + y, 13, 11 + y).rect(11, 12 + y, 12, 12 + y), 0.85)
+        for (x in 9..21) for (yy in -3..3) if (x < 20 || yy < 3) b.put(x, yy + y, 0.55)
+        for (k in 0..2) for (x in 14 + k * 3..15 + k * 3) for (yy in 4..7 - k) b.put(x, yy + y, 0.55)
+        for (x in 9..12) for (yy in 1..12) if (yy < 12 || x in 10..11) b.set(x, yy + y, 1.0)
+        for (yy in 1..7) b.set(13, yy + y, 0.0)
     }
-    b.ink(Ink.PINK) { b.set(11, 11 + y, 1.0); b.set(12, 11 + y, 1.0) }
     if (down) b.ink(Ink.YELLOW) {
         val q = (u - 400) / 220
         for (j in 0..1) b.arc(12.0, 19.0, 8.5 + j * 3 + 2 * q, 0.95 - 0.4 * q) { x, yy -> yy in 9..18 && abs(x - 12) > 5 }

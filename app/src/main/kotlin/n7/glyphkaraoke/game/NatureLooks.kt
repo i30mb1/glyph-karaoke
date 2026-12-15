@@ -42,7 +42,7 @@ internal val NATURE_LOOKS: List<Look> = listOf(
     Look(Pic.SKY, 5, "прыг* пад* парашют* jump* fall* parachute*", ::parachuteS, ::parachute),
     Look(Pic.SKY, 6, "вертол* солнц* над helicopter* chopper* sun above", ::chopperS, ::chopper),
     Look(Pic.SKY, 7, "самолет* рейс* окн* plane* flight window*", ::portholeS, ::porthole),
-    Look(Pic.SKY, 8, "ковер ковр* сказк* восток* carpet magic tale", ::carpetS, ::carpet),
+    Look(Pic.SKY, 8, "дирижабл* плыв* медлен* airship* float* slow slowly", ::airshipS, ::airship),
     Look(Pic.SKY, 9, "стрекоз* крыл* лечу летит wing wings dragonfly fly*", ::dragonflyS, ::dragonfly),
     Look(Pic.MOON, 6, "затмен* темнот* тьма тьмы eclipse* dark darkness", ::eclipseS, ::eclipse),
     Look(Pic.MOON, 7, "вампир* страш* мыш* bat bats vampire* scary", ::batS, ::bat),
@@ -1076,43 +1076,32 @@ private fun portholeS(b: Buf, t: Double) { // a row of windows over the word, a 
     }
 }
 
-// --- sky: a flying carpet ripples along, its rider sits cross-legged ------------------------------------------------------------------
+// --- sky: an airship sails by, its propeller turning, a cloud under it --------------------------------------------------------------
 
-private fun carpet(b: Buf, t: Double) {
-    val bob = sin(t / 260)
-    fun yc(x: Int) = rnd(16.5 + 1.3 * sin(x * 0.5 + t / 110) + bob)
-    val s = 9 * pop(t)
-    // speed streaks behind
-    if (t > 140) b.ink(Ink.SKY) { for (k in 0..3) { val x = 25 - ((t / 22 + k * 9) % 34); val y = intArrayOf(4, 8, 21, 23)[k]; for (i in 0..3) b.put(rnd(x) + i, y, 0.5 - i * 0.1) } }
-    // the rider
-    val y = yc(12)
-    if (t >= 140) {
-        val coat = Mask().poly(9.0, y - 2.0, 10.0, y - 7.5, 14.0, y - 7.5, 15.0, y - 2.0).rect(7, y - 3, 17, y - 2)
-        b.ink(Ink.CYAN) { b.shade(coat, 0.6) }
-        b.ink(Ink.SKIN) { b.shade(Mask().rect(10, y - 10, 14, y - 8), 0.85, over = true) }
-        b.set(11, y - 9, 0.0)
-        val turban = Mask().ellipse(12.0, y - 12.0, 4.3, 2.3)
-        b.ink(Ink.WHITE) { b.shade(turban, 0.95, over = true) }
-        b.ink(Ink.RED) { b.set(12, y - 12, if (tk(t, 200.0) % 2 == 0) 1.0 else 0.4) }
+private fun airship(b: Buf, t: Double) {
+    val dx = rnd(-18 * (1 - ease(t / 300)))
+    val dy = rnd(0.9 * sin(t / 280))
+    // the tail fins, then the long body with two dark seams
+    b.ink(Ink.RED) { b.shade(Mask().poly(0.0 + dx, 1.0 + dy, 6.0 + dx, 5.0 + dy, 6.0 + dx, 12.0 + dy, 0.0 + dx, 16.0 + dy, 2.0 + dx, 8.5 + dy), 0.7) }
+    val body = Mask().ellipse(13.0 + dx, 8.5 + dy, 10.3, 5.4)
+    b.off(wide(body))
+    val seams = mask { x, y -> val u = (x - 13.0 - dx) / 10.3; body[x, y] && abs(u) < 0.86 && abs(abs(y - 8.5 - dy) - 2.5 * sqrt(1 - u * u)) < 0.5 }
+    b.ink(Ink.SILVER) { b.shade(Mask().add(body).cut(seams), 0.72, seams, over = true) }
+    // the cabin hangs a cell under it, its windows lit
+    b.ink(Ink.AMBER) {
+        for (x in intArrayOf(11, 15)) b.put(x + dx, 15 + dy, 0.5)
+        for (x in 9..17) for (y in 16..18) if (y < 18 || x in 10..16) b.put(x + dx, y + dy, if (y == 16 && x % 2 == 0) 1.0 else 0.5)
     }
-    for (x in rnd(12 - s)..rnd(12 + s)) {
-        val c = yc(x)
-        b.ink(Ink.AMBER) { b.set(x, c - 1, 0.95); b.set(x, c + 2, 0.95) }
-        b.ink(Ink.RED) { for (k in 0..1) b.set(x, c + k, if ((x + 1) % 4 < 2) 0.75 else 0.2) }
-    }
-    if (t >= 140) b.ink(Ink.AMBER) { for (x in intArrayOf(2, 22)) { val c = yc(x); b.put(x, c, 0.6); b.put(x, c + 2, 0.6) } } // the fringe
+    b.ink(Ink.WHITE) { if (tk(t, 60.0) % 2 == 0) for (y in 15..19) b.put(7 + dx, y + dy, 0.9) else b.put(7 + dx, 17 + dy, 1.0) }
+    val cx = 24 - t / 95
+    b.ink(Ink.ICE) { for (x in 0 until Grid.N) for (y in 21..23) if (abs(x - cx) < (if (y == 21) 2.5 else 5.0)) b.put(x, y, 0.35) }
 }
 
-private fun carpetS(b: Buf, t: Double) {
-    for (x in 6..18) {
-        val c = 5 + rnd(0.9 * sin(x * 0.6 + t / 120))
-        b.ink(Ink.AMBER) { b.put(x, c, 0.9) }
-        b.ink(Ink.RED) { b.put(x, c + 1, if (x % 3 == 0) 0.3 else 0.7) }
-    }
-    val y = 4 + rnd(0.9 * sin(12 * 0.6 + t / 120))
-    b.ink(Ink.CYAN) { for (x in 10..14) b.set(x, y, 0.7); for (x in 11..13) b.put(x, y - 1, 0.7) }
-    b.ink(Ink.SKIN) { for (x in 11..13) b.put(x, y - 2, 0.6) }
-    b.ink(Ink.WHITE) { for (x in 11..13) b.put(x, y - 3, 1.0) }
+private fun airshipS(b: Buf, t: Double) {
+    val x = 12 + rnd(4 * sin(t / 600))
+    b.ink(Ink.SILVER) { for (d in -5..5) for (y in 0..4) if ((d / 5.4).pow(2) + ((y - 2) / 2.4).pow(2) <= 1) b.put(x + d, y, 0.9) }
+    b.ink(Ink.RED) { b.put(x - 6, 0, 0.9); b.put(x - 6, 1, 0.9); b.put(x - 6, 3, 0.9); b.put(x - 6, 4, 0.9) }
+    b.ink(Ink.AMBER) { for (d in -1..2) b.put(x + d, 6, 1.0) }
 }
 
 // --- sky: a dragonfly from above: it darts in, hangs on its four wings, darts aside -------------------------------------------------
