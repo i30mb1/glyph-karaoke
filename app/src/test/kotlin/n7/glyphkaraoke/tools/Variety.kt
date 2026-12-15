@@ -93,6 +93,14 @@ class Variety {
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
+    @Test
+    fun `every manner suits enough pictures`() {
+        val all = Pic.entries.flatMap { p -> (0 until (PIC_LOOKS[p] ?: 1)).map { p to it } }
+        val fit = Manner.entries.associateWith { m -> all.filter { (p, v) -> m.fits(p, v) } }
+        println("variety manners of ${all.size} looks: " + fit.entries.joinToString { (m, l) -> "$m ${l.size}" })
+        for ((m, l) in fit) assertTrue("$m suits only ${l.size} of ${all.size} looks", l.size >= all.size * 0.12)
+    }
+
     private class Shown(val song: Int, val pic: Pic, val look: Int, val manner: Manner)
 
     /** Plays [songs] one after another, each going on from the looks the last one showed, as the app does. */

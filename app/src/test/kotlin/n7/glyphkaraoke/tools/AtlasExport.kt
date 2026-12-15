@@ -613,7 +613,7 @@ class AtlasExport {
         )
 
         /** A picture to show each manner on. */
-        val MANNER_PICS = mapOf(Manner.NEON to (Pic.HUG to 1), Manner.SHADOW to (Pic.CROWN to 0), Manner.GLOW to (Pic.SMILE to 0), Manner.IRIS to (Pic.CAT to 0),
+        val MANNER_PICS = mapOf(Manner.NEON to (Pic.HUG to 1), Manner.SHADOW to (Pic.CROWN to 0), Manner.GLOW to (Pic.STAR to 0), Manner.IRIS to (Pic.CAT to 0),
             Manner.RISE to (Pic.GHOST to 1), Manner.DOTS to (Pic.HEART to 0), Manner.HALVES to (Pic.KISS to 1), Manner.STRIPES to (Pic.SKULL to 0))
 
         val LOOKS_RU = mapOf(
