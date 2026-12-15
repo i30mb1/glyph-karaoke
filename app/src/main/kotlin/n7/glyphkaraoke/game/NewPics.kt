@@ -22,9 +22,9 @@ internal fun decoNew(pic: Pic, b: Buf, t: Double) {
     when (pic) {
         Pic.THINK -> { // thought bubbles rise from the word to a cloud, a light comes on in it
             val q = t % 1800
-            if (q > 0) b.put(15, 7, 0.6)
-            if (q > 300) b.put(17, 5, 0.7)
-            if (q > 600) Grid.each { x, y -> if (y <= 4 && abs(hypot((x - 19.5) / 1.6, y - 2.0) - 1.9) < 0.5) b.put(x, y, 0.65) }
+            if (q > 0) b.ink(Ink.ICE) { b.put(15, 7, 0.6) }
+            if (q > 300) b.ink(Ink.ICE) { b.put(17, 5, 0.7) }
+            if (q > 600) Grid.each { x, y -> if (y <= 4 && abs(hypot((x - 19.5) / 1.6, y - 2.0) - 1.9) < 0.5) b.ink(Ink.ICE) { b.put(x, y, 0.65) } }
             if (q > 900) { b.put(19, 2, 0.95); b.put(20, 2, 0.95) }
         }
         Pic.HAND -> { // a little hand under the word waves
@@ -32,7 +32,7 @@ internal fun decoNew(pic: Pic, b: Buf, t: Double) {
             for (y in 20..23) for (x in 10..13) b.put(x, y, 0.6)
             for (k in 0..3) for (y in 17..19) b.put(10 + k + (if (y == 17) w else 0), y, if (k % 2 == 0) 0.75 else 0.6)
             b.put(9, 20, 0.6); b.put(8, 19, 0.5) // the thumb
-            b.put(16, 18 - w, 0.35); b.put(17, 19 - w, 0.35)
+            b.ink(Ink.ICE) { b.put(16, 18 - w, 0.35); b.put(17, 19 - w, 0.35) }
         }
         Pic.CITY -> { // a skyline under the word, its windows lighting here and there
             val roofs = intArrayOf(20, 18, 18, 21, 19, 17, 17, 20, 19, 19, 22, 18, 18, 20, 21)
@@ -41,7 +41,7 @@ internal fun decoNew(pic: Pic, b: Buf, t: Double) {
                 for (y in top..23) {
                     val win = (y - top) % 2 == 1 && i % 2 == 1
                     val on = win && hash((x * 31 + y + tk(t, 400.0) * 7).toDouble()) > 0.55
-                    b.put(x, y, if (on) 0.95 else if (win) 0.15 else 0.4)
+                    b.ink(if (on) Ink.YELLOW else Ink.INDIGO) { b.put(x, y, if (on) 0.95 else if (win) 0.15 else 0.4) }
                 }
             }
         }
@@ -49,12 +49,14 @@ internal fun decoNew(pic: Pic, b: Buf, t: Double) {
             val q = (t % 1200) / 1200
             val up = if (q < 0.4) rnd(2 * sin(q / 0.4 * PI)) else 0
             for ((cx, s) in listOf(9 to 1, 15 to -1)) {
-                b.put(cx, 18 - up, 0.85) // the head
-                for (y in 19..21) b.put(cx, y - up, 0.6)
-                b.put(cx - 1, 23 - up, 0.5); b.put(cx + 1, 23 - up, 0.5); b.put(cx, 22 - up, 0.5)
-                b.put(cx + s, 18 - up, 0.6); b.put(cx + 2 * s, 17 - up, 0.6) // the arm up to the other
+                b.ink(Ink.SKIN) { b.put(cx, 18 - up, 0.85) } // the head
+                b.ink(if (s > 0) Ink.MINT else Ink.ORANGE) {
+                    for (y in 19..21) b.put(cx, y - up, 0.6)
+                    b.put(cx - 1, 23 - up, 0.5); b.put(cx + 1, 23 - up, 0.5); b.put(cx, 22 - up, 0.5)
+                    b.put(cx + s, 18 - up, 0.6); b.put(cx + 2 * s, 17 - up, 0.6) // the arm up to the other
+                }
             }
-            if (up >= 1) b.plus(12, 15, 0.9)
+            if (up >= 1) b.ink(Ink.YELLOW) { b.plus(12, 15, 0.9) }
         }
         else -> {}
     }
@@ -91,13 +93,13 @@ private fun thinker(b: Buf, t: Double) {
     b.shade(face, 0.55, holes)
     if (t < 140) return
     val look = if (got) 0 else 1
-    for (ex in intArrayOf(7, 12)) b.set(ex + look, 11 + (1 - look), 0.95)
+    for (ex in intArrayOf(7, 12)) b.ink(Ink.WHITE) { b.set(ex + look, 11 + (1 - look), 0.95) }
     // thought bubbles: small, bigger, then the bulb
-    if (t > 400) b.put(17, 8, 0.7)
-    if (t > 600) b.shade(Mask().circle(18.6, 5.8, 1.1), 0.75)
+    if (t > 400) b.ink(Ink.ICE) { b.put(17, 8, 0.7) }
+    if (t > 600) b.ink(Ink.ICE) { b.shade(Mask().circle(18.6, 5.8, 1.1), 0.75) }
     if (t > 850) {
         val bulb = Mask().circle(20.0, 2.6, 2.2).add(Mask().rect(19, 4, 21, 5)).cut(Mask().rect(0, 6, 24, 24))
-        b.shade(bulb, if (got) 0.95 else 0.35)
+        b.ink(if (got) Ink.YELLOW else Ink.ICE) { b.shade(bulb, if (got) 0.95 else 0.35) }
         if (got && t < 1500) for ((x, y) in listOf(16 to 1, 23 to 2, 17 to 4, 23 to 5)) b.put(x, y, 0.7)
     }
 }
@@ -121,7 +123,7 @@ private fun wave(b: Buf, t: Double) {
     // the swish of each wave, beside the fingertips
     if (t > 400 && abs(sw) > 1.2) {
         val side = if (sw > 0) 1 else -1
-        for (k in 0..2) b.put(12 + side * (9 + k / 2), 3 + k * 2, 0.45)
+        for (k in 0..2) b.ink(Ink.ICE) { b.put(12 + side * (9 + k / 2), 3 + k * 2, 0.45) }
     }
 }
 
@@ -138,18 +140,18 @@ private fun skyline(b: Buf, t: Double) {
         city.rect(l, top, r, 23)
     }
     city.rect(15, 2, 15, 4) // a mast on the tall one
-    b.shade(city, 0.3)
+    b.ink(Ink.INDIGO) { b.shade(city, 0.3) }
     if (t < 140) return
     // the windows: every other cell in rows, lit one after another in a fixed shuffle
     val lit = ((t - 300) / 18).toInt()
     for ((l, r, roof) in blocks) for (y in roof + 2..21 step 2) for (x in l + 1..r - 1 step 2) {
         val order = (hash((x * 13 + y * 7).toDouble()) * 60).toInt()
-        if (order < lit) b.set(x, y, if (hash((x + y * 3 + tk(t, 700.0)).toDouble()) > 0.1) 0.95 else 0.5)
-        else b.set(x, y, 0.08)
+        if (order < lit) b.ink(Ink.YELLOW) { b.set(x, y, if (hash((x + y * 3 + tk(t, 700.0)).toDouble()) > 0.1) 0.95 else 0.5) }
+        else b.ink(Ink.INDIGO) { b.set(x, y, 0.08) }
     }
     // the moon, and the mast's light blinking
-    if (t > 700) Grid.each { x, y -> if (hypot(x - 20.5, y - 4.0) <= 2.6 && hypot(x - 21.8, y - 3.0) > 2.1 && !city[x, y]) b.put(x, y, 0.7) }
-    if ((t / 500) % 2 < 1) b.set(15, 1, 0.95)
+    if (t > 700) Grid.each { x, y -> if (hypot(x - 20.5, y - 4.0) <= 2.6 && hypot(x - 21.8, y - 3.0) > 2.1 && !city[x, y]) b.ink(Ink.CREAM) { b.put(x, y, 0.7) } }
+    if ((t / 500) % 2 < 1) b.ink(Ink.RED) { b.set(15, 1, 0.95) }
 }
 
 // --- friend: two buddies walk in from both sides, jump and high-five with a spark, then stand together -----------------------
@@ -173,8 +175,11 @@ private fun buddies(b: Buf, t: Double) {
         val mouth = rnd(9 + y0)
         holes[rnd(cx + s * 1.0), mouth] = true; holes[rnd(cx + s * 2.0), mouth - 1] = true // a smile
         body.cut(holes)
-        b.shade(body, 0.55, holes, over = true)
+        b.ink(if (s > 0) Ink.MINT else Ink.ORANGE) { b.shade(body, 0.55, holes, over = true) }
+        val head = Mask().circle(cx, 7.5 + y0, 2.8)
+        b.tint(Ink.SKIN) { x, y -> body[x, y] && head[x, y] }
+        b.tint(Ink.BLUE) { x, y -> body[x, y] && y >= rnd(19 + y0) } // the jeans
     }
-    if (five && t < 1100) { val k = (t - 700) / 400; b.plus(12, 3, 1 - k * 0.5); if (k > 0.3) { b.put(9, 1, 0.6); b.put(15, 1, 0.6) } }
-    for (x in 0..24) b.put(x, 24, 0.15)
+    if (five && t < 1100) b.ink(Ink.YELLOW) { val k = (t - 700) / 400; b.plus(12, 3, 1 - k * 0.5); if (k > 0.3) { b.put(9, 1, 0.6); b.put(15, 1, 0.6) } }
+    for (x in 0..24) b.ink(Ink.SILVER) { b.put(x, 24, 0.15) }
 }
