@@ -57,7 +57,7 @@ private fun heartFill(b: Buf, t: Double) {
     val s = 7.0 * pop(t)
     val heart = heartAt(12.0, 12.75, s)
     // the glass: its edge lit, the inside dark
-    for (y in 0 until 25) for (x in 0 until 25) if (heart[x, y] && !(heart[x - 1, y] && heart[x + 1, y] && heart[x, y - 1] && heart[x, y + 1])) b.put(x, y, 0.55)
+    b.ink(Ink.ICE) { for (y in 0 until 25) for (x in 0 until 25) if (heart[x, y] && !(heart[x - 1, y] && heart[x + 1, y] && heart[x, y - 1] && heart[x, y + 1])) b.put(x, y, 0.55) }
     if (t < 140) return
     // the level rises with a wave on it; once full, the heart beats
     val level = 20 - min(16.0, (t - 140) / 50)
@@ -65,7 +65,8 @@ private fun heartFill(b: Buf, t: Double) {
     val fill = Mask().fill { x, y -> heart[x, y] && y >= level + 0.8 * sin(x * 0.9 - t / 70) }
     if (full && st(t, 350.0) % 2 == 0) fill.add(heartAt(12.0, 12.75, s + 0.6))
     b.shade(fill, 0.7)
-    b.put(8, 8, 1.0) // the shine on the glass
+    b.tint(Ink.RED) { x, y -> fill[x, y] } // the glass is red where it is full
+    b.ink(Ink.WHITE) { b.put(8, 8, 1.0) } // the shine on the glass
 }
 
 // --- heart, look 3: little hearts float up, swaying -----------------------------------------------------------------------
@@ -82,7 +83,7 @@ private fun heartsRise(b: Buf, t: Double) {
         val m = Mask()
         for (r in SMALL_HEART.indices) for (c in SMALL_HEART[r].indices) if (SMALL_HEART[r][c] == '#') m[x + c, y + r] = true
         b.off(Mask().fill { xx, yy -> m[xx, yy] || m[xx - 1, yy] || m[xx + 1, yy] || m[xx, yy - 1] })
-        b.shade(m, 0.75 * (if (q > 0.8) (1 - q) / 0.2 else 1.0), over = true)
+        b.ink(intArrayOf(Ink.RED, Ink.PINK, Ink.ROSE)[k % 3]) { b.shade(m, 0.75 * (if (q > 0.8) (1 - q) / 0.2 else 1.0), over = true) }
     }
 }
 
@@ -103,17 +104,19 @@ private fun record(b: Buf, t: Double) {
         // the label's mark goes round
         if (d < 3.6 && d > 1.2 && abs(((a - rot) % (2 * PI) + 3 * PI) % (2 * PI) - PI) < 0.5) v = 0.3
         if (d < 1) v = 0.0
-        b.put(x, y, v)
+        b.ink(if (d < 3.6) Ink.RED else Ink.VIOLET) { b.put(x, y, v) } // the label red, the grooves violet
     }
     if (t < 140) return
     // the tonearm comes over and sets down
     val on = t >= 400
-    b.shade(Mask().circle(21.0, 3.5, 1.4), 0.7)
+    b.ink(Ink.SILVER) { b.shade(Mask().circle(21.0, 3.5, 1.4), 0.7) }
     val nx = if (on) 16.0 else 19.5
     val ny = if (on) 8.0 else 10.5
     b.off(Mask().seg(21.0, 3.5, nx, ny, 2.0))
-    b.shade(Mask().seg(21.0, 3.5, nx, ny, 1.1), 0.85, over = true)
-    b.set(rnd(nx), rnd(ny), 1.0)
+    b.ink(Ink.SILVER) {
+        b.shade(Mask().seg(21.0, 3.5, nx, ny, 1.1), 0.85, over = true)
+        b.set(rnd(nx), rnd(ny), 1.0)
+    }
 }
 
 // --- note, look 3: notes march along a staff ------------------------------------------------------------------------------
@@ -121,7 +124,7 @@ private fun record(b: Buf, t: Double) {
 private val STAFF_NOTES = intArrayOf(0, 2, 4, 1, 3, 5, 2, 4, 0, 3)
 
 private fun staff(b: Buf, t: Double) {
-    for (k in 0 until 5) for (x in 0 until 25) b.put(x, 7 + k * 3, 0.14)
+    b.ink(Ink.SILVER) { for (k in 0 until 5) for (x in 0 until 25) b.put(x, 7 + k * 3, 0.14) }
     if (t < 140) return
     val run = st(t, 70.0)
     for ((i, p) in STAFF_NOTES.withIndex()) {
@@ -131,7 +134,7 @@ private fun staff(b: Buf, t: Double) {
         val head = Mask().ellipse(x.toDouble(), hy.toDouble(), 1.9, 1.3)
         for (y in hy - 7..hy - 1) head[x + 2, y] = true
         b.off(Mask().ellipse(x.toDouble(), hy.toDouble(), 2.6, 2.0))
-        b.shade(head, 0.75, over = true)
+        b.ink(intArrayOf(Ink.VIOLET, Ink.PINK, Ink.CYAN)[i % 3]) { b.shade(head, 0.75, over = true) }
     }
 }
 
@@ -141,14 +144,14 @@ private fun fullMoon(b: Buf, t: Double) {
     val moon = Mask().circle(12.0, 12.0, 8.6 * pop(t))
     val craters = Mask().circle(9.0, 10.0, 1.6).circle(14.5, 15.0, 2.0).circle(15.0, 8.0, 1.0)
     b.shade(moon, 0.7)
-    if (t >= 140) for (i in craters.m.indices) if (craters.m[i] && moon.m[i]) b.a[i] = (b.a[i] * 0.55f)
+    if (t >= 140) for (i in craters.m.indices) if (craters.m[i] && moon.m[i]) { b.a[i] = (b.a[i] * 0.55f); b.c[i] = CRATER }
     // clouds drift across in front, a cell at a time
     run {
         val cx = 28.0 - st(t, 55.0) % 40
         val cy = 16.0
         val c = Mask().circle(cx - 3, cy + 0.5, 2.0).circle(cx, cy - 0.5, 2.8).circle(cx + 3, cy + 0.5, 2.2).fill { x, y -> abs(x - cx) <= 5 && y in cy.toInt()..cy.toInt() + 2 }
         b.off(Mask().fill { x, y -> c[x, y] || c[x - 1, y] || c[x + 1, y] || c[x, y - 1] || c[x, y + 1] })
-        b.shade(c, 0.45, over = true)
+        b.ink(Ink.SKY) { b.shade(c, 0.45, over = true) }
     }
 }
 
@@ -169,7 +172,7 @@ private fun sleepyMoon(b: Buf, t: Double) {
         val q = ((t - 140) / 900 + k / 3.0) % 1.0
         val x = 15 + rnd(q * 5)
         val y = 10 - rnd(q * 8)
-        b.sprite(Z, x, y, 0.4 + 0.5 * (1 - q))
+        b.ink(Ink.SKY) { b.sprite(Z, x, y, 0.4 + 0.5 * (1 - q)) }
     }
 }
 
@@ -179,16 +182,16 @@ private fun bigEye(b: Buf, t: Double) {
     val s = pop(t)
     val blink = t in 1050.0..1180.0
     val eye = Mask().fill { x, y -> abs(y - 12.0) <= 7.0 * s * (1 - ((x - 12.0) / (11.0 * s)).pow(2)) && abs(x - 12.0) <= 11.0 * s }
-    if (blink) { for (x in 2..22) b.put(x, 12, 0.8); for (x in intArrayOf(6, 10, 14, 18)) b.put(x, 13, 0.5); return }
+    if (blink) { b.ink(Ink.SKIN) { for (x in 2..22) b.put(x, 12, 0.8); for (x in intArrayOf(6, 10, 14, 18)) b.put(x, 13, 0.5) }; return }
     val (lx, ly) = when { t < 450 -> 0.0 to 0.0; t < 750 -> -3.5 to -1.0; t < 1050 -> 3.5 to 0.5; else -> 0.0 to 0.0 }
     val iris = Mask().circle(12 + lx, 12 + ly, 4.2).fill { _, _ -> false }.also { m -> for (i in eye.m.indices) if (eye.m[i] && hypot(i % 25 - 12 - lx, i / 25 - 12 - ly) <= 4.2) m.m[i] = true }
     val pupil = Mask().circle(12 + lx, 12 + ly, 2.0)
     // the white, the iris a ring of light, the pupil dark with a catchlight
     val white = Mask().fill { x, y -> eye[x, y] && !iris[x, y] }
-    b.shade(white, 0.55)
+    b.ink(Ink.WHITE) { b.shade(white, 0.55) }
     iris.cut(pupil)
-    b.shade(iris, 0.85, pupil, over = true)
-    if (t >= 140) b.set(rnd(12 + lx - 1), rnd(12 + ly - 1), 1.0)
+    b.ink(Ink.BLUE) { b.shade(iris, 0.85, pupil, over = true) }
+    if (t >= 140) b.ink(Ink.WHITE) { b.set(rnd(12 + lx - 1), rnd(12 + ly - 1), 1.0) }
 }
 
 // --- eyes, look 3: sunglasses come down, a glint --------------------------------------------------------------------------
@@ -200,11 +203,11 @@ private fun shades(b: Buf, t: Double) {
         .rect(10, y0, 14, y0)
     b.shade(glasses, 0.6)
     // a smirk under them once they are on
-    if (t >= 500) for ((x, y) in listOf(9 to 20, 10 to 20, 11 to 20, 12 to 20, 13 to 20, 14 to 19, 15 to 18)) b.put(x, y, 0.7)
+    if (t >= 500) b.ink(Ink.RED) { for ((x, y) in listOf(9 to 20, 10 to 20, 11 to 20, 12 to 20, 13 to 20, 14 to 19, 15 to 18)) b.put(x, y, 0.7) }
     // the glint runs across the lenses once they are on
     if (t >= 600) {
         val g = 2 + (t - 600) / 25
-        for (y in y0..y0 + 5) for (x in 0 until 25) if (glasses[x, y] && abs(x + (y - y0) - g) < 1) b.set(x, y, 1.0)
+        b.ink(Ink.WHITE) { for (y in y0..y0 + 5) for (x in 0 until 25) if (glasses[x, y] && abs(x + (y - y0) - g) < 1) b.set(x, y, 1.0) }
     }
 }
 
@@ -221,11 +224,11 @@ private fun laugh(b: Buf, t: Double) {
     }
     face.cut(holes)
     b.shade(face, 0.6, holes)
-    if (t >= 140) for (x in 10..14) b.put(x, 18 + dy, 0.5) // the tongue
+    if (t >= 140) b.ink(Ink.RED) { for (x in 10..14) b.put(x, 18 + dy, 0.5) } // the tongue
     // tears of joy fly off both sides
     if (t >= 500) for (s in intArrayOf(-1, 1)) {
         val q = ((t - 500) % 500) / 500
-        b.put(12 + s * (9 + rnd(q * 3)), 9 + dy + rnd(q * q * 6) - 1, 0.9 * (1 - q))
+        b.ink(Ink.CYAN) { b.put(12 + s * (9 + rnd(q * 3)), 9 + dy + rnd(q * q * 6) - 1, 0.9 * (1 - q)) }
     }
 }
 
@@ -242,5 +245,5 @@ private fun inLove(b: Buf, t: Double) {
     val sockets = Mask().fill { x, y -> eyes[x, y] || eyes[x - 1, y] || eyes[x + 1, y] || eyes[x, y - 1] || eyes[x, y + 1] }
     face.cut(holes).cut(sockets)
     b.shade(face, 0.55, Mask().add(holes).add(sockets))
-    b.shade(eyes, 0.85)
+    b.ink(Ink.RED) { b.shade(eyes, 0.85) }
 }

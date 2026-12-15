@@ -87,6 +87,28 @@ private fun Buf.sprite2(rows: List<String>, x0: Int, y0: Int, v: Double, sc: Int
     for (r in rows.indices) for (k in rows[r].indices) if (rows[r][k] == '#') for (i in 0 until sc) for (j in 0 until sc) put(x0 + k * sc + j, y0 + r * sc + i, v)
 }
 
+/** A small picture with a colour for every cell of it: [rgb] by row and column. */
+private inline fun Buf.sprite(rows: List<String>, x0: Int, y0: Int, v: Double, rgb: (r: Int, k: Int) -> Int) {
+    for (r in rows.indices) for (k in rows[r].indices) if (rows[r][k] == '#') ink(rgb(r, k)) { put(x0 + k, y0 + r, v) }
+}
+
+/** The colour of a flame where it is [v] hot (0..1): red at its tips, orange, yellow in the middle. */
+private fun heat(v: Double): Int {
+    val low = v < 0.55
+    val k = clamp(if (low) (v - 0.25) / 0.3 else (v - 0.55) / 0.25, 0.0, 1.0).toFloat()
+    return Ink.mix(if (low) Ink.RED else Ink.ORANGE, 1 - k, if (low) Ink.ORANGE else Ink.YELLOW, k)
+}
+
+private val HEARTS3 = intArrayOf(Ink.RED, Ink.PINK, Ink.ROSE)
+private val NOTES3 = intArrayOf(Ink.VIOLET, Ink.PINK, Ink.CYAN)
+
+/** The first letter of a column of the digital rain, the brightest: a green so light it is nearly white. */
+private const val CODE_HEAD = 0xD2FFDC
+
+private val SPOTS = intArrayOf(Ink.MAGENTA, Ink.CYAN, Ink.YELLOW, Ink.GREEN)
+private val EYE_INKS = intArrayOf(Ink.BLUE, Ink.GREEN, Ink.BROWN)
+private val LAMPS = intArrayOf(Ink.RED, Ink.YELLOW, Ink.GREEN, Ink.BLUE)
+
 private fun heartIn(x: Int, y: Int, cx: Double, cy: Double, s: Double): Boolean {
     val px = (x - cx) / s
     val py = -(y - cy) / s
@@ -108,17 +130,17 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> decoNew2(pic, b, t)
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> decoNew3(pic, b, t)
         Pic.HEART -> for ((x, ph) in listOf(3 to 0, 10 to 470, 17 to 930)) {
-            b.sprite(HEART5, x, 24 - flr(((t + ph) % 1400) / 1400 * 9), 0.65)
+            b.ink(HEARTS3[x / 7]) { b.sprite(HEART5, x, 24 - flr(((t + ph) % 1400) / 1400 * 9), 0.65) }
         }
         Pic.STAR -> listOf(6 to 4, 18 to 3, 12 to 2, 5 to 19, 19 to 20, 12 to 22).forEachIndexed { i, (x, y) ->
-            b.plus(x, y, max(0.0, sin(t / 260 + i * 1.7)))
+            b.ink(if (i % 2 == 0) Ink.YELLOW else Ink.CREAM) { b.plus(x, y, max(0.0, sin(t / 260 + i * 1.7))) }
         }
         Pic.SUN -> for (c in Grid.RIM) {
             if ((c.y < 8 || c.y > 16) && (((c.angle / (2 * PI)) * 8 + t / 600) % 1 + 1) % 1 < 0.35) b.put(c.x, c.y, 0.75)
         }
         Pic.MOON -> {
             Grid.each { x, y -> if (y < 8 && hypot(x - 12.0, y - 4.0) <= 3.6 && hypot(x - 13.6, y - 3.2) > 3.0) b.put(x, y, 0.8) }
-            b.plus(5, 6, 0.5 + 0.5 * sin(t / 400)); b.plus(19, 5, 0.5 + 0.5 * sin(t / 400 + 2))
+            b.ink(Ink.YELLOW) { b.plus(5, 6, 0.5 + 0.5 * sin(t / 400)); b.plus(19, 5, 0.5 + 0.5 * sin(t / 400 + 2)) }
         }
         Pic.FIRE -> for (x in 0 until 25) {
             val h = 3 + 2.5 * (0.5 + 0.5 * sin(x * 0.8 + t * 0.012)) + 2 * hash(x * 7 + floor(t / 90))
@@ -126,7 +148,7 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             while (k <= h) {
                 val y = 24 - k
                 if (y < 17) break
-                b.put(x, y, (1 - k / (h + 1)) * 0.85)
+                b.ink(heat(1 - k / (h + 1))) { b.put(x, y, (1 - k / (h + 1)) * 0.85) }
                 k++
             }
         }
@@ -135,7 +157,7 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             b.put(x, y, 0.65); b.put(x, y - 1, 0.3)
         }
         Pic.SEA -> for (x in 0 until 25) {
-            b.put(x, 19 + rnd(1.3 * sin(x * 0.5 - t * 0.006)), 0.7)
+            b.ink(Ink.CYAN) { b.put(x, 19 + rnd(1.3 * sin(x * 0.5 - t * 0.006)), 0.7) }
             b.put(x, 22 + rnd(sin(x * 0.45 - t * 0.005 + 1.5)), 0.4)
         }
         Pic.LIGHT -> for (k in -2..2) {
@@ -146,23 +168,23 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             val blink = (t % 1300) > 1150
             val look = rnd(sin(t / 300))
             for (cx in intArrayOf(9, 15)) {
-                if (blink) { for (x in cx - 1..cx + 1) b.put(x, 4, 0.7); continue }
-                b.sprite(EYE3, cx - 1, 3, 0.6); b.put(cx + look, 4, 0.95)
+                if (blink) { b.ink(Ink.SKIN) { for (x in cx - 1..cx + 1) b.put(x, 4, 0.7) }; continue }
+                b.ink(Ink.WHITE) { b.sprite(EYE3, cx - 1, 3, 0.6) }; b.ink(Ink.BLUE) { b.put(cx + look, 4, 0.95) }
             }
         }
         Pic.PHONE -> {
             val j = buzz(t)
             b.sprite(PHONE3, 11 + j, 18, 0.75)
-            if (flr(t / 150) % 2 != 0) for (y in 19..21) { b.put(8 + j, y, 0.5); b.put(16 + j, y, 0.5) }
+            if (flr(t / 150) % 2 != 0) b.ink(Ink.YELLOW) { for (y in 19..21) { b.put(8 + j, y, 0.5); b.put(16 + j, y, 0.5) } }
         }
         Pic.CLOCK -> {
             Grid.each { x, y -> val d = hypot(x - 12.0, y - 20.5); if (y >= 17 && d >= 2.6 && d <= 3.4) b.put(x, y, 0.55) }
             val a = t * 0.008
-            b.line(12, 20, rnd(12 + 2 * cos(a)), rnd(20 + 2 * sin(a)), 0.85)
+            b.ink(Ink.RED) { b.line(12, 20, rnd(12 + 2 * cos(a)), rnd(20 + 2 * sin(a)), 0.85) }
         }
         Pic.CAR -> {
-            for (x in 0 until 25) if ((x + flr(t / 35)) % 5 < 3) b.put(x, 20, 0.6)
-            for (x in 0 until 25) b.put(x, 23, 0.3)
+            b.ink(Ink.YELLOW) { for (x in 0 until 25) if ((x + flr(t / 35)) % 5 < 3) b.put(x, 20, 0.6) }
+            b.ink(Ink.SILVER) { for (x in 0 until 25) b.put(x, 23, 0.3) }
         }
         Pic.SKY -> for ((y, ph) in listOf(2 to 0, 5 to 900)) {
             val x = -5 + flr(((t + ph) * 0.012) % 32)
@@ -172,26 +194,27 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
         Pic.SKULL -> b.sprite(SKULL5, 10, 19, 0.7)
         Pic.CROWN -> {
             b.sprite(CROWN5, 10, 4, 0.85)
-            b.put(10 + 2 * (flr(t / 200) % 3), 3, 1.0)
+            val gem = flr(t / 200) % 3
+            b.ink(intArrayOf(Ink.RED, Ink.CYAN, Ink.GREEN)[gem]) { b.put(10 + 2 * gem, 3, 1.0) }
         }
         Pic.BOLT -> if (hash(floor(t / 70)) > 0.25) b.sprite(BOLT3, 11, 1, 0.85)
         Pic.SMILE -> {}
         Pic.FLOWER -> intArrayOf(4, 11, 18).forEachIndexed { i, x ->
-            b.sprite(FLOWER3, x, 19 + (if (sin(t / 250 + i * 2) > 0.6) 1 else 0), 0.75)
-            b.put(x + 1, 22, 0.5); b.put(x + 1, 23, 0.5)
+            b.ink(intArrayOf(Ink.RED, Ink.YELLOW, Ink.PINK)[i]) { b.sprite(FLOWER3, x, 19 + (if (sin(t / 250 + i * 2) > 0.6) 1 else 0), 0.75) }
+            b.ink(Ink.GREEN) { b.put(x + 1, 22, 0.5); b.put(x + 1, 23, 0.5) }
         }
-        Pic.HOME -> b.sprite(HOME5, 10, 2, 0.7)
+        Pic.HOME -> b.sprite(HOME5, 10, 2, 0.7) { r, _ -> if (r < 3) Ink.RED else Ink.CREAM } // a red roof, light walls
         Pic.SNOW -> intArrayOf(3, 8, 13, 18, 21).forEachIndexed { i, x ->
             val y = flr((t * 7 / 1000 + hash(i + 20) * 30) % 30) - 3
             b.sprite(FLAKE3, x - 1 + rnd(sin(t / 500 + i)), y, 0.6)
         }
         Pic.NOTE -> for ((x, ph) in listOf(4 to 0, 11 to 300, 18 to 600)) {
             val hop = rnd(1.5 * abs(sin((t + ph) / 230)))
-            b.sprite(NOTE5, x, 19 - hop, 0.7); b.sprite(NOTE5, x + 1, 1 + hop, 0.5)
+            b.ink(NOTES3[x / 7]) { b.sprite(NOTE5, x, 19 - hop, 0.7); b.sprite(NOTE5, x + 1, 1 + hop, 0.5) }
         }
         Pic.MONEY -> intArrayOf(4, 9, 15, 20).forEachIndexed { i, x ->
             val y = flr((t * 12 / 1000 + hash(i + 9) * 30) % 30) - 3
-            b.sprite(COIN3, x - 1, y, 0.6)
+            b.ink(Ink.YELLOW) { b.sprite(COIN3, x - 1, y, 0.6) }
         }
         Pic.BOOM, Pic.BLOOD -> {} // no decoration in the prototype
         // hearts sink instead of rising
@@ -203,7 +226,7 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             Grid.each { x, y ->
                 if (y > 7) return@each
                 val e = ((x - 12) / 5.4).pow(2) + ((y - 4 - by) / 2.2).pow(2)
-                if (e <= 1 && e >= 0.42) b.put(x, y, 0.85)
+                if (e <= 1 && e >= 0.42) b.ink(Ink.YELLOW) { b.put(x, y, 0.85) }
             }
         }
         Pic.DEVIL -> { // horns on the word, a tail with an arrow under it
@@ -213,7 +236,7 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             b.sprite(ARROW3, 17, ty(17) - 1, 0.85)
         }
         Pic.CAT -> { // ears on the word, a tail wags under it
-            b.sprite(EAR5, 4, 5, 0.8); b.sprite(EAR5, 16, 5, 0.8)
+            for (x in intArrayOf(4, 16)) b.sprite(EAR5, x, 5, 0.8) { r, k -> if (r > 0 && k == 2) Ink.PINK else Ink.ORANGE }
             val sw = rnd(2 * sin(t / 220))
             b.line(12, 18, 12 + sw, 21, 0.7); b.line(12 + sw, 21, 12 + sw + (if (sw >= 0) 2 else -2), 23, 0.7)
         }
@@ -223,9 +246,9 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
         }
         Pic.ROCKET -> { // a small rocket crosses the top, stars under the word
             val x = -8 + flr((t * 0.022) % 40)
-            b.sprite(ROCKET5, x, 3, 0.85)
-            for (j in 1..3) b.put(x - j, 4, (0.7 - j * 0.18) * (0.6 + 0.4 * hash(j + flr(t / 70))))
-            listOf(6 to 20, 13 to 21, 19 to 19).forEachIndexed { i, (sx, sy) -> b.plus(sx, sy, max(0.0, sin(t / 240 + i * 2.1))) }
+            b.sprite(ROCKET5, x, 3, 0.85) { _, k -> if (k == 0 || k == 4) Ink.RED else Ink.SILVER } // red fins and nose
+            b.ink(Ink.ORANGE) { for (j in 1..3) b.put(x - j, 4, (0.7 - j * 0.18) * (0.6 + 0.4 * hash(j + flr(t / 70)))) }
+            b.ink(Ink.YELLOW) { listOf(6 to 20, 13 to 21, 19 to 19).forEachIndexed { i, (sx, sy) -> b.plus(sx, sy, max(0.0, sin(t / 240 + i * 2.1))) } }
         }
         Pic.GLOBE -> { // a little globe turns over the word
             Grid.each { x, y ->
@@ -234,14 +257,16 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
                 if (dist >= 2.9 && dist <= 3.7) b.put(x, y, 0.75)
             }
             val mx = 3 * sin(t / 350)
-            for (y in 1..7) b.put(12 + rnd(mx * sqrt(max(0.0, 1 - ((y - 4) / 3.3).pow(2)))), y, 0.5)
-            for (x in 9..15) b.put(x, 4, 0.4)
+            b.ink(Ink.GREEN) {
+                for (y in 1..7) b.put(12 + rnd(mx * sqrt(max(0.0, 1 - ((y - 4) / 3.3).pow(2)))), y, 0.5)
+                for (x in 9..15) b.put(x, 4, 0.4)
+            }
         }
         Pic.GAME -> { // an invader marches over the word, a cannon shoots from below
             val st = flr(t / 250)
             b.sprite(if (st % 2 != 0) INVADER_A else INVADER_B, 6 + MARCH[st % 12], 2, 0.8)
-            b.sprite(CANNON3, 11, 22, 0.7)
-            b.put(12, 21 - flr(t / 90) % 4, 0.9)
+            b.ink(Ink.CYAN) { b.sprite(CANNON3, 11, 22, 0.7) }
+            b.ink(Ink.YELLOW) { b.put(12, 21 - flr(t / 90) % 4, 0.9) }
         }
         Pic.CODE -> for (x in 1 until 25 step 3) { // digital rain above and below the word
             val sp = 9 + hash(x + 3) * 9
@@ -249,19 +274,19 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
             for (j in 0 until 4) {
                 val y = head - j
                 if (y > 7 && y < 17) continue
-                b.put(x, y, if (j != 0) 0.55 - j * 0.13 else 0.85)
+                b.ink(if (j == 0) CODE_HEAD else Ink.GREEN) { b.put(x, y, if (j != 0) 0.55 - j * 0.13 else 0.85) }
             }
         }
         Pic.TREE -> { // two garlands, the lamps blink in turn
             val ph = flr(t / 280) % 2
             GARLAND.forEachIndexed { i, sag ->
-                b.put(4 + i * 2, 3 + sag, if (i % 2 == ph) 0.95 else 0.3); b.put(4 + i * 2, 21 - sag, if (i % 2 != ph) 0.95 else 0.3)
+                b.ink(LAMPS[i % 4]) { b.put(4 + i * 2, 3 + sag, if (i % 2 == ph) 0.95 else 0.3); b.put(4 + i * 2, 21 - sag, if (i % 2 != ph) 0.95 else 0.3) }
             }
         }
         Pic.GIFT -> for (i in 0 until 12) { // confetti
             val y = flr((t * (5 + hash(i) * 6) / 1000 + hash(i + 30) * 26) % 26) - 1
             if (y > 7 && y < 17) continue
-            b.put(1 + flr(hash(i + 60) * 23) + rnd(sin(t / 300 + i)), y, 0.35 + 0.6 * hash(i * 3 + flr(t / 160)))
+            b.ink(Ink.any(i)) { b.put(1 + flr(hash(i + 60) * 23) + rnd(sin(t / 300 + i)), y, 0.35 + 0.6 * hash(i * 3 + flr(t / 160))) }
         }
         Pic.RADAR -> { // a beam runs round the rim, two blips answer
             val n = Grid.RIM.size
@@ -270,31 +295,31 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
                 val c = Grid.RIM[(head - j + n) % n]
                 if (c.y < 8 || c.y > 16) b.put(c.x, c.y, 0.9 * (1 - j / 12.0))
             }
-            if (flr(t / 300) % 2 != 0) { b.plus(8, 4, 0.8); b.plus(16, 20, 0.8) }
+            if (flr(t / 300) % 2 != 0) b.ink(Ink.RED) { b.plus(8, 4, 0.8); b.plus(16, 20, 0.8) }
         }
         Pic.SMOKE -> { // wisps rise over the word, a cigarette glows under it
             for ((x0, ph) in listOf(6 to 0, 12 to 2, 18 to 4)) for (y in 0..7) b.put(x0 + rnd(1.4 * sin(y * 0.9 + t / 260 + ph)), y, 0.15 + 0.07 * y)
-            for (x in 6..15) b.put(x, 20, if (x <= 7) 0.3 else 0.55)
-            b.put(16, 20, 0.6 + 0.4 * hash(floor(t / 120)))
+            for (x in 6..15) b.ink(if (x <= 7) Ink.ORANGE else Ink.WHITE) { b.put(x, 20, if (x <= 7) 0.3 else 0.55) }
+            b.ink(Ink.RED) { b.put(16, 20, 0.6 + 0.4 * hash(floor(t / 120))) }
         }
         Pic.GLASS -> { // two glasses clink over the word, bubbles rise under it
             val c = if ((t % 700) < 150) 1 else 0
-            b.sprite(GOBLET3, 8 + c, 2, 0.8); b.sprite(GOBLET3, 14 - c, 2, 0.8)
-            if (c != 0) { b.put(12, 1, 1.0); b.put(12, 2, 0.6) }
+            for (x in intArrayOf(8 + c, 14 - c)) b.sprite(GOBLET3, x, 2, 0.8) { r, _ -> if (r == 1) Ink.ROSE else Ink.ICE } // wine in clear glass
+            if (c != 0) b.ink(Ink.YELLOW) { b.put(12, 1, 1.0); b.put(12, 2, 0.6) }
             for (i in 0 until 5) b.put(4 + i * 4 + rnd(sin(t / 200 + i)), 24 - flr((t * 6 / 1000 + hash(i + 5) * 8) % 8), 0.6)
         }
         Pic.DOG -> { // a bone over the word, paw prints walk under it
-            b.sprite(BONE7, 9 + rnd(sin(t / 200)), 3, 0.8)
+            b.ink(Ink.WHITE) { b.sprite(BONE7, 9 + rnd(sin(t / 200)), 3, 0.8) }
             val st = flr(t / 350) % 2
             b.sprite(PAW5, if (st != 0) 15 else 5, if (st != 0) 20 else 19, 0.65)
         }
         Pic.BFLY -> { // two butterflies flutter about
             b.sprite(BFLY3[flr(t / 140) % 2], 5 + rnd(3 * sin(t / 500)), 3 + rnd(sin(t / 310)), 0.8)
-            b.sprite(BFLY3[flr(t / 140 + 1) % 2], 17 - rnd(3 * sin(t / 430)), 20 + rnd(sin(t / 270)), 0.6)
+            b.ink(Ink.CYAN) { b.sprite(BFLY3[flr(t / 140 + 1) % 2], 17 - rnd(3 * sin(t / 430)), 20 + rnd(sin(t / 270)), 0.6) }
         }
         Pic.GEM -> {
             b.sprite(GEM5, 10, 2, 0.8)
-            GEM_SPARKS.forEachIndexed { i, (x, y) -> b.plus(x, y, max(0.0, sin(t / 200 + i * 1.6))) }
+            b.ink(Ink.WHITE) { GEM_SPARKS.forEachIndexed { i, (x, y) -> b.plus(x, y, max(0.0, sin(t / 200 + i * 1.6))) } }
         }
         Pic.LIPS -> { // kisses light up in turn
             val n = flr(t / 400) % 3
@@ -302,55 +327,57 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
         }
         Pic.PLANE -> { // it crosses over the word, clouds under it
             val x = -6 + flr((t * 0.02) % 38)
-            b.sprite(PLANE5, x, 2, 0.85)
-            for (j in 1..3) b.put(x - j * 2, 4, 0.5 - j * 0.12)
+            b.ink(Ink.WHITE) {
+                b.sprite(PLANE5, x, 2, 0.85)
+                for (j in 1..3) b.put(x - j * 2, 4, 0.5 - j * 0.12)
+            }
             b.sprite(CLOUD4, 4, 20, 0.35); b.sprite(CLOUD4, 15, 21, 0.35)
         }
         Pic.COFFEE -> { // steam over the word, a cup under it
-            for ((x0, ph) in listOf(9 to 0, 15 to 2)) for (y in 1..6) b.put(x0 + rnd(sin(y * 1.1 + t / 250 + ph)), y, 0.2 + 0.08 * y)
-            b.sprite(CUP6, 9, 19, 0.7)
+            for ((x0, ph) in listOf(9 to 0, 15 to 2)) for (y in 1..6) b.ink(Ink.SILVER) { b.put(x0 + rnd(sin(y * 1.1 + t / 250 + ph)), y, 0.2 + 0.08 * y) }
+            b.sprite(CUP6, 9, 19, 0.7) { r, _ -> if (r == 0) Ink.BROWN else Ink.CREAM } // coffee in a light cup
         }
         Pic.CAMERA -> {
-            b.sprite(CAMERA6, 9, 2, 0.75)
-            if (t % 700 < 130) b.plus(18, 3, 1.0)
+            b.sprite(CAMERA6, 9, 2, 0.75) { r, k -> if (r == 2 && k in 2..3) Ink.CYAN else Ink.SILVER } // the lens blue
+            if (t % 700 < 130) b.ink(Ink.YELLOW) { b.plus(18, 3, 1.0) }
         }
         Pic.DICE -> { // two dice tumble
             val n = flr(t / 300)
-            b.sprite(DICE5[n % 3], 4, 2, 0.75); b.sprite(DICE5[(n + 1) % 3], 16, 18, 0.6)
+            b.ink(Ink.WHITE) { b.sprite(DICE5[n % 3], 4, 2, 0.75) }; b.ink(Ink.RED) { b.sprite(DICE5[(n + 1) % 3], 16, 18, 0.6) }
         }
         Pic.INF -> { // a small sign over the word, a light runs round it
             fun q(a: Double): Pair<Int, Int> { val sn = sin(a); val c = cos(a); val k = 1 + sn * sn; return rnd(12 + 7 * c / k) to rnd(4 + 7 * sn * c / k) }
-            for (i in 0 until 40) { val (x, y) = q(i / 40.0 * 2 * PI); b.put(x, y, 0.35) }
+            b.ink(Ink.VIOLET) { for (i in 0 until 40) { val (x, y) = q(i / 40.0 * 2 * PI); b.put(x, y, 0.35) } }
             for (j in 0 until 8) { val (x, y) = q(t * 0.006 - j * 0.12); b.put(x, y, 0.95 - j * 0.08) }
         }
         Pic.MAIL -> b.sprite(MAIL5, -6 + flr((t * 0.018) % 38), 2 + rnd(sin(t / 180)), 0.8) // an envelope flies over the word
         Pic.WISH -> { // a star falls across the top, sparkles under the word
             val x = -3 + flr((t * 0.02) % 32)
             val y = 1 + rnd((x + 3) * 0.15)
-            for (j in 1..4) b.put(x - j, y - rnd(j * 0.15), 0.6 - j * 0.12)
+            b.ink(Ink.ORANGE) { for (j in 1..4) b.put(x - j, y - rnd(j * 0.15), 0.6 - j * 0.12) }
             b.plus(x, y, 0.95)
-            b.plus(6, 20, max(0.0, sin(t / 220))); b.plus(18, 21, max(0.0, sin(t / 220 + 2)))
+            b.ink(Ink.SKY) { b.plus(6, 20, max(0.0, sin(t / 220))); b.plus(18, 21, max(0.0, sin(t / 220 + 2))) }
         }
         Pic.SAD -> { // a sad face over the word, a tear runs down
             b.sprite(FROWN5, 10, 1, 0.75)
-            b.put(11, 2 + flr((t % 900) / 900 * 5), 0.7)
+            b.ink(Ink.CYAN) { b.put(11, 2 + flr((t % 900) / 900 * 5), 0.7) }
         }
         Pic.ALONE -> { // a small figure under the word, one star over it
-            b.plus(12, 3, 0.4 + 0.4 * sin(t / 400))
+            b.ink(Ink.YELLOW) { b.plus(12, 3, 0.4 + 0.4 * sin(t / 400)) }
             b.sprite(FIG3, 11 + flr(t / 800) % 2, 18, 0.75)
             for (x in 6..18) b.put(x, 22, 0.25)
         }
         Pic.EAR -> { // headphones on the word, a sound wave under it
-            Grid.each { x, y -> if (y <= 7) { val d = hypot(x - 12.0, y - 8.0); if (d >= 6.3 && d <= 7.3) b.put(x, y, 0.7) } }
-            for (y in 5..7) { b.put(4, y, 0.85); b.put(5, y, 0.85); b.put(19, y, 0.85); b.put(20, y, 0.85) }
-            for (x in 4..20) b.put(x, 20 + rnd(1.5 * sin(x * 0.9 - t * 0.015)), 0.5)
+            Grid.each { x, y -> if (y <= 7) { val d = hypot(x - 12.0, y - 8.0); if (d >= 6.3 && d <= 7.3) b.ink(Ink.SILVER) { b.put(x, y, 0.7) } } }
+            b.ink(Ink.RED) { for (y in 5..7) { b.put(4, y, 0.85); b.put(5, y, 0.85); b.put(19, y, 0.85); b.put(20, y, 0.85) } }
+            b.ink(Ink.CYAN) { for (x in 4..20) b.put(x, 20 + rnd(1.5 * sin(x * 0.9 - t * 0.015)), 0.5) }
         }
         Pic.DISCO -> { // a mirror ball turns over the word, spots of light dance under it
-            b.put(12, 0, 0.4); b.put(12, 1, 0.4)
+            b.ink(Ink.SILVER) { b.put(12, 0, 0.4); b.put(12, 1, 0.4) }
             val sh = flr(t / 120)
             val st = flr(t / 200)
-            Grid.each { x, y -> if (y <= 7 && hypot(x - 12.0, y - 4.5) <= 2.6) b.put(x, y, if ((x + y + sh) % 2 != 0) 0.9 else 0.35) }
-            for (k in 0 until 4) b.put(4 + flr(hash(st * 5 + k) * 17), 18 + flr(hash(st * 3 + k + 40) * 5), 0.75)
+            Grid.each { x, y -> if (y <= 7 && hypot(x - 12.0, y - 4.5) <= 2.6) b.ink(Ink.SILVER) { b.put(x, y, if ((x + y + sh) % 2 != 0) 0.9 else 0.35) } }
+            for (k in 0 until 4) b.ink(SPOTS[k]) { b.put(4 + flr(hash(st * 5 + k) * 17), 18 + flr(hash(st * 3 + k + 40) * 5), 0.75) }
         }
     }
 }
@@ -360,66 +387,66 @@ private fun decoVar(pic: Pic, pv: Int, b: Buf, t: Double) {
     when ("${pic.name}$pv") {
         "HEART1" -> { // hearts in the four corners light up crosswise
             val on = flr(t / 350) % 2
-            for ((x, y, k) in listOf(Triple(3, 2, 0), Triple(17, 2, 1), Triple(3, 18, 1), Triple(17, 18, 0))) b.sprite(HEART5, x, y, if (k == on) 0.85 else 0.3)
+            for ((x, y, k) in listOf(Triple(3, 2, 0), Triple(17, 2, 1), Triple(3, 18, 1), Triple(17, 18, 0))) b.ink(if (k == 0) Ink.RED else Ink.PINK) { b.sprite(HEART5, x, y, if (k == on) 0.85 else 0.3) }
         }
         "HEART2" -> { // Cupid's arrow flies through a heart over the word
             b.sprite(HEART5, 10, 1, 0.75)
             val ax = -4 + flr((t * 0.025) % 34)
-            for (j in 1..6) b.put(ax - j, 3, 0.55)
-            b.put(ax, 3, 0.95); b.put(ax - 1, 2, 0.7); b.put(ax - 1, 4, 0.7); b.put(ax - 6, 2, 0.5); b.put(ax - 6, 4, 0.5)
-            b.sprite(HEART5, 5, 19, 0.35); b.sprite(HEART5, 15, 19, 0.35)
+            b.ink(Ink.AMBER) { for (j in 1..6) b.put(ax - j, 3, 0.55) }
+            b.ink(Ink.SILVER) { b.put(ax, 3, 0.95); b.put(ax - 1, 2, 0.7); b.put(ax - 1, 4, 0.7); b.put(ax - 6, 2, 0.5); b.put(ax - 6, 4, 0.5) }
+            b.ink(Ink.PINK) { b.sprite(HEART5, 5, 19, 0.35); b.sprite(HEART5, 15, 19, 0.35) }
         }
         "NOTE1" -> { // a note bobs over the word, an equaliser jumps under it
             b.sprite(NOTE5, 11, 1 + rnd(abs(sin(t / 230))), 0.75)
-            for (x in 4..20 step 2) { val h = 1 + rnd(4 * abs(sin(t / 180 + x * 0.7))); for (k in 0 until h) b.put(x, 23 - k, 0.6) }
+            for (x in 4..20 step 2) { val h = 1 + rnd(4 * abs(sin(t / 180 + x * 0.7))); for (k in 0 until h) b.ink(if (k < 2) Ink.GREEN else if (k < 4) Ink.YELLOW else Ink.RED) { b.put(x, 23 - k, 0.6) } }
         }
         "NOTE2" -> { // notes run along a stave, to the left over the word, to the right under it
-            for (y in intArrayOf(2, 4, 6, 18, 20, 22)) for (x in 0 until 25) b.put(x, y, 0.15)
+            for (y in intArrayOf(2, 4, 6, 18, 20, 22)) b.ink(Ink.SILVER) { for (x in 0 until 25) b.put(x, y, 0.15) }
             for (k in 0 until 3) {
                 val p = flr((t * 0.012 + k * 11) % 33)
-                b.sprite(NOTE5, 25 - p, 2 + k % 2, 0.8); b.sprite(NOTE5, p - 4, 18 + (k + 1) % 2, 0.6)
+                b.ink(NOTES3[k]) { b.sprite(NOTE5, 25 - p, 2 + k % 2, 0.8); b.sprite(NOTE5, p - 4, 18 + (k + 1) % 2, 0.6) }
             }
         }
         "MOON1" -> { // stars twinkle, now and then one falls
-            listOf(4 to 5, 20 to 4, 12 to 2, 7 to 20, 18 to 21, 12 to 23).forEachIndexed { i, (x, y) -> b.plus(x, y, max(0.0, sin(t / 300 + i * 1.3))) }
+            listOf(4 to 5, 20 to 4, 12 to 2, 7 to 20, 18 to 21, 12 to 23).forEachIndexed { i, (x, y) -> b.ink(if (i % 2 == 0) Ink.YELLOW else Ink.SKY) { b.plus(x, y, max(0.0, sin(t / 300 + i * 1.3))) } }
             val q = (t % 1600) / 600
             if (q < 1) { val x = 3 + rnd(q * 18); val y = 1 + rnd(q * 5); for (j in 0 until 4) b.put(x - j, y - rnd(j * 0.3), 0.9 - j * 0.2) }
         }
         "MOON2" -> { // asleep: z's float up over the word, a small moon under it
-            for (k in 0 until 3) { val p = ((t + k * 500) % 1500) / 1500; b.sprite(Z4, 13 + k * 2 + rnd(p * 2), 4 - flr(p * 4), 0.85 * (1 - p)) }
+            for (k in 0 until 3) { val p = ((t + k * 500) % 1500) / 1500; b.ink(Ink.SKY) { b.sprite(Z4, 13 + k * 2 + rnd(p * 2), 4 - flr(p * 4), 0.85 * (1 - p)) } }
             Grid.each { x, y -> if (y > 17 && hypot(x - 12.0, y - 21.0) <= 3.2 && hypot(x - 13.4, y - 20.2) > 2.6) b.put(x, y, 0.6) }
         }
-        "EYES1" -> if (t % 1700 > 1550) { for (x in 7..17) b.put(x, 4, 0.7) } else { // one big eye over the word looks left and right, blinks
-            Grid.each { x, y -> if (y <= 7) { val e = ((x - 12) / 5.5).pow(2) + ((y - 4) / 2.6).pow(2); if (e <= 1 && e >= 0.45) b.put(x, y, 0.65) } }
+        "EYES1" -> if (t % 1700 > 1550) b.ink(Ink.SKIN) { for (x in 7..17) b.put(x, 4, 0.7) } else { // one big eye over the word looks left and right, blinks
+            Grid.each { x, y -> if (y <= 7) { val e = ((x - 12) / 5.5).pow(2) + ((y - 4) / 2.6).pow(2); if (e <= 1 && e >= 0.45) b.ink(Ink.WHITE) { b.put(x, y, 0.65) } } }
             val px = 12 + rnd(2.5 * sin(t / 350))
-            for (x in px - 1..px) for (y in 3..4) b.put(x, y, 0.95)
+            b.ink(Ink.BLUE) { for (x in px - 1..px) for (y in 3..4) b.put(x, y, 0.95) }
         }
         "EYES2" -> listOf(4 to 4, 10 to 2, 16 to 3, 19 to 6, 6 to 19, 13 to 21, 18 to 19).forEachIndexed { i, (x, y) -> // eyes open and shut all round the word
-            if (hash(flr(t / 400) * 7 + i) > 0.3) { b.sprite(EYE3, x - 1, y - 1, 0.55); b.put(x, y, 0.95) } else for (k in -1..1) b.put(x + k, y, 0.45)
+            if (hash(flr(t / 400) * 7 + i) > 0.3) { b.ink(Ink.WHITE) { b.sprite(EYE3, x - 1, y - 1, 0.55) }; b.ink(EYE_INKS[i % 3]) { b.put(x, y, 0.95) } } else b.ink(Ink.SKIN) { for (k in -1..1) b.put(x + k, y, 0.45) }
         }
         "SMILE1" -> listOf(3 to 2, 17 to 3, 10 to 19).forEachIndexed { i, (x, y) -> b.sprite(SMILE5, x, y + rnd(sin(t / 200 + i * 2)), 0.8) } // little smileys bob
         "SMILE2" -> { // "ха" laughs in turn above and below
             val n = flr(t / 300) % 3
-            listOf(4 to 2, 13 to 2, 9 to 19).forEachIndexed { i, (x, y) -> Small.draw(b, "ХА", x, y, if (i == n) 0.9 else 0.3) }
+            listOf(4 to 2, 13 to 2, 9 to 19).forEachIndexed { i, (x, y) -> b.ink(intArrayOf(Ink.YELLOW, Ink.ORANGE, Ink.PINK)[i]) { Small.draw(b, "ХА", x, y, if (i == n) 0.9 else 0.3) } }
         }
         "FIRE1" -> for (i in 0 until 10) { // embers rise past the word, flickering
             val p = (t * (0.006 + hash(i * 3) * 0.004) + hash(i * 3 + 1) * 26) % 26
             val y = 24 - flr(p)
             if (y in 8..16) continue
             val x = 2 + flr(hash(i * 3 + 2) * 21) + rnd(sin(t / 300 + i))
-            b.put(x, y, if (hash(i + flr(t / 90) * 7.0) > 0.3) 0.8 else 0.35)
+            b.ink(intArrayOf(Ink.ORANGE, Ink.YELLOW, Ink.RED)[i % 3]) { b.put(x, y, if (hash(i + flr(t / 90) * 7.0) > 0.3) 0.8 else 0.35) }
         }
         "FIRE2" -> { // three candles burn under the word, their smoke curls up over it
             listOf(7, 12, 17).forEachIndexed { k, x ->
-                for (y in 21..23) b.put(x, y, 0.4)
+                b.ink(Ink.CREAM) { for (y in 21..23) b.put(x, y, 0.4) }
                 val fl = hash(flr(t / 90) * 5.0 + k)
-                b.put(x, 20, 0.95)
+                b.ink(Ink.YELLOW) { b.put(x, 20, 0.95) }
                 if (fl > 0.4) b.put(x, 19, 0.6)
                 if (fl > 0.75) b.put(x + (if (fl > 0.87) 1 else -1), 19, 0.3)
             }
             for (j in 0 until 3) {
                 val q = ((t + j * 600) % 1800) / 1800
-                b.put(12 + rnd(2 * sin(q * 7 + j * 2)), 7 - flr(q * 7), 0.4 * (1 - q))
+                b.ink(Ink.SILVER) { b.put(12 + rnd(2 * sin(q * 7 + j * 2)), 7 - flr(q * 7), 0.4 * (1 - q)) }
             }
         }
         else -> decoMore(pic, pv, b, t)
@@ -512,7 +539,8 @@ private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
                 val dx = abs(x - cx - yn * 2 * sin(t * 0.005 + yn * 3))
                 if (dx > hw) return@each
                 if (yn > 0.6 && hash(x + y * 25 + floor(t / 70) * 625) > 0.7) return@each
-                b.put(x, y, dim(0.35 + 0.65 * (1 - dx / (hw + 0.01)) * (1 - yn * 0.5)))
+                val v = 0.35 + 0.65 * (1 - dx / (hw + 0.01)) * (1 - yn * 0.5)
+                b.ink(heat(v - 0.12 - 0.2 * yn)) { b.put(x, y, dim(v)) } // redder at the edges and up at the tips
             }
         }
         Pic.RAIN -> {
@@ -855,7 +883,7 @@ private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
             val head = flr((t * sp / 1000 + hash(x + 40) * 32) % 32) - 4
             for (j in 0 until 7) {
                 val y = head - j
-                b.put(x, y, dim(if (j == 0) 1.0 else (0.85 - j * 0.1) * (0.55 + 0.45 * hash(x * 31 + y * 7 + flr(t / 110)))))
+                b.ink(if (j == 0) CODE_HEAD else Ink.GREEN) { b.put(x, y, dim(if (j == 0) 1.0 else (0.85 - j * 0.1) * (0.55 + 0.45 * hash(x * 31 + y * 7 + flr(t / 110))))) }
             }
         }
         Pic.TREE -> { // a fir tree: the lamps blink in turn, the star twinkles
@@ -1157,7 +1185,7 @@ private fun pictVar(pic: Pic, pv: Int, b: Buf, t: Double, d: Double, dim: (Doubl
                 val rise = (y - 4) / 20.0
                 val n = noise(x * 0.45, y * 0.35 + t / 110) * 0.65 + noise(x * 0.9, y * 0.7 + t / 60) * 0.35
                 val v = rise * 1.5 - 0.62 - (1 - grow) * 0.8 + (n - 0.5) * 0.9 - abs(x - 12) / 26.0
-                if (v > 0.05) b.put(x, y, dim(clamp(v * 1.6, 0.0, 1.0)))
+                if (v > 0.05) b.ink(heat(v * 1.2)) { b.put(x, y, dim(clamp(v * 1.6, 0.0, 1.0))) }
             }
             val m = flr(t / 350)
             val ph = (t % 350) / 350
@@ -1165,11 +1193,11 @@ private fun pictVar(pic: Pic, pv: Int, b: Buf, t: Double, d: Double, dim: (Doubl
         }
         "FIRE2" -> { // a match is struck: it slides, flares and burns with a flickering flame
             val sx = if (t < 250) rnd((1 - t / 250) * 6) else 0
-            b.line(5 + sx, 21, 14 + sx, 12, dim(0.45))
-            for (dx in 0..1) for (dy in 0..1) b.put(15 + sx + dx, 10 + dy, dim(if (t < 250) 0.6 else 0.95))
+            b.ink(Ink.CREAM) { b.line(5 + sx, 21, 14 + sx, 12, dim(0.45)) }
+            b.ink(if (t < 250) Ink.RED else Ink.YELLOW) { for (dx in 0..1) for (dy in 0..1) b.put(15 + sx + dx, 10 + dy, dim(if (t < 250) 0.6 else 0.95)) }
             if (t >= 250 && t < 500) { // the flare
                 val r = (t - 250) / 250 * 7
-                Grid.each { x, y -> if (abs(hypot(x - 15.5, y - 10.5) - r) < 0.7) b.put(x, y, dim(0.8 * (1 - (t - 250) / 250))) }
+                Grid.each { x, y -> if (abs(hypot(x - 15.5, y - 10.5) - r) < 0.7) b.ink(Ink.YELLOW) { b.put(x, y, dim(0.8 * (1 - (t - 250) / 250))) } }
             }
             if (t >= 250) {
                 val g = clamp((t - 250) / 300, 0.0, 1.0)
@@ -1180,7 +1208,8 @@ private fun pictVar(pic: Pic, pv: Int, b: Buf, t: Double, d: Double, dim: (Doubl
                     if (up < -1 || up > h) return@each
                     val w = 2.2 * g * sin(PI * (up + 1) / (h + 1)) + 0.3 // a teardrop
                     val dist = abs(x - (15.5 + (fl - 0.5) * 0.8 * up / h))
-                    if (dist <= w) b.put(x, y, dim(if (dist < w * 0.45 && up < h * 0.6) 1.0 else 0.55))
+                    val core = dist < w * 0.45 && up < h * 0.6
+                    if (dist <= w) b.ink(if (core) Ink.YELLOW else Ink.ORANGE) { b.put(x, y, dim(if (core) 1.0 else 0.55)) }
                 }
             }
         }
