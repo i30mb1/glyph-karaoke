@@ -43,7 +43,7 @@ internal val NATURE_LOOKS: List<Look> = listOf(
     Look(Pic.SKY, 6, "вертол* солнц* над helicopter* chopper* sun above", ::chopperS, ::chopper),
     Look(Pic.SKY, 7, "самолет* рейс* окн* plane* flight window*", ::portholeS, ::porthole),
     Look(Pic.SKY, 8, "ковер ковр* сказк* восток* carpet magic tale", ::carpetS, ::carpet),
-    Look(Pic.SKY, 9, "коровк* улет* ladybug ladybird", ::ladybirdS, ::ladybird),
+    Look(Pic.SKY, 9, "стрекоз* крыл* лечу летит wing wings dragonfly fly*", ::dragonflyS, ::dragonfly),
     Look(Pic.MOON, 6, "затмен* темнот* тьма тьмы eclipse* dark darkness", ::eclipseS, ::eclipse),
     Look(Pic.MOON, 7, "вампир* страш* мыш* bat bats vampire* scary", ::batS, ::bat),
     Look(Pic.MOON, 8, "полноч* двенадцат* midnight twelve", ::midnightS, ::midnight),
@@ -54,12 +54,12 @@ internal val NATURE_LOOKS: List<Look> = listOf(
     Look(Pic.SNOW, 7, "гор* звер* monster* mountain* wild", ::yetiS, ::yeti),
     Look(Pic.SNOW, 8, "метел* вьюг* пург* дом* blizzard home storm*", ::iglooS, ::igloo),
     Look(Pic.SNOW, 9, "снежк* игра* брос* snowball* throw* play*", ::snowballS, ::snowball),
-    Look(Pic.ANGEL, 4, "звон* колокол* bell* ring* rang", ::bellS, ::bell),
+    Look(Pic.ANGEL, 4, "лебед* бел* чист* swan* white pure", ::swanS, ::swan),
     Look(Pic.ANGEL, 5, "цвет* краск* витраж* colour* color* glass", ::rosetteS, ::rosette),
     Look(Pic.ANGEL, 6, "крыл* wing wings", ::wingsS, ::wings),
     Look(Pic.ANGEL, 7, "перо пера перья пух* легк* feather* light", ::featherS, ::feather),
     Look(Pic.ANGEL, 8, "врат* двер* откро* gate* door* open*", ::gatesS, ::gates),
-    Look(Pic.ANGEL, 9, "храм* церк* свят* church* holy pray*", ::churchS, ::church),
+    Look(Pic.ANGEL, 9, "храм* церк* свят* church* chapel* holy pray*", ::chapelS, ::chapel),
 )
 
 private fun up(t: Double, from: Double, ms: Double) = clamp((t - from) / ms, 0.0, 1.0)
@@ -1115,54 +1115,51 @@ private fun carpetS(b: Buf, t: Double) {
     b.ink(Ink.WHITE) { for (x in 11..13) b.put(x, y - 3, 1.0) }
 }
 
-// --- sky: a ladybird seen from above: it opens its shell and takes off -----------------------------------------------------------------
+// --- sky: a dragonfly from above: it darts in, hangs on its four wings, darts aside -------------------------------------------------
 
-private fun ladybird(b: Buf, t: Double) {
-    val s = pop(t)
-    val open = ease((t - 750) / 260)
-    val lift = if (t > 1150) rnd((t - 1150) / 110) else 0
-    val cy = 14.0 - lift
-    // the wings under the shell, beating
-    if (open > 0.3) b.ink(Ink.ICE) {
-        val w = if (tk(t, 60.0) % 2 == 0) 1.0 else 0.7
-        b.shade(Mask().ellipse(12 - 4.5 * w, cy + 4.5, 3.0 * w + 0.6, 5.2).ellipse(12 + 4.5 * w, cy + 4.5, 3.0 * w + 0.6, 5.2), 0.4)
+private fun dragonfly(b: Buf, t: Double) {
+    val dart = ease((t - 750) / 130) * 2 - ease((t - 1200) / 130) * 4
+    val dx = rnd(dart)
+    val dy = rnd(14 * (1 - ease(t / 260)) + 0.7 * sin(t / 170))
+    val beat = tk(t, 50.0) % 2
+    val cx = 12.0 + dx
+    // two pairs of wings, a full cell off the body
+    val wing = Mask()
+    val edge = Mask()
+    for (sg in intArrayOf(-1, 1)) for (d in 3..10) for ((y0, way) in listOf(7 to -1, 12 to 1)) {
+        if (way > 0 && d > 9) continue
+        val y = y0 + dy + (if (d > 6) way * (1 + beat) else if (d > 4) way else 0)
+        val h = if (d == 3 || d == (if (way > 0) 9 else 10)) 1 else 2
+        for (k in 0..h) wing[12 + dx + sg * d, y + k] = true
+        if (d >= 8) edge[12 + dx + sg * d, y] = true
     }
-    val body = Mask().ellipse(12.0, cy + 0.5, 2.0, 6.5 * s)
-    if (open > 0) b.ink(Ink.SILVER) { b.shade(body, 0.35, over = true) }
-    for (sgn in intArrayOf(-1, 1)) {
-        val a = sgn * open * 0.85
-        val half = Mask()
-        val spots = Mask()
-        Grid.each { x, y -> // each half turns about its hinge by the head
-            val px = x - 12.0
-            val py = y - (cy - 6)
-            val u = px * cos(a) + py * sin(a)
-            val v = -px * sin(a) + py * cos(a)
-            if (sgn * u >= (if (open > 0) 0.0 else 0.6) && hypot(u, v - 6) <= 7.6 * s) {
-                half[x, y] = true
-                for ((ux, vy) in listOf(3.6 to 3.0, 4.4 to 7.6, 1.8 to 10.6)) if (hypot(sgn * u - ux, v - vy) <= 1.25) spots[x, y] = true
-            }
-        }
-        if (t >= 140) half.cut(spots)
-        b.off(half)
-        b.ink(Ink.RED) { b.shade(half, 0.85, spots, over = true) }
+    b.ink(Ink.ICE) { b.shade(wing, if (beat == 0) 0.78 else 0.55) }
+    b.ink(Ink.WHITE) { for (i in edge.m.indices) if (edge.m[i]) b.set(i % Grid.N, i / Grid.N, 0.9) }
+    b.ink(Ink.CYAN) {
+        b.shade(Mask().ellipse(cx, 9.5 + dy, 1.6, 3.2), 0.95, over = true)
+        for (k in 0..3) for (x in -1..1) b.set(12 + dx + x, 14 + k * 2 + dy, if (x == -1) 1.0 else 0.8)
+        for (k in 0..4) b.set(12 + dx, 13 + k * 2 + dy, 0.6)
+        b.set(12 + dx, 22 + dy, 0.9)
     }
-    if (t < 140) return
-    val head = Mask().ellipse(12.0, cy - 7.5, 3.6, 2.4)
-    b.off(wide(head))
-    b.ink(Ink.SILVER) { b.shade(head, 0.45, over = true) }
-    b.ink(Ink.WHITE) { for (x in intArrayOf(10, 14)) b.set(x, rnd(cy) - 8, 1.0) }
-    val f = tk(t, 160.0) % 2
-    b.ink(Ink.SILVER) { b.put(9 - f, rnd(cy) - 11, 0.8); b.put(15 + f, rnd(cy) - 11, 0.8); b.put(10, rnd(cy) - 10, 0.5); b.put(14, rnd(cy) - 10, 0.5) }
+    val eyes = Mask().circle(cx - 2, 4.0 + dy, 1.5).circle(cx + 2, 4.0 + dy, 1.5)
+    b.ink(Ink.LIME) { b.shade(eyes, 1.0, over = true) }
+    b.ink(Ink.CYAN) { b.set(12 + dx, 5 + dy, 0.7) }
 }
 
-private val LADY_S = listOf("..s.s..", "..sss..", ".##0##.", "#0#0#0#", "###0###", "#0#0#0#", ".##0##.")
+private val DRAGONFLY_S = listOf(
+    ".....oo..oo...",
+    "......oo..oo..",
+    ".......o...o..",
+    "##.##.######.#",
+    ".......o...o..",
+    "......oo..oo..",
+    ".....oo..oo...",
+)
 
-private fun ladybirdS(b: Buf, t: Double) { // it creeps along under the word
-    val x = 4 + rnd(10 * (0.5 - 0.5 * cos(t / 700)))
-    b.ink(Ink.RED) { b.sprite(listOf(".####..", "######.", "######.", ".####.."), x, 19, 0.8) }
-    for ((dx, dy) in listOf(1 to 20, 3 to 21, 4 to 20)) b.set(x + dx, dy, 0.0)
-    b.ink(Ink.SILVER) { b.put(x + 6, 20, 0.7); b.put(x + 6, 21, 0.7); b.put(x + 7, 19, 0.5); for (k in 0..1) b.put(x + 1 + k * 3 + tk(t, 120.0) % 2, 23, 0.5) }
+private fun dragonflyS(b: Buf, t: Double) {
+    val x0 = 5 + rnd(1.8 * sin(t / 330))
+    b.ink(Ink.CYAN) { b.sprite(DRAGONFLY_S.map { it.replace('o', '.') }, x0, 0, 1.0) }
+    b.ink(Ink.ICE) { b.sprite(DRAGONFLY_S.map { it.replace('#', '.').replace('o', '#') }, x0, 0, if (tk(t, 70.0) % 2 == 0) 0.8 else 0.4) }
 }
 
 // --- moon: an eclipse: a black disc slides over it, the corona flares, a diamond of light on the rim -----------------------------------
@@ -1543,33 +1540,49 @@ private fun snowballS(b: Buf, t: Double) { // a snowball flies over the word and
     b.ink(Ink.ICE) { for (x in 6..18) b.put(x, 21 + (if (x % 5 == 2) -1 else 0), 0.55); for (x in 8..16) b.put(x, 22, 0.35) }
 }
 
-// --- angel: a church bell swings and rings --------------------------------------------------------------------------------------------------------------------------
+// --- angel: a white swan glides in and lifts its wing ----------------------------------------------------------------------------------------
 
-private fun bell(b: Buf, t: Double) {
-    val s = min(1.0, pop(t))
-    val lean = sin(t / 165)
-    fun sx(y: Int) = rnd(lean * (y - 2) * 0.17) // whole rows slide, so its edges stay crisp
-    val half = intArrayOf(0, 1, 1, 3, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7, 7, 8, 9, 9)
-    val m = mask { x, y -> y in 1..17 && abs(x - 12 - sx(y)) <= half[y] * s && !(y == 2 && x == 12 + sx(y)) }
-    val c = rnd(2.6 * sin(t / 165 - 0.9) * -1.0) + sx(17)
-    b.ink(Ink.SILVER) { b.disc(12.0 + c, 20.0, 1.9, 0.95) }
-    val bands = mask { x, y -> m[x, y] && (y == 6 || y == 14) }
-    if (t >= 140) m.cut(bands)
-    b.ink(Ink.AMBER) { b.shade(m, 0.85, bands) }
-    if (t < 250) return
-    val q = ((t - 250) % 518) / 518
-    val side = if (tk(t - 250, 518.0) % 2 == 0) -1 else 1
-    b.ink(Ink.YELLOW) { for (k in 0..1) { val x = 12 + side * (8 + k * 2 + rnd(q * 1.5)); for (y in 4 + (1 - k)..9 - (1 - k)) b.put(x + (if (y == 4 || y == 9) -side else 0), y, (0.95 - k * 0.2) * (1 - 0.6 * q)) } }
+private fun swan(b: Buf, t: Double) {
+    val dx = rnd(16 * (1 - ease(t / 420)))
+    val dy = rnd(0.6 * sin(t / 260))
+    val lift = ease((t - 620) / 260)
+    b.pen = Ink.WHITE
+    // the neck is a thick figure two, the body goes on from its foot
+    val neck = Mask()
+        .seg(7.5, 4.5, 10.0, 4.0, 2.8).seg(10.0, 4.0, 11.0, 6.5, 2.8).seg(11.0, 6.5, 8.0, 11.0, 2.8).seg(8.0, 11.0, 7.0, 15.0, 3.0)
+    val body = Mask().ellipse(13.0, 16.5, 8.0, 3.6).poly(17.0, 14.5, 22.5, 11.5, 20.0, 18.0)
+    val all = Mask().add(neck).add(body).shift(dx, dy)
+    b.shade(all, 0.72)
+    // its wing: folded on the back, then up, the feathers parted
+    val wing = if (lift < 0.5) Mask().ellipse(15.0, 14.5, 5.0, 2.4) else {
+        val w = Mask()
+        val up = if (lift < 1) 1 else 0
+        for ((k, p) in listOf(16 to 21, 16 to 22, 15 to 22, 15 to 21, 14 to 21, 13 to 20, 13 to 19, 12 to 18, 12 to 17).withIndex()) w.rect(p.first, 5 + k + up, p.second, 5 + k + up)
+        w.cut(Mask().rect(20, 7 + up, 23, 7 + up).rect(19, 10 + up, 23, 10 + up))
+        w
+    }
+    wing.shift(dx, dy)
+    b.off(wide(wing))
+    b.shade(wing, 1.0, over = true)
+    b.ink(Ink.ORANGE) { for (x in 4..6) b.set(x + dx, 5 + dy, 1.0); for (x in 3..5) b.set(x + dx, 6 + dy, 0.8) }
+    b.set(8 + dx, 4 + dy, 0.0)
+    // the water: a dark line, then ripples running back from it
+    b.ink(Ink.SKY) { for (x in 0 until Grid.N) { b.set(x, 20, 0.0); b.set(x, 21, if (Math.floorMod(x - tk(t, 90.0), 8) < 5) 0.65 else 0.15); b.put(x, 23, if (Math.floorMod(x - tk(t, 130.0), 6) < 3) 0.4 else 0.0) } }
 }
 
-private val BELL_S = listOf("...#...", "..###..", ".#####.", ".#####.", ".#####.", "#######")
+private val SWAN_S = listOf(
+    ".###.......",
+    "o#.#....##.",
+    "..##..####.",
+    ".##.######.",
+    ".#########.",
+    "..#######..",
+)
 
-private fun bellS(b: Buf, t: Double) {
-    val k = rnd(1.4 * sin(t / 165))
-    b.pen = Ink.AMBER
-    for (r in BELL_S.indices) b.sprite(listOf(BELL_S[r]), 9 + (if (r > 2) k else 0) , r, 0.8)
-    b.ink(Ink.WHITE) { b.put(12 - k * 2, 6, 1.0); b.put(12 - k * 2, 7, 0.6) } // the clapper
-    if (k != 0) b.ink(Ink.YELLOW) { val x = if (k > 0) 18 else 6; for (y in 3..5) b.put(x, y, 0.7); b.put(x - k, 2, 0.5) }
+private fun swanS(b: Buf, t: Double) {
+    val x0 = 7 + rnd(1.8 * sin(t / 600))
+    b.ink(Ink.WHITE) { b.pix(SWAN_S, x0, 17, 0.85, 'o' to Ink.ORANGE) }
+    b.ink(Ink.SKY) { for (x in 8..16) b.put(x, 23, if (Math.floorMod(x - tk(t, 110.0), 4) < 2) 0.6 else 0.2) }
 }
 
 // --- angel: a round stained-glass window: the sun goes round behind it and lights the panes by turns ---------------------------------------------------
@@ -1726,31 +1739,40 @@ private fun gatesS(b: Buf, t: Double) { // the word stands between two clouds, l
     b.ink(Ink.AMBER) { for (x in 7..17 step 2) for (y in 18..22) b.put(x, y, if (y == 20) 0.9 else 0.5) }
 }
 
-// --- angel: a church with its domes, dark against a sunrise; its window lights --------------------------------------------------------------------------------------------
+// --- angel: a white chapel: the windows light one by one, then the door, and the cross shines -------------------------------------------------
 
-private fun church(b: Buf, t: Double) {
-    val r = 13 * ease(t / 260)
-    Grid.each { x, y -> if (hypot(x - 12.0, y - 12.0) <= r) b.ink(if (y < 7) Ink.ROSE else if (y < 14) Ink.ORANGE else Ink.AMBER) { b.put(x, y, 0.5 + y * 0.012) } }
-    val dark = Mask()
-        .cells(12, 1, 12, 2, 12, 3, 12, 4, 11, 2, 13, 2, 12, 5) // the cross
-        .poly(12.0, 4.5, 16.6, 9.0, 14.5, 12.5, 9.5, 12.5, 7.4, 9.0).circle(12.0, 9.5, 3.6) // the great onion
-        .rect(10, 12, 14, 16).rect(5, 17, 19, 24)
-        .cells(5, 11, 5, 12, 5, 13, 19, 11, 19, 12, 19, 13, 4, 12, 6, 12, 18, 12, 20, 12).rect(4, 14, 6, 15).rect(18, 14, 20, 15).rect(5, 16, 5, 16).rect(19, 16, 19, 16)
-        .rect(0, 22, 24, 24)
-    val show = rnd(25 - 25 * ease((t - 60) / 240)) // it grows up out of the ground
-    for (y in 0 until 25) for (x in 0 until 25) if (dark[x, y] && y >= show) b.set(x, y, 0.0)
-    b.ink(Ink.CREAM) {
-        fun lamp(from: Double) = up(t, from, 120.0)
-        for (y in 19..23) for (x in 11..13) if (y > 19 || x == 12) b.set(x, y, lamp(900.0))
-        for (x in intArrayOf(7, 17)) for (y in 19..20) b.set(x, y, lamp(600.0))
-        for (y in 14..15) b.set(12, y, lamp(750.0))
+private fun chapel(b: Buf, t: Double) {
+    val show = rnd(24 * (1 - ease(t / 260))) // it rises from the ground
+    val tower = Mask().rect(9, 12, 15, 22)
+    val naves = Mask().rect(3, 16, 7, 22).rect(17, 16, 21, 22)
+    val roofs = Mask()
+    for (k in 0..4) roofs.rect(12 - k, 6 + k, 12 + k, 6 + k)
+    for (k in 0..3) { roofs.rect(7 - k - (if (k == 3) 1 else 0), 11 + k, 7, 11 + k); roofs.rect(17, 11 + k, 17 + k + (if (k == 3) 1 else 0), 11 + k) }
+    val door = Mask().rect(11, 18, 13, 22)
+    val panes = listOf(Mask().rect(5, 18, 5, 20), Mask().rect(19, 18, 19, 20), Mask().rect(12, 13, 12, 15).rect(11, 14, 13, 14))
+    val holes = Mask().add(door)
+    for (p in panes) holes.add(p)
+    tower.cut(holes); naves.cut(holes)
+    val h = Buf()
+    h.ink(Ink.CREAM) { h.shade(tower, 0.45, holes); h.shade(naves, 0.36, holes) }
+    h.ink(Ink.SKY) { h.shade(roofs, 0.9) }
+    val shine = t > 1150
+    h.ink(Ink.YELLOW) {
+        for (y in 0..4) h.set(12, y, 1.0)
+        for (x in 10..14) h.set(x, 2, 1.0)
+        for ((k, p) in panes.withIndex()) { val v = up(t, 450.0 + k * 170, 60.0); for (i in p.m.indices) if (p.m[i]) h.set(i % Grid.N, i / Grid.N, v) }
+        val v = up(t, 980.0, 120.0)
+        for (i in door.m.indices) if (door.m[i]) h.set(i % Grid.N, i / Grid.N, v)
     }
+    for (y in 0 until Grid.N) for (x in 0 until Grid.N) { val i = y * Grid.N + x; if (y + show < Grid.N && h.a[i] > 0) b.ink(h.c[i]) { b.put(x, y + show, h.a[i].toDouble()) } }
+    // rays from the cross, to both sides
+    if (shine) b.ink(Ink.YELLOW) { val q = ((t - 1150) % 420) / 420; for (sg in intArrayOf(-1, 1)) for ((x, y) in listOf(5 to 5, 5 to 2, 6 to 6, 6 to 1)) b.put(12 + sg * x, y, 0.9 * (1 - q * 0.8)) }
 }
 
-private val CHURCH_S = listOf("...#...", "..###..", "...#...", ".#####.", "#######", ".#####.", "..#.#..", "..#.#..")
+private val CHAPEL_S = listOf(".....#.....", "....###....", ".....#.....", "....ooo....", "...ooooo...", ".o.##.##.o.", "##.#...#.##", "##.#...#.##")
 
-private fun churchS(b: Buf, t: Double) {
-    b.ink(Ink.AMBER) { b.sprite(CHURCH_S, 9, 0, 0.75) }
-    val q = (t % 900) / 900
-    b.ink(Ink.YELLOW) { for (sg in intArrayOf(-1, 1)) for (y in 2..5) b.dot(12 + sg * (5 + 3 * q), y.toDouble(), 0.8 * (1 - q)) }
+private fun chapelS(b: Buf, t: Double) {
+    b.ink(Ink.CREAM) { b.pix(CHAPEL_S, 7, 0, 0.8, 'o' to Ink.SKY) }
+    val v = 0.5 + 0.5 * sin(t / 220)
+    b.ink(Ink.YELLOW) { for (y in 6..7) b.set(12, y, v); for (sg in intArrayOf(-1, 1)) { b.put(12 + sg * 4, 1, v); b.put(12 + sg * 5, 3, v * 0.7) } }
 }
