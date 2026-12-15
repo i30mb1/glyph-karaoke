@@ -142,8 +142,8 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
                 val cap = max(h + 0.0, top + 1.2 - 14 * ph * ph)
                 for (w in 0 until 2) {
                     val x = 4 + i * 3 + w
-                    for (j in 0 until h) b.put(x, 18 - j, (0.35 + 0.65 * j / max(1, h - 1)) * f)
-                    if (cap > h + 0.4) b.dot(x.toDouble(), 18 - cap, 0.75 * f)
+                    for (j in 0 until h) b.ink(barInk(j)) { b.put(x, 18 - j, (0.35 + 0.65 * j / max(1, h - 1)) * f) }
+                    if (cap > h + 0.4) b.ink(barInk(rnd(cap))) { b.dot(x.toDouble(), 18 - cap, 0.75 * f) }
                     // the shine on the floor
                     for (j in 0 until min(h, 3)) b.put(x, 20 + j, 0.2 * (1 - j / 3.0) * (h / 11.0 + 0.3) * f)
                 }
@@ -183,7 +183,7 @@ private fun inter0(kind: Inter, b: Buf, t: Double, d: Double, beat: Double, look
 private fun matrix(b: Buf, t: Double, f: Double) {
     val tmp = Buf()
     pict(Pic.CODE, tmp, t, 1e9)
-    for (i in tmp.a.indices) if (tmp.a[i] > 0) b.put(i % Grid.N, i / Grid.N, tmp.a[i] * f)
+    b.lay(tmp) { it * f }
 }
 
 /** Rings running out from the middle, smoothly, three at a time (the flash on a word, as the prototype draws it). */
@@ -196,7 +196,7 @@ internal fun ripple(b: Buf, t: Double, d: Double) {
             val r = (t * 0.012 + k * 5) % 15
             v = max(v, max(0.0, 1 - abs(dist - r) * 1.2) * (1 - r / 15))
         }
-        if (v > 0.1) b.put(x, y, v * f)
+        if (v > 0.1) b.ink(Ink.of(Inter.RIPPLE)) { b.put(x, y, v * f) }
     }
 }
 
@@ -221,6 +221,7 @@ private fun orbit(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
     val n = floor(beat).toInt()
     // the stars
+    b.pen = Ink.SKY
     for (i in 0 until 12) {
         val x = 2 + flr(hash(i * 17) * 21)
         val y = 2 + flr(hash(i * 29 + 5) * 21)
@@ -231,8 +232,8 @@ private fun orbit(b: Buf, beat: Double, f: Double) {
     // the sun: a bright disc and a corona that flares on the beat
     Grid.each { x, y ->
         val r = hypot(x - 12.0, y - 12.0)
-        if (r < 1.6) b.put(x, y, f)
-        else if (r < 2.6 + 0.9 * k) b.put(x, y, (0.35 + 0.45 * k) * (1 - (r - 1.6) / 2.6) * f)
+        if (r < 1.6) b.ink(Ink.YELLOW) { b.put(x, y, f) }
+        else if (r < 2.6 + 0.9 * k) b.ink(Ink.ORANGE) { b.put(x, y, (0.35 + 0.45 * k) * (1 - (r - 1.6) / 2.6) * f) }
     }
     // the orbit: an ellipse with the sun at a focus, nearest it below, farthest up near the rim; Kepler's equation by Newton
     val a = 8.0
@@ -245,6 +246,7 @@ private fun orbit(b: Buf, beat: Double, f: Double) {
     val dist = hypot(px - 12, py - 12)
     val ux = (px - 12) / dist
     val uy = (py - 12) / dist
+    b.pen = Ink.CYAN
     // the tail, away from the sun, longer close to it and on the beat
     val len = 3 + 7 * clamp(1 - dist / 12.4, 0.0, 1.0) + 2 * k
     var j = 1.0
@@ -257,6 +259,7 @@ private fun orbit(b: Buf, beat: Double, f: Double) {
         if (j > 2) { b.put(rnd(tx - uy * spread), rnd(ty + ux * spread), v * 0.45 * f); b.put(rnd(tx + uy * spread), rnd(ty - ux * spread), v * 0.45 * f) }
         j += 0.7
     }
+    b.pen = Ink.WHITE
     b.plus(rnd(px), rnd(py), f)
 }
 
@@ -286,8 +289,9 @@ private fun galaxy(b: Buf, beat: Double, f: Double) {
         val wave = max(0.0, 1 - abs(r - ph * 15) / 2.2) * (1 - ph)
         val star = if (hash(x * 31 + y * 7 + n * 13) > 0.92) 0.45 * k else 0.0
         val v = on * (0.18 + 0.5 * (1 - r / 13) + 0.55 * wave + star)
+        b.pen = Ink.mix(Ink.MAGENTA, max(0.0, 11 - r).toFloat(), Ink.BLUE, max(0.0, r - 3).toFloat())
         if (v > 0.08) b.put(x, y, min(1.0, v) * f)
-        if (r < 2.3 + 0.8 * k) b.put(x, y, (0.55 + 0.45 * k) * (1 - r / (3.5 + k)) * f)
+        if (r < 2.3 + 0.8 * k) b.ink(Ink.CREAM) { b.put(x, y, (0.55 + 0.45 * k) * (1 - r / (3.5 + k)) * f) }
     }
 }
 
@@ -307,6 +311,7 @@ private fun monitor(b: Buf, beat: Double, f: Double) {
     val dub = ph in 0.24..0.34
     if (lub || dub) b.sprite(HEART_L, 8, 1, (if (lub) 1.0 else 0.7) * f)
     else b.sprite(HEART_S, 9, 2, 0.55 * f)
+    b.pen = Ink.GREEN
     val idx = floor(beat * ECG_COLS).toInt()
     val head = ((idx % 25) + 25) % 25
     fun y(i: Int) = 16 + rnd((ECG_BEAT[((i % ECG_COLS) + ECG_COLS) % ECG_COLS] - 12) * 0.8)
@@ -315,6 +320,7 @@ private fun monitor(b: Buf, beat: Double, f: Double) {
         if (x == 24) continue
         b.line(x, y(idx - j), x + 1, y(idx - j + 1), (1 - j / 22.0) * f)
     }
+    b.pen = Ink.LIME
     b.plus(head, y(idx), f)
 }
 
@@ -332,13 +338,16 @@ private fun storm(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
     val flash = if (((n % 4) + 4) % 4 == 0 && ph < 0.3) k else 0.0
     // the cloud: puffs, brighter at their tops, lit by the lightning
+    b.pen = Ink.SILVER
     Grid.each { x, y ->
         if (y > 9) return@each
         val c = max(max(3.4 - hypot(x - 8.0, y - 5.5), 4.0 - hypot(x - 12.5, y - 4.0)), max(3.4 - hypot(x - 17.0, y - 5.5), 3.0 - hypot(x - 12.0, y - 7.0)))
         if (c > 0) b.put(x, y, (0.18 + min(0.2, c * 0.08) + 0.7 * flash) * f)
     }
     // the ground
+    b.pen = Ink.GREEN
     for (x in 4..20) b.put(x, 21, 0.18 * f)
+    b.pen = Ink.BLUE
     // the drops: each beat's shower falls in 0.8 of a beat, then splashes
     for (m in n - 1..n) {
         for (x in 5..19) {
@@ -352,12 +361,13 @@ private fun storm(b: Buf, beat: Double, f: Double) {
             } else if (fall < 1.45) {
                 val s = (fall - 1) / 0.45
                 val v = (1 - s) * 0.6 * f
-                b.put(x - 1 - rnd(s), 20 - rnd(s), v); b.put(x + 1 + rnd(s), 20 - rnd(s), v)
+                b.ink(Ink.CYAN) { b.put(x - 1 - rnd(s), 20 - rnd(s), v); b.put(x + 1 + rnd(s), 20 - rnd(s), v) }
             }
         }
     }
     // the bolt
     if (flash > 0.05) {
+        b.pen = Ink.YELLOW
         var x = 9 + flr(hash(n * 3) * 7)
         for (i in BOLT_X.indices) {
             val y = 9 + i

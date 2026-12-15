@@ -59,8 +59,10 @@ private fun curtain(b: Buf, t: Double) {
         var v = (if (left) 0.42 else 0.34) + 0.32 * fold
         val leading = if (left) edge - x else x - (24 - edge)
         if (leading < 1.2) v = max(v, 0.85) // the leading edge catches the light
+        b.pen = if (leading < 1.2) Ink.AMBER else Ink.RED
         b.put(x, y, v)
     }
+    b.pen = Ink.AMBER
     // the valance on top: a scalloped band
     for (x in 0 until Grid.N) {
         val sc = 0.5 + 0.5 * cos(x * PI / 3)
@@ -68,6 +70,7 @@ private fun curtain(b: Buf, t: Double) {
     }
     // once closed, the seam glows and fades: the show is over
     if (t > 900) {
+        b.pen = Ink.CREAM
         val g = exp(-(t - 900) / 350)
         for (y in 3 until Grid.N) { b.put(12, y, 0.3 + 0.7 * g); b.put(11, y, 0.2 + 0.5 * g); b.put(13, y, 0.2 + 0.5 * g) }
     }
@@ -76,6 +79,7 @@ private fun curtain(b: Buf, t: Double) {
 // --- three rockets burst ----------------------------------------------------------------------------------------------------
 
 private val BURSTS = arrayOf(doubleArrayOf(8.0, 9.0, 0.0), doubleArrayOf(17.0, 8.0, 380.0), doubleArrayOf(12.5, 14.0, 760.0))
+private val BURST_INKS = intArrayOf(Ink.RED, Ink.CYAN, Ink.YELLOW)
 
 private fun salute(b: Buf, t: Double) {
     for ((i, bu) in BURSTS.withIndex()) {
@@ -83,6 +87,7 @@ private fun salute(b: Buf, t: Double) {
         val age = t - at
         if (age < 0) continue
         if (age < 260) {
+            b.pen = Ink.CREAM
             // the rocket climbs from below with a fading trail
             val q = ease(age / 260)
             val y = 24 + (by - 24) * q
@@ -91,6 +96,7 @@ private fun salute(b: Buf, t: Double) {
         }
         val a = age - 260
         if (a > 700) continue
+        b.pen = BURST_INKS[i]
         val r = 6.5 * (1 - exp(-a / 130))
         val fall = 0.000010 * a * a // the sparks sink as they slow down
         val fade = clamp(1 - (a / 700) * (a / 700), 0.0, 1.0)
@@ -118,7 +124,7 @@ private fun starUp(b: Buf, t: Double, d: Double) {
         for (k in 1..5) {
             val qq = ease((t - k * 45) / 600)
             if (qq <= 0) continue
-            b.dot(12 + 4 * sin(qq * PI) * (1 - qq), 23 - 11 * qq + 0.3 * k, 0.6 - 0.1 * k)
+            b.ink(Ink.ORANGE) { b.dot(12 + 4 * sin(qq * PI) * (1 - qq), 23 - 11 * qq + 0.3 * k, 0.6 - 0.1 * k) }
         }
         b.disc(x, y, 1.0, 1.0)
         b.plus(rnd(x), rnd(y), 1.0)
@@ -126,6 +132,7 @@ private fun starUp(b: Buf, t: Double, d: Double) {
     }
     // the big star, and sparkles that blink round it
     pict(Pic.STAR, b, t - 600, d - 600)
+    b.pen = Ink.ICE
     for (k in 0 until 6) {
         val ang = 2 * PI * k / 6 + 0.5
         val on = sin((t - 600) / 90 + k * 1.3)
@@ -158,6 +165,7 @@ private fun record(b: Buf, t: Double) {
             r > 10.6 -> 0.3 // the rim
             else -> 0.08 + 0.07 * (0.5 + 0.5 * cos(r * 2.6)) + 0.45 * shine
         }
+        b.pen = if (r < 3.3) Ink.RED else Ink.VIOLET
         b.put(x, y, v)
     }
     // the dark mark on the label shows the turn too
@@ -173,6 +181,7 @@ private fun record(b: Buf, t: Double) {
         val dd = hypot(x - (PX + (nx - PX) * q), y - (PY + (ny - PY) * q))
         if (dd < 1.6) b.a[y * Grid.N + x] = 0f
     }
+    b.pen = Ink.SILVER
     b.disc(PX, PY, 1.1, 1.0)
     b.soft(PX, PY, nx, ny, 0.95, 1.0)
     b.disc(nx, ny, 0.6, 1.0)
