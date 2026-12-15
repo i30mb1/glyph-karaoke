@@ -134,8 +134,8 @@ private fun dogTag(b: Buf, t: Double) {
             b.put(x, y, 1.0)
             if (k < 5) b.put(rnd(x + s * 0.8), y, 0.5)
         }
-        b.flat(tag, Ink.SILVER, 0.55)
-        for (y in 0 until Grid.N) for (x in 0 until Grid.N) if (tag[x, y] && !(tag[x - 1, y] && tag[x + 1, y] && tag[x, y - 1] && tag[x, y + 1])) b.set(x, y, 0.85)
+        b.flat(tag, Ink.SILVER, 0.7)
+        for (y in 0 until Grid.N) for (x in 0 until Grid.N) if (tag[x, y] && !(tag[x - 1, y] && tag[x + 1, y] && tag[x, y - 1] && tag[x, y + 1])) b.set(x, y, 1.0)
     }
     b.off(holes)
     // a band of light runs across the metal
@@ -489,16 +489,20 @@ private fun vacuum(b: Buf, t: Double) {
     val body = Mask().circle(cx, cy, 6.9)
     b.off(wide(body))
     b.flat(body, Ink.SILVER, 0.5)
-    // the bumper in front, bright, a gap behind it; the round eye on top; the bin behind
+    // the bumper in front, bright, a gap behind it; a seam across where the bin begins; the turret nearer the front: no rings
+    // round one middle, that would be a target
     for (y in 0 until Grid.N) for (x in 0 until Grid.N) {
+        if (!body[x, y]) continue
         val r = hypot(x - cx, y - cy)
+        val u = (x - cx) * cos(ahead) + (y - cy) * sin(ahead)
         val d = abs(Math.IEEEremainder(atan2(y - cy, x - cx) - ahead, 2 * PI))
-        if (r > 6.9) continue
-        if (d < 1.3 && r > 5.6) b.ink(Ink.WHITE) { b.set(x, y, 1.0) } else if (d < 1.4 && r > 4.5) b.set(x, y, 0.0)
-        if (d > 2.5 && abs(r - 4.6) < 0.6) b.set(x, y, 0.0)
+        if (d < 1.3 && r > 5.6) b.ink(Ink.WHITE) { b.set(x, y, 1.0) }
+        else if (d < 1.4 && r > 4.5 || abs(u + 2.6) < 0.6) b.set(x, y, 0.0)
+        else if (u < -2.6) b.ink(Ink.SILVER) { b.set(x, y, 0.8) }
     }
-    b.off(Mask().circle(cx, cy, 2.9))
-    b.ink(Ink.LIME) { b.disc(cx, cy, 1.3, if (tk(t, 200.0) % 2 == 0) 1.0 else 0.75) }
+    val lx = cx + 1.4 * cos(ahead)
+    val ly = cy + 1.4 * sin(ahead)
+    b.ink(Ink.LIME) { for (dy in 0..1) for (dx in 0..1) b.set(flr(lx) + dx, flr(ly) + dy, if (tk(t, 200.0) % 2 == 0) 1.0 else 0.0) }
     // a bump
     for ((at, dir) in listOf(420.0 to 0.1, 950.0 to 2.35)) if (t - at in 0.0..180.0) b.ink(Ink.RED) {
         val (px, py) = tour(at)

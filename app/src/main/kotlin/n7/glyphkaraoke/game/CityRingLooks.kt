@@ -155,9 +155,11 @@ private fun corkscrew(b: Buf, t: Double) {
     val pull = ease(up(t, 860.0, 200.0))
     val hy = rnd(1 + 6 * down - 6 * pull) // the handle
     val cork = rnd(-6 * pull)
-    // the bottle's neck with its lip
-    b.ink(Ink.GREEN) { b.shade(Mask().rect(5, 17, 7, 19).rect(17, 17, 19, 19).rect(6, 20, 7, 24).rect(17, 20, 18, 24), 0.75) }
-    b.ink(Ink.CREAM) { b.shade(Mask().rect(9, 15 + cork, 15, 21 + cork), 0.4) }
+    // the bottle's neck: its lip, glass walls and the wine in it; the cork sits in it
+    b.ink(Ink.RED) { for (y in 22..24) for (x in 8..16) b.put(x, y, 0.45) }
+    b.ink(Ink.GREEN) { b.shade(Mask().rect(4, 15, 7, 17).rect(17, 15, 20, 17).rect(5, 18, 6, 24).rect(18, 18, 19, 24), 0.8) }
+    val plug = Mask().rect(9, 15 + cork, 15, 20 + cork)
+    b.ink(Ink.CREAM) { for (y in 15 + cork..20 + cork) for (x in 9..15) if (plug[x, y]) b.set(x, y, if ((x * 3 + (y - cork) * 5) % 7 == 0) 0.25 else 0.6) }
     // the wire runs down as it turns, and goes into the cork
     b.ink(Ink.SILVER) {
         val turn = 12 * down

@@ -458,23 +458,28 @@ private val STOOP = listOf(
     "..hhhh............", ".hhhhhh..333......", ".hhhhhh.33333.....", ".hhhhhh.3333333...", "..hhhh.333333333..", ".......s33333333..", "......ss..333333..", ".....ss....33333..",
     "....ss............", "...ss.33333333333.", "......33333333333.", "..................", "........222222222.",
 )
-private val BOWED = listOf(
-    "...........33333......", "........33333333333...", "......333333333333333.", ".hhhh..33333333333333.", "hhhhhh...333333333333.", "hhhhhh................", "hhhhhh..333333333333..", ".hhhh...333333333333..", "......................", "sssssss...22222222222.",
-)
-
 private fun bow(b: Buf, t: Double) {
-    val (rows, x0) = when { t < 300 || t >= 1150 -> KNEEL to 5; t < 420 || t >= 1030 -> STOOP to 4; else -> BOWED to 2 }
-    val press = if (rows === BOWED && t > 560 && tk(t, 150.0) % 2 == 0) 1 else 0
-    for ((r, row) in rows.withIndex()) for ((k, ch) in row.withIndex()) {
-        val y = 22 - rows.size + r + (if (ch == 'h') press else 0)
-        when (ch) {
-            'h' -> b.ink(Ink.SKIN) { b.set(x0 + k, y, 1.0) }
-            's' -> b.ink(Ink.SKIN) { b.set(x0 + k, y, 0.85) }
-            '3' -> b.ink(Ink.SKY) { b.set(x0 + k, y, 0.6) }
-            '2' -> b.ink(Ink.SKY) { b.set(x0 + k, y, 0.4) }
+    b.ink(Ink.INDIGO) { for (x in 0 until Grid.N) b.put(x, 23, 0.35) }
+    val down = t >= 420 && t < 1030
+    if (down) {
+        // down to the floor: the folded legs, the round back over them, the arms stretched out, the head between them
+        val press = if (t > 560 && tk(t, 150.0) % 2 == 0) 1 else 0
+        b.ink(Ink.SKY) { b.shade(Mask().rect(12, 20, 22, 21), 0.4) }
+        b.front(mask { x, y -> y <= 19 && hypot((x - 16.0) / 1.25, (y - 17.5) * 1.15) <= 5.6 }.add(Mask().poly(8.0, 16.0, 14.0, 12.0, 14.0, 19.5, 8.0, 19.5)), Ink.SKY, 0.6)
+        b.ink(Ink.SKIN) { for (x in 0..8) b.put(x, 22, 0.85) }
+        b.front(Mask().circle(5.5, 17.0 + press, 3.1), Ink.SKIN, 1.0)
+    } else {
+        val (rows, x0) = if (t < 300 || t >= 1150) KNEEL to 5 else STOOP to 4
+        for ((r, row) in rows.withIndex()) for ((k, ch) in row.withIndex()) {
+            val y = 22 - rows.size + r
+            when (ch) {
+                'h' -> b.ink(Ink.SKIN) { b.set(x0 + k, y, 1.0) }
+                's' -> b.ink(Ink.SKIN) { b.set(x0 + k, y, 0.85) }
+                '3' -> b.ink(Ink.SKY) { b.set(x0 + k, y, 0.6) }
+                '2' -> b.ink(Ink.SKY) { b.set(x0 + k, y, 0.4) }
+            }
         }
     }
-    b.ink(Ink.INDIGO) { for (x in 0 until Grid.N) b.put(x, 23, 0.35) }
     // forgiven
     if (t > 1200) b.ink(Ink.RED) { b.sprite(listOf(".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."), 2, 6 + (if (tk(t, 160.0) % 2 == 0) 0 else 1), 1.0) }
 }
@@ -553,39 +558,40 @@ private fun ducksS(b: Buf, t: Double) {
     b.ink(Ink.BLUE) { for (x in 4..20) b.put(x, 22, if ((x + w) % 5 < 3) 0.6 else 0.3) }
 }
 
-// --- mum: a nest, three open beaks; the mother bends down and feeds them in turn ---------------------------------------------------------------------------
+// --- mum: a nest, two open beaks; the mother on its edge leans over and feeds them in turn -------------------------------------
 
 private fun nest(b: Buf, t: Double) {
-    val turn = intArrayOf(1, 0, 2)
-    val k = if (t < 350) -1 else tk(t - 350, 450.0)
-    val u = if (k < 0) 0.0 else ((t - 350) % 450) / 450
-    val fed = if (k in 0..2) turn[k] else -1
-    // the chicks stretch up, beaks wide open; the one being fed stretches most
-    for (c in 0..2) {
-        val x = 5 + c * 7
-        val y = 14 - (if (c == fed && u in 0.2..0.7) 1 else 0) - (if ((tk(t, 140.0) + c) % 3 == 0) 1 else 0)
-        val shut = c == fed && u > 0.55
+    val k = if (t < 300) -1 else tk(t - 300, 480.0)
+    val u = if (k < 0) 0.0 else ((t - 300) % 480) / 480
+    val fed = if (k < 0) -1 else 1 - k % 2
+    for (c in 0..1) {
+        val x = 4 + c * 7
+        val y = 15 - (if (c == fed && u in 0.2..0.7) 1 else 0) - (if ((tk(t, 140.0) + c) % 3 == 0) 1 else 0)
+        val shut = c == fed && u > 0.6
         b.ink(Ink.YELLOW) { b.shade(Mask().circle(x.toDouble(), y + 2.0, 2.4), 0.6) }
         b.ink(Ink.ORANGE) {
             if (shut) { b.set(x, y - 1, 1.0); b.set(x, y - 2, 1.0); b.set(x - 1, y - 1, 0.8); b.set(x + 1, y - 1, 0.8) }
             else { b.set(x - 2, y - 2, 1.0); b.set(x + 2, y - 2, 1.0); b.set(x - 1, y - 1, 1.0); b.set(x + 1, y - 1, 1.0); b.set(x, y, 1.0); b.set(x - 2, y - 1, 0.8); b.set(x + 2, y - 1, 0.8) }
         }
     }
+    // the mother, seen from the side: tail up on the right, the head comes over the open beak
+    val dip = if (fed < 0) 0.0 else sin(min(1.0, u * 1.2) * PI)
+    val hx = 14.5 + (if (fed == 0) -5.5 else -0.5) * dip
+    val hy = 5.0 + (if (fed == 0) 2.0 else 1.5) * dip
+    val body = Mask().ellipse(18.5, 12.5, 4.6, 5.2).add(Mask().seg(17.5, 10.5, hx, hy, 4.2)).add(Mask().poly(20.0, 9.0, 25.0, 4.0, 25.0, 9.0, 22.0, 14.0))
+    b.front(body, Ink.SKY, 0.5)
+    val ex = rnd(hx)
+    val ey = rnd(hy)
+    b.ink(Ink.SKY) { b.shade(Mask().circle(ex.toDouble(), ey.toDouble(), 3.3), 0.75, Mask().cells(ex - 1, ey - 1), over = true) }
+    b.ink(Ink.ORANGE) { b.cells(listOf(-4 to 0, -4 to 1, -5 to 1, -5 to 2, -4 to 2, -6 to 3), ex, ey) }
+    if (fed >= 0 && u < 0.5) b.ink(Ink.PINK) { b.cells(listOf(-7 to 4, -6 to 4, -7 to 5), ex, ey) }
     // the nest, woven
     val bowl = mask { x, y -> y in 18..24 && hypot((x - 12.0) / 1.25, y - 14.5) <= 9.2 }
     for (i in wide(bowl).m.let { m -> m.indices.filter { m[it] } }) b.a[i] = 0f
     b.ink(Ink.BROWN) { Grid.each { x, y -> if (bowl[x, y]) b.set(x, y, if (y == 18) 0.9 else if ((x + y * 2) % 5 < 2) 0.75 else 0.35) } }
-    // the mother's head comes down from above
-    if (k < 0) return
-    val tx = if (fed < 0) 12.0 else 5.0 + fed * 7
-    val dip = if (fed < 0) 0.0 else sin(min(1.0, u * 1.25) * PI)
-    val hx = 12 + (tx - 12) * 0.75
-    val hy = -0.5 + 4.6 * dip
-    val m = Mask().circle(hx, hy, 4.4)
-    b.front(m, Ink.SKY, 0.75, Mask().cells(rnd(hx) - 2, rnd(hy) + 1, rnd(hx) + 2, rnd(hy) + 1))
-    b.ink(Ink.ORANGE) { for ((w, y) in listOf(1 to 4, 1 to 5, 0 to 6)) for (x in -w..w) b.set(rnd(hx) + x, rnd(hy) + y, 1.0) }
-    if (u < 0.5 && fed >= 0) b.ink(Ink.PINK) { b.set(rnd(hx) - 1, rnd(hy) + 7, 0.9); b.set(rnd(hx) + 1, rnd(hy) + 7, 0.9) }
 }
+
+private fun Buf.cells(at: List<Pair<Int, Int>>, x0: Int, y0: Int) { for ((x, y) in at) set(x0 + x, y0 + y, 1.0) }
 
 private fun nestS(b: Buf, t: Double) {
     val k = tk(t, 420.0) % 3
