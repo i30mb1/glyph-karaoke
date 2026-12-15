@@ -327,6 +327,10 @@ while its start is still ahead. Not stored, not sent; the policy says so. Atlas:
 
 ## 5a. Supporter
 
+**Since 15.12.2026 (owner) the coffee gives two things: pictures in colour (`Inks.kt`; widgets and the screen, a switch in the settings)
+and a finale of its own for every song (`Finales.kt`).** The cup and the sparkles on the matrix are gone, the six stage scenes (band,
+DJ, crowd, pet, cat choir, karaoke bar) are everybody's, the dialog is the app's own and short (`CoffeeDialog.kt`). Before that:
+
 Owner-approved (13.12.2026): the family coffee and sparkles (from the kit), plus a big heart after the last word of every song (it
 takes the whole matrix, cross-fading in and out, and covers the song's own picture after that word to its end: laid over it, it made
 a blob of both, owner 14.12.2026), plus every pause animation open at once (5b). The three supporter interludes (flame, hourglass,

@@ -25,7 +25,7 @@ enum class Inter {
     BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE,
     JELLYFISH, TRAIN, WHEEL, MIC, JAR,
 
-    // For supporters only (owner, 15.12.2026: the perk of "Угостить кофе"), StageScenes1.kt and StageScenes2.kt.
+    // The stage and the singers, 15.12.2026 (StageScenes1.kt, StageScenes2.kt).
     BAND, DJ, CROWD, PET, CHOIR, KARAOKE;
 
     companion object {
@@ -33,18 +33,11 @@ enum class Inter {
         val BASIC: List<Inter> = entries.take(21)
 
         /** The app's own animations: they join the rotation in the app. */
-        val OWN = listOf(UFO, FLAME, BIRDS, WHALE, CAT, ROCKET, LIGHTHOUSE, JELLYFISH, TRAIN, WHEEL, MIC, JAR)
+        val OWN = listOf(UFO, BAND, FLAME, DJ, BIRDS, CROWD, WHALE, PET, CAT, CHOIR, ROCKET, KARAOKE, LIGHTHOUSE, JELLYFISH, TRAIN, WHEEL, MIC, JAR)
 
-        /** The scenes a supporter gets on top: they join the rotation only after the purchase. */
-        val SUPPORTER = listOf(BAND, DJ, CROWD, PET, CHOIR, KARAOKE)
-
-        /**
-         * What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone), and the
-         * supporters' scenes among the app's own when [supporter].
-         */
-        fun pool(own: Boolean, supporter: Boolean = false): List<Inter> = buildList {
-            val extra = if (!own) emptyList() else if (supporter) OWN.zip(SUPPORTER + List(OWN.size - SUPPORTER.size) { null })
-                .flatMap { (a, b) -> listOfNotNull(a, b) } else OWN
+        /** What takes turns in the pauses: the app's own between the prototype's ([own] false: the prototype's alone). */
+        fun pool(own: Boolean): List<Inter> = buildList {
+            val extra = if (own) OWN else emptyList()
             for (i in 0 until maxOf(BASIC.size, extra.size)) { extra.getOrNull(i)?.let(::add); BASIC.getOrNull(i)?.let(::add) }
         }
     }
@@ -64,7 +57,7 @@ internal val EXIT: Map<Inter, String> = mapOf(
     Inter.UFO to "rise", Inter.FLAME to "sink",
     Inter.BIRDS to "rise", Inter.WHALE to "sink", Inter.CAT to "iris", Inter.ROCKET to "rise", Inter.LIGHTHOUSE to "sweep",
     Inter.JELLYFISH to "rise", Inter.TRAIN to "slide", Inter.WHEEL to "sweep", Inter.MIC to "sink", Inter.JAR to "dissolve",
-    // the supporters'
+    // the stage and the singers
     Inter.BAND to "split", Inter.DJ to "slide", Inter.CROWD to "sink", Inter.PET to "rise", Inter.CHOIR to "dissolve", Inter.KARAOKE to "iris",
 )
 

@@ -88,8 +88,7 @@ import n7.glyph.ui.components.N7Divider
 import n7.glyph.ui.components.SectionLabel
 import n7.glyph.ui.components.SignatureLabel
 import n7.glyph.ui.family.MoreFromN7
-import n7.glyph.ui.support.SupporterCorner
-import n7.glyph.ui.support.SupporterDialog
+import n7.glyph.ui.support.SupporterButton
 import n7.glyph.ui.support.rememberSupporter
 import n7.glyph.ui.theme.N7Colors
 import n7.glyph.ui.theme.N7GlyphTheme
@@ -176,7 +175,6 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val feeder = remember { EngineFeeder(context, engine) }
     // one connection to Play for the coffee button in the corner and for the board of animations
     val supporter = rememberSupporter()
-    val perks = listOf(stringResource(R.string.supporter_perk), stringResource(R.string.supporter_perk_finale), stringResource(R.string.supporter_perk_color))
     val owned by supporter.owned.collectAsState()
     val price by supporter.price.collectAsState()
     // pictures in colour, the supporters' (a tap on the switch without the coffee opens the coffee instead)
@@ -184,7 +182,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val colorOpen = settings.colorOpen(owned)
     var askCoffee by rememberSaveable { mutableStateOf(false) }
     if (askCoffee) {
-        SupporterDialog(owned = owned, price = price, perks = perks,
+        CoffeeDialog(owned = owned, price = price,
             onBuy = { askCoffee = false; (context as? android.app.Activity)?.let(supporter::buy) }, onDismiss = { askCoffee = false })
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -236,7 +234,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             DotHeadline(lines = listOf("GLYPH", "KARAOKE"), fontSize = 48.sp)
                             Text(stringResource(R.string.tagline), style = N7Type.Body, color = N7Colors.InkMuted)
                         }
-                        SupporterCorner(perks = perks, modifier = Modifier.align(Alignment.TopEnd), supporter = supporter)
+                        SupporterButton(owned = owned, onClick = { askCoffee = true }, modifier = Modifier.align(Alignment.TopEnd))
                     }
                     val left: @Composable ColumnScope.() -> Unit = {
                         if (!access) SetupCard(R.string.access_title, R.string.access_text, R.string.access_button, onOpenAccess)

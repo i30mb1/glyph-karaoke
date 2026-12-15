@@ -45,16 +45,8 @@ class KaraokeEngine(
     /** Taken off the player position before drawing: positive shows the words later (the sound is late over Bluetooth). */
     var offsetMs = 0.0
 
-    /**
-     * Bought "Угостить кофе": a finale fills the matrix when the words of a song are over ([Finale], each song its own), and the
-     * supporters' pause scenes ([Inter.SUPPORTER]) join the rotation (the song is built again when this changes).
-     */
+    /** Bought "Угостить кофе": a finale fills the matrix when the words of a song are over ([Finale], each song its own). */
     var supporter = false
-        set(v) {
-            if (v == field) return
-            field = v
-            rebuild()
-        }
 
     /** Which looks of each picture the last songs showed, shared by the app's engines; null: every song starts afresh. */
     var looks: LookShelf? = null
@@ -201,9 +193,9 @@ class KaraokeEngine(
                 // lines without word times go on the beat heard, if there is one
                 is Lyrics.Synced -> Song.build(SongSource(track.title, track.artist, end, lyrics.lines, cover),
                     options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid,
-                        supporter = supporter, shown = shown))
+                        shown = shown))
                 // no words: the title once, then interludes back to back
-                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(supporter = supporter, shown = shown))
+                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(shown = shown))
             }
         }) { built ->
             // a newer song was asked for, or the player moved on

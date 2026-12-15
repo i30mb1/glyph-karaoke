@@ -87,8 +87,8 @@ class AtlasExport {
         addAll(pictures())
         addAll(pauses())
         // in the order they take turns in the app
-        for (k in Inter.pool(own = true, supporter = true)) {
-            add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), (SUPPORTER_RU[k]?.let { "Поддержавшим. $it " } ?: "") + leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
+        for (k in Inter.pool(own = true)) {
+            add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), (STAGE_RU[k]?.let { "$it " } ?: "") + leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
             // its other looks, dealt in turn through a song
             for (v in 1 until (INTER_LOOKS[k] ?: 1)) add(Clip("inter_" + k.name.lowercase() + "_" + (v + 1), "inter", INTER_RU.getValue(k) + " — вид ${v + 1}",
                 INTER_LOOKS_RU.getValue(k)[v - 1] + " " + leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500, v) }))
@@ -416,8 +416,8 @@ class AtlasExport {
         val TAIL = Song.FINALE.toLong()
         const val HEX = "0123456789abcdef"
 
-        /** What the supporters' scenes show ([Inter.SUPPORTER]). */
-        val SUPPORTER_RU = mapOf(
+        /** What the scenes of the stage and the singers show. */
+        val STAGE_RU = mapOf(
             Inter.BAND to "Маленькая сцена из зала: барабанщик бьёт палочками на каждую долю, на каждую четвёртую вспыхивает тарелка, бочка светится в такт. Гитарист качается, на восьмую долю прыгает с поднятой гитарой и приземляется на удар тарелки; прожекторы сверху качаются и скрещиваются во вспышке.",
             Inter.DJ to "Диджей в тёмных очках за пультом: крутятся две пластинки с огоньком, наушник прижат к уху. На каждую долю кивает и скретчит, индикаторы растут к дропу, над ним ходят лазеры. Каждые 8 долей — дроп: руки вверх, из-за спины веером бьют лучи.",
             Inter.CROWD to "Концерт изнутри толпы: на сцене силуэт певца на светлом экране, над головами огоньки телефонов качаются волной слева направо, по ним в такт бежит вспышка. На сильную долю сцена вспыхивает, каждые 8 долей сверху сыплется конфетти.",
@@ -445,8 +445,8 @@ class AtlasExport {
             Inter.LIGHTHOUSE to "Маяк",
             Inter.JELLYFISH to "Медуза", Inter.TRAIN to "Ночной поезд", Inter.WHEEL to "Колесо обозрения", Inter.MIC to "Микрофон",
             Inter.JAR to "Светлячки в банке",
-            Inter.BAND to "Рок-группа · поддержавшим", Inter.DJ to "DJ · поддержавшим", Inter.CROWD to "Зал · поддержавшим",
-            Inter.PET to "Питомец танцует · поддержавшим", Inter.CHOIR to "Кошачий хор · поддержавшим", Inter.KARAOKE to "Караоке-бар · поддержавшим",
+            Inter.BAND to "Рок-группа", Inter.DJ to "DJ", Inter.CROWD to "Зал",
+            Inter.PET to "Питомец танцует", Inter.CHOIR to "Кошачий хор", Inter.KARAOKE to "Караоке-бар",
         )
 
         val EXIT_RU = mapOf(

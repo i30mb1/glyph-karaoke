@@ -13,7 +13,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /*
- * Pause scenes for supporters only (owner, 15.12.2026, the perk of "Угостить кофе"): a rock band on a stage, a DJ at the decks, the hall of a concert.
+ * Pause scenes of 15.12.2026: a rock band on a stage, a DJ at the decks, the hall of a concert.
  * At the level of the app's own scenes (Scenes2.kt, Scenes3.kt): a hero, a little story, something on every beat; motion glides
  * ([glide]) and the beat shows as a pulse ([kick]); soft drawing between cells ([dot], [soft], [disc], [ring] in Grid.kt).
  * Pure functions of time: [t] ms into the pause of [d] ms, [beat] the beat count, [f] the fade in.

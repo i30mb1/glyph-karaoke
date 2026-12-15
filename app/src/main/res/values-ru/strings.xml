@@ -51,9 +51,8 @@
 
 
     <string name="glyph_toys">Glyph-игрушки</string>
-    <string name="supporter_perk">Шесть сценок в паузах: рок-группа, DJ, зал, питомец, кошачий хор, караоке-бар</string>
-    <string name="supporter_perk_finale">У каждой песни свой финал: сердце, занавес, салют, звезда, пластинка</string>
-    <string name="supporter_perk_color">Цветные картинки: в виджетах и на экране</string>
+    <string name="coffee_title">Угости разработчика кофе</string>
+    <string name="coffee_finale">Свой финал у каждой песни</string>
     <string name="setting_color">Цветные картинки</string>
     <string name="color_hint">В виджетах и на этом экране. Огоньки сзади телефона белые</string>
     <string name="color_locked">Для тех, кто угостил кофе</string>
