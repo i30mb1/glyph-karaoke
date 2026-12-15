@@ -227,7 +227,16 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   is in, the more looks: 116 new ones, every picture but the explosion (the word itself blows up) has at least two. They live in packs by theme
   (`LoveLooks`, `PeopleLooks`, `NatureLooks`, `ThingLooks`, `PlayLooks`; `LookPacks.kt`: one `Look` entry = small, big and the hint words),
   the atlas texts in `tools/*LooksRu.kt`. Each look is another thing with its own plot (feel: a thermometer, a spark between fingers, a
-  volcano). `LookPacksTest`: every look is lit and unlike the others of its picture.
+  volcano). `LookPacksTest`: every look is lit and unlike the others of its picture. The same day, second round («по видов 10 минимум»): every
+  picture in 60 or more of the owner's 291 songs has at least ten looks (but the fire, which the owner likes as it is); the looks of one
+  picture also differ in approach: a close-up, a scene, a flat icon, line-art, a dark silhouette on a lit disc, big digits or letters.
+  **Manners** (`Manners.kt`): the same big picture is also shown differently: a neon outline, dark on a lit disc, a soft light behind it, or
+  coming in by an iris, from below, out of dots, in two halves, in stripes. Every other big picture of a song is plain, those between take
+  the manners in turn, each song from its own place (`MannerDeal`). A manner a picture would not read in is passed over (`Manner.fits`:
+  measured on the picture's own frames). The prototype and the atlas's picture clips are plain.
+  **The guard** (`tools/Variety.kt`, in every test run): enough looks for how often a picture is sung; every big picture big, bright and up
+  by 400 ms; no two looks of a picture nearly the same drawing (correlation of five moments under 0.88); in a made-up playlist of 60 songs
+  the same look comes back within 40 pictures in under 6 % of cases. With `VARIETY=<folder>` it reports on real lyrics what to draw next.
   **Which look** (`LookDeal.kt`, owner 15.12.2026: «ратировать правильно а не рандомно»; before, every song started on the first
   look, so the first heart of every song was the same): a hint in the line first (`HINTS`: «половинка» the puzzle heart, «ключ»
   the padlock, «стрела» the arrow, «держу» the hands, «овцы» the sheep on the moon, «зонт» the umbrella...), then the chorus gets
