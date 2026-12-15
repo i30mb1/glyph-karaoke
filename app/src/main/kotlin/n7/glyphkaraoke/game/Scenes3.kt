@@ -54,6 +54,7 @@ private fun jellyfish(b: Buf, t: Double, beat: Double, f: Double) {
     val h = 4.6 + 0.9 * s
     val rim = top + h
     // specks of the sea drifting down
+    b.pen = Ink.SKY
     for (i in 0 until 5) {
         val x = 2.0 + hash(i * 17) * 21
         val y = (hash(i * 5 + 2) * 25 + t / 1000 * (1.6 + hash(i) * 0.8)) % 25
@@ -63,6 +64,7 @@ private fun jellyfish(b: Buf, t: Double, beat: Double, f: Double) {
     for (i in 0 until 4) {
         val x0 = cx + (i - 1.5) * (2.2 - 0.6 * s)
         val len = if (i == 1 || i == 2) 10 else 8
+        b.pen = if (i == 1 || i == 2) Ink.PINK else Ink.VIOLET
         for (j in 1..len) {
             val q = j.toDouble() / len
             val wave = (1.5 - 1.0 * s) * q * sin(g * PI * 0.5 - j * 0.55 + i * 1.7)
@@ -70,6 +72,7 @@ private fun jellyfish(b: Buf, t: Double, beat: Double, f: Double) {
         }
     }
     // the bell: a dome lit from the upper left, its edge bright, inside dimmer; it glows on the squeeze
+    b.pen = Ink.MAGENTA
     for (y in floor(top - 1).toInt()..floor(rim + 1).toInt()) for (x in floor(cx - rx - 1).toInt()..(cx + rx + 1).toInt()) {
         val u = (x - cx) / rx
         val w = (rim - y) / h
@@ -82,11 +85,13 @@ private fun jellyfish(b: Buf, t: Double, beat: Double, f: Double) {
         b.set(x, y, (0.3 + 0.55 * edge + light + 0.25 * k) * c * f)
     }
     // the frilled rim: a row of bright dots that ripples
+    b.pen = Ink.CREAM
     for (i in 0..6) {
         val x = cx + (i - 3) * rx / 3.2
         b.dot(x, rim + 0.3 + 0.35 * sin(g * PI + i * 1.2), (0.7 + 0.3 * k) * f)
     }
     // a bubble off the rim on every beat, by turns left and right, wobbling up over three beats
+    b.pen = Ink.ICE
     for (m in n - 2..n) {
         val age = beat - m
         if (age < 0.08) continue
@@ -123,8 +128,10 @@ private fun train(b: Buf, beat: Double, f: Double) {
     val k = kick(beat)
     val run = g * 4.0
     // stars to the right, out of the smoke's way, one winking on the beat
+    b.pen = Ink.WHITE
     for ((i, p) in listOf(17 to 4, 21 to 7, 13 to 2).withIndex()) b.put(p.first, p.second, (0.2 + (if (n % 3 == i) 0.5 * k else 0.0)) * f)
     // smoke: a puff on every beat out of the chimney, drifting back and up, spreading and fading over three beats
+    b.pen = Ink.SILVER
     for (m in n - 2..n) {
         val age = beat - m
         val grow = 1 - exp(-age * 6)
@@ -135,19 +142,25 @@ private fun train(b: Buf, beat: Double, f: Double) {
         b.disc(x, y, r, v * f)
     }
     // the train: dark bodies, a moonlit roof, lit windows
-    for (m in listOf(CARRIAGE, LOCO, CHIMNEY)) for (i in m.m.indices) if (m.m[i]) b.set(i % Grid.N, i / Grid.N, 0.12 * f)
+    for (m in listOf(CARRIAGE, LOCO, CHIMNEY)) b.ink(if (m === CARRIAGE) Ink.BLUE else Ink.RED) { for (i in m.m.indices) if (m.m[i]) b.set(i % Grid.N, i / Grid.N, 0.12 * f) }
+    b.pen = Ink.SKY
     for (m in listOf(CARRIAGE_ROOF, LOCO_ROOF)) for (i in m.m.indices) if (m.m[i]) b.set(i % Grid.N, i / Grid.N, 0.45 * f)
+    b.pen = Ink.RED
     for (i in CHIMNEY.m.indices) if (CHIMNEY.m[i]) b.set(i % Grid.N, i / Grid.N, (if (i / Grid.N == 10) 0.45 else 0.3) * f)
     for (x in 18..23) b.set(x, 13, 0.3 * f)
+    b.pen = Ink.YELLOW
     for (i in CARRIAGE_WINDOWS.m.indices) if (CARRIAGE_WINDOWS.m[i]) {
         val x = i % Grid.N
         b.set(x, i / Grid.N, (if (x / 4 == (n / 2) % 4) 0.45 else 1.0) * f)
     }
     for (i in LOCO_WINDOW.m.indices) if (LOCO_WINDOW.m[i]) b.set(i % Grid.N, i / Grid.N, 0.8 * f)
     // the firebox in the cab flares on the beat; the lamp at the front
+    b.pen = Ink.ORANGE
     b.set(15, 14, (0.3 + 0.7 * k) * f)
     b.set(16, 14, (0.3 + 0.7 * k) * f)
+    b.pen = Ink.CREAM
     b.set(24, 14, 1.0 * f)
+    b.pen = Ink.SILVER
     b.set(13, 15, 0.3 * f)
     // wheels, a turn a beat, and the rod between the crank pins
     val a = 2 * PI * g
@@ -159,8 +172,12 @@ private fun train(b: Buf, beat: Double, f: Double) {
     b.soft(15.5 + 0.9 * cos(a), wy + 0.9 * sin(a), 21.5 + 0.9 * cos(a), wy + 0.9 * sin(a), 0.7 * f)
     // the rail, and the sleepers flying by under it
     for (x in 0 until 25) b.put(x, 20, 0.35 * f)
+    b.pen = Ink.BROWN
     for (s in -1..9) b.soft(s * 3.0 - run % 3.0, 21.0, s * 3.0 - run % 3.0 + 1, 21.0, 0.15 * f)
 }
+
+/** Every cabin of the wheel its own colour. */
+private val CABIN_INKS = intArrayOf(Ink.RED, Ink.AMBER, Ink.GREEN, Ink.CYAN, Ink.VIOLET, Ink.PINK)
 
 // --- a Ferris wheel at the fair -----------------------------------------------------------------------------------------------
 
@@ -179,18 +196,21 @@ private fun ferrisWheel(b: Buf, beat: Double, f: Double) {
     val spokes = 6
     val turn = g * 2 * PI / 12
     // the legs and the ground
+    b.pen = Ink.SILVER
     b.soft(cx, cy, 6.0, 21.5, 0.3 * f)
     b.soft(cx, cy, 18.0, 21.5, 0.3 * f)
     b.soft(3.5, 22.0, 20.5, 22.0, 0.22 * f)
     // the rim
     b.ring(cx, cy, r, 0.7, 0.35 * f)
     // the spokes: the one of this beat bright, the last one still dying out
+    b.pen = Ink.YELLOW
     for (i in 0 until spokes) {
         var lit = 0.0
         for (m in n - 1..n) if (((-m % spokes) + spokes) % spokes == i) lit = max(lit, exp(-(beat - m) * 1.6))
         val a = turn + i * 2 * PI / spokes
         b.soft(cx + 1.2 * cos(a), cy + 1.2 * sin(a), cx + (r - 0.6) * cos(a), cy + (r - 0.6) * sin(a), (0.16 + 0.8 * lit) * f, (0.16 + 0.55 * lit) * f)
     }
+    b.pen = Ink.ORANGE
     b.disc(cx, cy, 0.9, (0.5 + 0.5 * k) * f)
     // the cabins at the spokes' ends, hanging straight down and swinging
     for (i in 0 until spokes) {
@@ -200,11 +220,15 @@ private fun ferrisWheel(b: Buf, beat: Double, f: Double) {
         val sway = (0.2 + 0.25 * k) * sin(g * PI * 0.5 + i * 1.7)
         val hx = px + 1.4 * sin(sway)
         val hy = py + 1.4 * cos(sway)
+        b.pen = CABIN_INKS[i]
         b.soft(px, py, hx, hy - 0.5, 0.3 * f)
         b.soft(hx - 0.7, hy, hx + 0.7, hy, 0.9 * f)
         b.soft(hx - 0.6, hy + 0.9, hx + 0.6, hy + 0.9, 0.6 * f)
     }
 }
+
+/** The notes that fly out on the beats, in turn. */
+private val NOTE_INKS = intArrayOf(Ink.PINK, Ink.YELLOW, Ink.VIOLET, Ink.GREEN)
 
 // --- karaoke: a microphone on its stand -------------------------------------------------------------------------------------
 
@@ -223,12 +247,14 @@ private fun microphone(b: Buf, beat: Double, f: Double) {
     val a = tilt(beat)
     fun along(l: Double) = Pair(pivotX + l * sin(a), pivotY - l * cos(a))
     // the spotlight from above and its pool on the floor
+    b.pen = Ink.AMBER
     for (y in 0..21) {
         val half = 1.0 + y * 0.25
         for (x in rnd(12 - half)..rnd(12 + half)) b.put(x, y, (0.06 + 0.04 * k) * f)
     }
     for (x in 6..18) b.put(x, 22, (0.3 - abs(x - 12) * 0.025 + 0.15 * k) * f)
     // the base and the stand
+    b.pen = Ink.SILVER
     b.soft(9.5, 21.5, 14.5, 21.5, 0.55 * f)
     val (sx, sy) = along(len - 3.2)
     b.soft(pivotX, pivotY, sx, sy, 0.45 * f)
@@ -237,9 +263,11 @@ private fun microphone(b: Buf, beat: Double, f: Double) {
     b.soft(sx, sy, hx, hy, 0.7 * f)
     val nx = cos(a)
     val ny = sin(a)
+    b.pen = Ink.YELLOW
     b.soft(hx - nx * 1.6, hy - ny * 1.6, hx + nx * 1.6, hy + ny * 1.6, 0.85 * f)
     // the head: a ball lit from the upper left, the grille a mesh of darker cells
     val (cx, cy) = along(len + 1.2)
+    b.pen = Ink.SILVER
     val rr = 2.8
     for (y in floor(cy - rr - 1).toInt()..floor(cy + rr + 1).toInt()) for (x in floor(cx - rr - 1).toInt()..floor(cx + rr + 1).toInt()) {
         val dx = x - cx
@@ -251,6 +279,7 @@ private fun microphone(b: Buf, beat: Double, f: Double) {
         b.set(x, y, light * (if (mesh) 0.7 else 1.0) * (0.85 + 0.15 * k) * c * f)
     }
     // the sound: arcs on the side it swings to, spreading out after the beat
+    b.pen = Ink.CYAN
     val side = if (n % 2 == 0) 1.0 else -1.0
     if (ph < 0.7) for (ring in 0..1) {
         val rad = 3.6 + ph * 4.5 + ring * 1.7
@@ -267,6 +296,7 @@ private fun microphone(b: Buf, beat: Double, f: Double) {
         val x = ox + sd * (3.0 + age * 3.0)
         val y = oy + 1.0 - age * (1.2 + 0.8 * hash(m * 3)) + 0.5 * sin(age * 4)
         val v = 0.95 * (1 - age / 2).pow(0.8) * min(1.0, age * 6) * f
+        b.pen = NOTE_INKS[Math.floorMod(m, NOTE_INKS.size)]
         b.disc(x, y, 0.9, v)
         b.soft(x + 1.0, y - 0.3, x + 1.0, y - 3.4, v)
         // now a single note, now two joined by a beam
@@ -308,6 +338,7 @@ private fun fireflies(b: Buf, t: Double, beat: Double, f: Double) {
         return v
     }
     // the ground and the grass
+    b.pen = Ink.GREEN
     b.soft(3.0, 22.0, 21.0, 22.0, 0.2 * f)
     for ((gx, h) in listOf(4.5 to 3.5, 5.8 to 2.5, 18.2 to 3.0, 19.6 to 2.2)) {
         val sway = 0.7 * sin(g * PI * 0.5 + gx)
@@ -319,7 +350,8 @@ private fun fireflies(b: Buf, t: Double, beat: Double, f: Double) {
         for (s in 0..len) {
             val x = x0 + (x1 - x0) * s / len
             val y = y0 + (y1 - y0) * s / len
-            b.dot(x, y, (0.16 + 0.6 * glassAt(x, y)) * f)
+            val l = glassAt(x, y)
+            b.ink(Ink.mix(Ink.ICE, 1 - l.toFloat(), Ink.YELLOW, l.toFloat())) { b.dot(x, y, (0.16 + 0.6 * l) * f) }
         }
     }
     wall(7.0, 11.0, 7.0, 20.0)
@@ -330,8 +362,10 @@ private fun fireflies(b: Buf, t: Double, beat: Double, f: Double) {
     wall(9.0, 9.0, 9.0, 8.0)
     wall(15.0, 9.0, 15.0, 8.0)
     // the glint on the glass
+    b.pen = Ink.ICE
     b.soft(8.3, 12.0, 8.3, 15.0, 0.35 * f, 0.1 * f)
     // the fireflies: a faint glow each, the lit one bright with a halo
+    b.pen = Ink.YELLOW
     for (i in 0 until count) {
         val l = light(i)
         if (l > 0.05) b.disc(fx[i], fy[i], 1.6, 0.55 * l * f)
@@ -349,6 +383,7 @@ private fun fireflies(b: Buf, t: Double, beat: Double, f: Double) {
     // the lid hops on the beat, tipping to one side and then the other
     val hop = (if (n % 4 == 0) 1.8 else 1.1) * sin(PI * clamp(ph / 0.45, 0.0, 1.0))
     val tip = (if (n % 2 == 0) 0.5 else -0.5) * hop
+    b.pen = Ink.BROWN
     b.soft(8.0, 6.7 - hop - tip, 16.0, 6.7 - hop + tip, 0.9 * f)
     b.soft(8.5, 7.6 - hop * 0.7 - tip * 0.8, 15.5, 7.6 - hop * 0.7 + tip * 0.8, 0.45 * f)
 }

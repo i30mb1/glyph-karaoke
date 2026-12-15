@@ -111,9 +111,10 @@ private fun Buf.hero(rows: List<String>, ox: Int, oy: Int, dip: Int, eye: Eye, b
         }
     }
     for (y in 0 until Grid.N) for (x in 0 until Grid.N) if (holes[x, y]) set(x, y, 0.0)
-    shade(body, base * f, holes, over = true)
-    for ((x, y) in beak) set(x, y, 0.95 * f)
-    for ((x, y) in glints) set(x, y, 0.85 * f)
+    ink(Ink.YELLOW) { shade(body, base * f, holes, over = true) }
+    if (dip == 0) tint(Ink.ORANGE) { x, y -> y == oy + last && body[x, y] } // the feet
+    ink(Ink.ORANGE) { for ((x, y) in beak) set(x, y, 0.95 * f) }
+    ink(Ink.WHITE) { for ((x, y) in glints) set(x, y, 0.85 * f) }
 }
 
 /** Where the chick steps on beat [n]: across and back in its side-step bars, in the middle otherwise. */
@@ -148,6 +149,7 @@ private fun pet(b: Buf, beat: Double, f: Double) {
     // the dance floor: tiles three cells wide, every other one lit, swapping on the beat
     for (x in 0 until Grid.N) {
         val lit = Math.floorMod(x / 3 + n, 2) == 0
+        b.pen = if (x / 3 % 2 == 0) Ink.MAGENTA else Ink.CYAN
         b.put(x, 21, (if (lit) 0.16 + 0.3 * kk else 0.08) * f)
         b.put(x, 22, (if (lit) 0.08 + 0.14 * kk else 0.04) * f)
     }
@@ -159,7 +161,7 @@ private fun pet(b: Buf, beat: Double, f: Double) {
         val x = 12 + side * (5.5 + 1.6 * age) + 0.6 * sin(age * 4 + m)
         val y = 10.5 - 4.2 * age
         val v = 0.95 * min(1.0, age * 5) * clamp((2.2 - age) / 1.2, 0.0, 1.0)
-        b.tinyNote(x - 0.8, y, v * f)
+        b.ink(if (side > 0) Ink.PINK else Ink.SKY) { b.tinyNote(x - 0.8, y, v * f) }
     }
     // where it stands: a step lands on the beat; the body sinks on the beat and springs up; the jump on the eighth beat
     val x0 = chickX(n - 1)
@@ -199,6 +201,7 @@ private fun pet(b: Buf, beat: Double, f: Double) {
         val a2 = a - 0.45
         b.soft(sx, sy + 0.6, sx + side * sin(a2) * len * 0.7, sy + 0.6 + cos(a2) * len * 0.7, 0.5 * f, 0.35 * f)
     }
+    b.pen = Ink.AMBER
     if (view == 3 || view == 1) { wing(ox - 0.8, -1.0, wl); wing(ox + 10.8, 1.0, wr) }
     when (view) {
         0 -> b.hero(CHICK_SIDE, ox, oy, dip, eye, 0.55, f)
@@ -213,9 +216,10 @@ private fun pet(b: Buf, beat: Double, f: Double) {
             val a = -PI / 2 + (i - 2) * 0.68
             val r = 7.0 + 1.5 * s
             val tw = 0.8 + 0.2 * sin(ph * 20 + i * 2.1)
-            b.sparkle(12 + xo + r * cos(a), oy + 6.0 + r * sin(a), 2.2 * s, s * tw * f)
+            b.ink(if (i % 2 == 0) Ink.PINK else Ink.CYAN) { b.sparkle(12 + xo + r * cos(a), oy + 6.0 + r * sin(a), 2.2 * s, s * tw * f) }
         }
     }
+    b.pen = Ink.SILVER
     if (k8 == 0 && ph < 0.45) {
         val q2 = ph / 0.45
         for (side in listOf(-1.0, 1.0)) for (i in 0 until 2) {
@@ -229,6 +233,9 @@ private fun pet(b: Buf, beat: Double, f: Double) {
 /** The three cats: their left column and the row of their ear tips (the one in the middle is the biggest). */
 private val CAT_X = intArrayOf(1, 9, 17)
 private val CAT_TOP = intArrayOf(10, 8, 10)
+/** Each cat's fur, and the colour of the notes it sings. */
+private val CAT_INKS = intArrayOf(0x9DB2D6, Ink.ORANGE, 0xF2DCC0)
+private val CHOIR_NOTES = intArrayOf(Ink.CYAN, Ink.YELLOW, Ink.PINK)
 private const val RAIL = 19
 private const val MOON_X = 18.5
 private const val MOON_Y = 4.8
@@ -260,13 +267,16 @@ private fun choir(b: Buf, beat: Double, f: Double) {
     val all = who == -1
     // the night sky: stars twinkling on the beat, the moon with its craters, swelling when they all sing
     val stars = arrayOf(4 to 8, 7 to 3, 11 to 5, 13 to 2, 9 to 7, 14 to 6, 2 to 11, 5 to 5)
+    b.pen = Ink.WHITE
     for ((i, s) in stars.withIndex()) b.put(s.first, s.second, (0.12 + (if (all) 0.6 else 0.35) * kk * (if (Math.floorMod(i + n, 3) == 0) 1.0 else 0.25)) * f)
     val swell = if (all) sin(PI * clamp(ph / 0.9, 0.0, 1.0)) else 0.0
     val moon = Mask().circle(MOON_X, MOON_Y, 2.6 + 0.8 * swell)
     val craters = Mask().cells(19, 4, 18, 6)
+    b.pen = Ink.CREAM
     b.shade(moon, (0.45 + 0.35 * swell + 0.1 * kk) * f, craters)
     if (all) b.ring(MOON_X, MOON_Y, 3.4 + 4.0 * ph, 1.0, 0.5 * (1 - ph) * f)
     // the fence: boards under the top rail and a rail low down
+    b.pen = Ink.BROWN
     for (x in 0 until Grid.N) {
         b.put(x, RAIL, 0.3 * f)
         b.put(x, 22, 0.15 * f)
@@ -284,11 +294,12 @@ private fun choir(b: Buf, beat: Double, f: Double) {
             val x = mx + (11.5 - mx) * 0.3 * age + 0.6 * sin(age * 3.5 + i * 1.7)
             val y = CAT_TOP[i] - 0.5 - 2.8 * age
             val v = 0.85 * min(1.0, age * 5) * clamp((2.3 - age) / 1.1, 0.0, 1.0)
-            b.tinyNote(x, y, v * f)
+            b.ink(CHOIR_NOTES[i]) { b.tinyNote(x, y, v * f) }
         }
     }
     // the cats: the one singing (or all) stretch up a cell, open their mouths, a little brighter
     for (i in 0 until 3) {
+        b.pen = CAT_INKS[i]
         val sings = (all || who == i) && ph < 0.75
         val up = if (sings && ph > 0.04) 1 else 0
         val x0 = CAT_X[i]
@@ -374,19 +385,25 @@ private fun karaoke(b: Buf, beat: Double, f: Double) {
     val l = Math.floorDiv(n, 4)
     val wi = Math.floorMod(n, 4)
     // the screen: a dim frame round the words
+    b.pen = Ink.CYAN
     for (x in SCR_L..SCR_R) { b.put(x, SCR_T, 0.16 * f); b.put(x, SCR_B, 0.16 * f) }
     for (y in SCR_T..SCR_B) { b.put(SCR_L, y, 0.16 * f); b.put(SCR_R, y, 0.16 * f) }
     // the line: the words sung lit, the one being sung lighting up as the ball goes along it, the rest dim; a new line slides
     // up into its place as the last goes up and away
     val slide = if (wi == 0) ease(ph / 0.3) else 1.0
-    fun drawLine(line: Int, y: Double, sung: (Int, Int) -> Double) {
+    // words not sung yet are white, what is sung turns yellow: [sung] gives a dot's brightness, [gold] how far it has turned
+    fun drawLine(line: Int, y: Double, gold: (Double) -> Double, sung: (Int, Int) -> Double) {
         if (y < SCR_T + 0.6 || y > SCR_B - 0.6) return
         val w = lineWords(line)
-        for (i in 0 until 4) { val x0 = wordAt(w, i); for (j in 0 until w[i]) b.dot((x0 + j).toDouble(), y, sung(i, j) * f) }
+        for (i in 0 until 4) { val x0 = wordAt(w, i); for (j in 0 until w[i]) {
+            val v = sung(i, j)
+            val q = gold(v).toFloat()
+            b.ink(Ink.mix(Ink.WHITE, 1 - q, Ink.YELLOW, q)) { b.dot((x0 + j).toDouble(), y, v * f) }
+        } }
     }
-    if (slide < 1) drawLine(l - 1, LINE_Y - 2 * slide) { _, _ -> 0.8 * (1 - slide) }
+    if (slide < 1) drawLine(l - 1, LINE_Y - 2 * slide, { 1.0 }) { _, _ -> 0.8 * (1 - slide) }
     val lw = lineWords(l)
-    drawLine(l, LINE_Y + 1.5 * (1 - slide)) { i, j ->
+    drawLine(l, LINE_Y + 1.5 * (1 - slide), { v -> clamp((v - 0.25) / 0.5, 0.0, 1.0) }) { i, j ->
         when {
             i < wi -> 0.8
             i > wi -> 0.25 * slide
@@ -402,15 +419,16 @@ private fun karaoke(b: Buf, beat: Double, f: Double) {
         val xb = if (wi < 3) wordMid(lw, wi + 1) else wordMid(lineWords(l + 1), 0)
         val x = xa + (xb - xa) * ease(ph)
         val y = LINE_Y - 1.0 - 1.1 * sin(PI * ph)
-        b.dot(x, y, f)
+        b.ink(Ink.MAGENTA) { b.dot(x, y, f) }
     }
     // the stage, its lights running along on the beat
-    for (x in 0 until Grid.N) b.put(x, 21, (0.2 + 0.25 * kk * (if (Math.floorMod(x + n, 2) == 0) 1.0 else 0.3)) * f)
+    for (x in 0 until Grid.N) b.ink(if (x % 2 == 0) Ink.MAGENTA else Ink.CYAN) { b.put(x, 21, (0.2 + 0.25 * kk * (if (Math.floorMod(x + n, 2) == 0) 1.0 else 0.3)) * f) }
     // the big moment: spotlights from both top corners on the singer, a pool of light on the stage, the mic raised high
     val raise = if (big) ease(ph / 0.18) * (1 - ease((ph - 0.82) / 0.18)) else 0.0
     if (big) {
         val hit = 1 - 0.5 * ph
         for (sx in doubleArrayOf(-2.0, 26.0)) {
+            b.pen = if (sx < 12) Ink.PINK else Ink.CYAN
             val sy = 7.0
             val tx = 12.0
             val ty = 17.0
@@ -430,6 +448,7 @@ private fun karaoke(b: Buf, beat: Double, f: Double) {
                 u += 0.5 / len
             }
         }
+        b.pen = Ink.CREAM
         for (x in 6..18) b.put(x, 21, (0.85 - abs(x - 12) * 0.05) * hit * f)
     }
     // the singer: swaying, at each side on a beat
@@ -438,6 +457,7 @@ private fun karaoke(b: Buf, beat: Double, f: Double) {
     val hy = 11 - (if (raise > 0.5) 1 else 0)
     val tx = 12 + 0.6 * s
     // legs, then the body, wide at the shoulders
+    b.pen = Ink.BLUE
     b.soft(11.0, 18.5, 10.5, 20.4, 0.5 * f)
     b.soft(13.0, 18.5, 13.5, 20.4, 0.5 * f)
     val torso = Mask().poly(tx - 2.6, 13.6, tx + 2.6, 13.6, 12 + 1.7, 18.9, 12 - 1.7, 18.9)
@@ -446,8 +466,9 @@ private fun karaoke(b: Buf, beat: Double, f: Double) {
     val shLx = tx - 2.3
     val freeX = shLx - 1.4 - 1.0 * swing - 2.2 * raise
     val freeY = 17.6 - 1.2 * swing - 7.5 * raise
+    b.pen = Ink.SKIN
     b.soft(shLx, 14.4, freeX, freeY, 0.55 * f)
-    b.shade(torso, 0.4 * f, over = true)
+    b.ink(Ink.RED) { b.shade(torso, 0.4 * f, over = true) }
     // the head: round, lit from the top left, the eyes and the mouth cut out (open on the beat, wide when the mic goes up)
     val head = Mask().circle(hx.toDouble(), hy.toDouble(), 2.4)
     val open = raise > 0.3 || ph < 0.55
@@ -466,7 +487,9 @@ private fun karaoke(b: Buf, beat: Double, f: Double) {
     b.soft(elbowX, elbowY, handX, handY, 0.5 * f)
     val micX = rnd(handX - 0.3 + 0.3 * raise).toDouble()
     val micY = rnd(handY - 2.0).toDouble()
+    b.pen = Ink.SILVER
     b.soft(handX, handY, micX, micY + 0.8, 0.6 * f)
     b.disc(micX, micY, 0.9, (0.9 + 0.1 * kk) * f)
+    b.pen = Ink.YELLOW
     if (raise > 0) b.sparkle(micX, micY, 2.4 * raise, raise * f)
 }
