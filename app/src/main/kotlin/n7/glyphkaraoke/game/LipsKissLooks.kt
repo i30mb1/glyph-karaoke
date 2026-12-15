@@ -15,7 +15,7 @@ import kotlin.math.sin
 internal val LIPS_KISS_LOOKS: List<Look> = listOf(
     Look(Pic.LIPS, 3, "пить пью пьем пьян* сок* лед* бокал* стакан* drink* juice glass ice", ::glassS, ::glass),
     Look(Pic.LIPS, 4, "игра* музык* мелод* блюз* дорог* play* music melody blues road", ::harmonicaS, ::harmonica),
-    Look(Pic.LIPS, 5, "тих* тише тишин* молч* секрет* тайн* шеп* quiet* silen* secret* hush whisper*", ::hushS, ::hush),
+    Look(Pic.LIPS, 5, "вкус* голод* ужин* ем едим taste* hungry dinner eat* food", ::noodlesS, ::noodles),
     Look(Pic.LIPS, 6, "скаж* говор* слов* закр* замок замк* say* tell* talk* word* closed shut", ::zipS, ::zip),
     Look(Pic.LIPS, 7, "утр* зуб* чист* ванн* morning teeth tooth clean* brush*", ::brushS, ::brush),
     Look(Pic.LIPS, 8, "сладк* вкус* клубни* ягод* лет* sweet* taste* strawberr* berr* summer", ::strawberryS, ::strawberry),
@@ -24,7 +24,7 @@ internal val LIPS_KISS_LOOKS: List<Look> = listOf(
     Look(Pic.KISS, 4, "высок* шея шеи шею неб* tall high neck sky", ::giraffesS, ::giraffes),
     Look(Pic.KISS, 5, "мор* вод* океан* глуб* рыб* sea ocean water deep fish", ::fishS, ::fish),
     Look(Pic.KISS, 6, "возд* ветер ветр* проща* пока лет* blow* air wind goodbye bye fly", ::blownS, ::blown),
-    Look(Pic.KISS, 7, "ночь ночи ночью лун* закат* тень тени night* moon* sunset* shadow*", ::shadowsS, ::shadows),
+    Look(Pic.KISS, 7, "ток* искр* электр* робот* заряд* spark* electric* robot* energy charge*", ::robotsS, ::robots),
     Look(Pic.KISS, 8, "медлен* тих* дожд* врем* slow* rain* time wait*", ::snailsS, ::snails),
     Look(Pic.KISS, 9, "остор* колюч* больн* нежн* careful* hurt* gentl* tender*", ::hedgehogsS, ::hedgehogs),
     Look(Pic.HUG, 3, "тепл* холод* осен* рукав* свитер* warm* cold autumn sleeve* sweater", ::sweaterS, ::sweater),
@@ -157,44 +157,35 @@ private fun harmonicaS(b: Buf, t: Double) {
     b.clearWord()
 }
 
-// --- lips: hush, a finger at the lips -----------------------------------------------------------------------------------------------
+// --- lips: they slurp noodles out of a bowl -------------------------------------------------------------------------------------------
 
-private fun hush(b: Buf, t: Double) {
-    val face = Mask().circle(12.0, 11.5, 11.4 * pop(t))
-    val holes = Mask()
-    val on = t > 150
-    if (on) {
-        // the eyes look left, then right, then one winks
-        val look = if (t < 620) -1 else if (t < 900) 1 else 0
-        for (s in intArrayOf(-1, 1)) {
-            val x = 12 + s * 5
-            if (t > 1050 && s == 1) holes.rect(x - 2, 8, x + 1, 8) else holes.rect(x - 1 + look, 6, x + look, 9)
+private fun noodles(b: Buf, t: Double) {
+    // a face bent over the bowl, eyes shut with pleasure, the cheeks go in and out
+    val dy = -rnd(9 * (1 - ease(up(t, 0.0, 260.0))))
+    val puff = if (tk(t, 170.0) % 2 == 0) 0.0 else 0.6
+    val face = Mask().ellipse(12.0, 5.5 + dy, 9.6 + puff, 7.4)
+    val eyes = Mask()
+    for (x in intArrayOf(7, 17)) eyes.cells(x - 2, 5 + dy, x - 1, 4 + dy, x, 4 + dy, x + 1, 4 + dy, x + 2, 5 + dy)
+    val round = Mask().rect(8, 8 + dy, 16, 14 + dy)
+    b.ink(Ink.AMBER) { b.shade(Mask().add(face).cut(eyes).cut(round), 0.5, eyes) }
+    b.ink(Ink.RED) { b.flat(Mask().rect(10, 9 + dy, 14, 11 + dy).cells(9, 10 + dy, 15, 10 + dy), Ink.RED, 1.0) }
+    // three noodles swing side by side, a bright bit runs up them; at the end they whip out of the bowl
+    val end = rnd(18 - 6 * ease(up(t, 1250.0, 350.0)))
+    if (t > 260) b.ink(Ink.CREAM) {
+        for (k in -1..1) for (y in 12..end) {
+            val x = rnd(12 + k * 2 + 1.5 * sin(y * 0.8 + t / 80) * min(1.0, (y - 11) / 3.0))
+            b.put(x, y, if ((y + tk(t, 60.0)) % 5 < 2) 1.0 else 0.6)
         }
-        holes.rect(6, 3, 8, 3); holes.rect(16, 3, 18, 3)
-        holes.rect(5, 14, 17, 15)
     }
-    b.ink(Ink.YELLOW) { b.shade(Mask().add(face).cut(holes), 0.42, holes) }
-    if (!on) return
-    // the hand comes from the lower right corner: a slanted finger laid on the mouth, curled fingers behind it
-    val d = 12 * (1 - ease(up(t, 200.0, 260.0)))
-    val hand = Mask().seg(10.6 + d, 12.6 + d, 17.0 + d, 20.0 + d, 3.0).circle(18.5 + d, 20.5 + d, 4.6)
-    val curls = Mask().seg(16.0 + d, 21.5 + d, 18.5 + d, 19.5 + d, 0.9).seg(17.5 + d, 23.5 + d, 20.5 + d, 21.0 + d, 0.9)
-    b.front(hand, Ink.SKIN, 0.95, curls)
+    // the bowl
+    val bowl = mask { x, y -> y in 20..24 && abs(x - 12) <= 9 - (y - 19) * 0.9 }
+    b.ink(Ink.BLUE) { b.shade(bowl, 0.45); for (x in 2..22) b.set(x, 19, 1.0) }
 }
 
-private fun hushS(b: Buf, t: Double) {
-    val look = if (tk(t, 500.0) % 2 == 0) 0 else 1
-    b.ink(Ink.YELLOW) {
-        for (x in intArrayOf(7, 16)) {
-            for (y in 3..6) for (d in -1..2) if (!((y == 3 || y == 6) && (d == -1 || d == 2))) b.put(x + d, y, 0.9)
-            for (y in 4..5) b.set(x + look, y, 0.0)
-        }
-        for (x in 5..16) b.put(x, 18, 0.7)
-    }
-    // the finger leans on the mouth from the right
-    val d = if (t % 1000 < 150) 1 else 0
-    for (k in -1..5) for (w in -1..2) b.set(11 + k + w + d, 17 + k, 0.0)
-    b.ink(Ink.SKIN) { for (k in 0..4) for (w in 0..1) b.set(11 + k + w + d, 17 + k, 1.0); for (y in 20..22) for (x in 15..18) b.put(x + d, y, 0.8) }
+private fun noodlesS(b: Buf, t: Double) {
+    b.ink(Ink.RED) { b.ring(12.0, 3.0, if (tk(t, 200.0) % 2 == 0) 2.4 else 2.8, 1.2, 1.0) }
+    b.ink(Ink.CREAM) { for (k in -1..1) for (y in 17..19) b.put(rnd(12 + k * 4 + 1.2 * sin(y * 1.1 + t / 110 + k)), y, if ((tk(t, 90.0) + y + k) % 3 == 0) 1.0 else 0.6) }
+    b.ink(Ink.BLUE) { for (x in 4..20) b.put(x, 20, 1.0); for (y in 21..24) for (x in 2 + (y - 16)..22 - (y - 16)) b.put(x, y, 0.5) }
 }
 
 // --- lips: a zip shuts a mouth ------------------------------------------------------------------------------------------------------
@@ -506,42 +497,44 @@ private fun blownS(b: Buf, t: Double) {
     b.clearWord()
 }
 
-// --- kiss: two dark profiles on a lit disc -----------------------------------------------------------------------------------------------------------------
+// --- kiss: two robots; when they touch, a spark jumps between their aerials ------------------------------------------------------------
 
-/** Him on the left with a tuft, her on the right with long hair: rows from 4 down; their lips share column 12. */
-private val HIM = listOf(
-    ".....##.#....", "....######...", "...########..", "...########..", "...########..", "...########..", "...########..", "....########.",
-    "....#######..", "....#########", "....#######..", ".....######..", ".....#####...", ".....####....", ".....#####...", "...#########.",
-    "..###########", ".############", ".############", "#############", "#############",
-)
-private val HER = listOf(
-    "", "", "....#####...", "...#######..", "..#########.", "..#########.", "..#########.", ".##########.",
-    "..#########.", "###########.", "..#########.", "..##########", "...#########", ".....#######", "....########", "..##########",
-    "############", "############", "############", "############", "############",
-)
-
-private fun shadows(b: Buf, t: Double) {
-    val r = 12.6 * ease(0.35 + t / 250)
-    b.ink(Ink.AMBER) { Grid.each { x, y -> if (hypot(x - 12.0, y - 12.0) <= r) b.put(x, y, 0.9) } }
-    val gap = rnd(3.4 * (1 - ease(up(t, 350.0, 550.0))) + 10 * (1 - ease(t / 260)))
-    for ((y, row) in HIM.withIndex()) for ((x, c) in row.withIndex()) if (c == '#') b.set(x - gap, y + 4, 0.0)
-    for ((y, row) in HER.withIndex()) for ((x, c) in row.withIndex()) if (c == '#') b.set(12 + x + gap, y + 4, 0.0)
+private fun robots(b: Buf, t: Double) {
+    val near = ease(up(t, 60.0, 620.0))
+    val kiss = near > 0.98
+    val nod = if (kiss && tk(t, 190.0) % 2 == 0) 1 else 0
+    for (s in intArrayOf(-1, 1)) {
+        val cx = 12 + s * rnd(11 - 4.6 * near)
+        val rgb = if (s < 0) Ink.CYAN else Ink.PINK
+        val y0 = 8 + (if (s < 0) nod else 0)
+        // a square head: lit plate, dark eyes, shut while kissing; the neck and shoulders
+        val eyes = Mask()
+        for (e in intArrayOf(-2, 2)) if (kiss) eyes.rect(cx + e - 1, y0 + 3, cx + e, y0 + 3) else eyes.rect(cx + e - 1 - (s - 1) / 2 - 1, y0 + 2, cx + e - (s - 1) / 2 - 1, y0 + 4)
+        b.ink(rgb) {
+            b.shade(Mask().rect(cx - 4, y0, cx + 4, y0 + 8).cut(eyes), 0.6, eyes)
+            for (x in cx - 1..cx + 1) b.put(x, y0 + 10, 0.5)
+            b.shade(Mask().rect(cx - 4, 20, cx + 4, 24), 0.4)
+            b.put(cx, y0 - 1, 0.7); b.put(cx, y0 - 2, 0.7)
+        }
+        // the mouth plate sticks out to the other one
+        b.ink(Ink.WHITE) { for (y in y0 + 5..y0 + 6) b.put(cx - s * 5, y, 1.0) }
+        b.ink(Ink.RED) { for ((x, y) in listOf(0 to -3, -1 to -4, 0 to -4, 1 to -4, 0 to -5)) b.put(cx + x, y0 + y, if (kiss) 1.0 else 0.7) }
+    }
+    // the spark
+    if (kiss) b.ink(Ink.YELLOW) { val z = tk(t, 170.0) % 2; for (x in 9..15) b.put(x, 3 + (x + z) % 2 + (if (x == 12) -1 else 0), 1.0) }
 }
 
-private fun shadowsS(b: Buf, t: Double) {
-    // a low moon over the word, under it a lit strip with two dark heads that meet
-    b.ink(Ink.AMBER) {
-        for (y in 0..7) for (x in 6..18) if (hypot(x - 12.0, y - 3.5) <= 3.6) b.put(x, y, 0.5)
-        for (y in 17..23) for (x in 2..22) b.put(x, y, 0.85)
-    }
-    val d = if ((t % 1300) > 450) 0 else 2
+private fun robotsS(b: Buf, t: Double) {
+    val u = (t % 1300) / 1300
+    val near = if (u < 0.35) ease(u / 0.35) else if (u < 0.85) 1.0 else 1 - ease((u - 0.85) / 0.15)
     for (s in intArrayOf(-1, 1)) {
-        fun p(x: Int, y: Int) = b.set(12 + s * (x + d), y, 0.0)
-        for (y in 18..20) for (x in 1..3) p(x, y)
-        p(0, 19); if (s > 0) { p(4, 18); p(4, 19) }
-        for (x in 2..3) p(x, 21)
-        for (x in 0..5) for (y in 22..23) if (x > 0 || d == 0) p(x, y)
+        val cx = 12 + s * rnd(6 - 2 * near)
+        b.ink(if (s < 0) Ink.CYAN else Ink.PINK) {
+            for (y in 18..22) for (x in cx - 2..cx + 2) if (!(y == 20 && abs(x - cx) == 1)) b.put(x, y, 0.85)
+            b.put(cx, 17, 1.0)
+        }
     }
+    if (near == 1.0) b.ink(Ink.YELLOW) { val z = tk(t, 170.0) % 2; b.put(12, 18 + z, 1.0); b.put(12, 20 + z, 1.0); b.plus(12, 4 + z, 1.0) }
 }
 
 // --- kiss: two snails touch horns ------------------------------------------------------------------------------------------------------------------------------
