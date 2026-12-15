@@ -53,14 +53,16 @@ private fun cloud(cx: Double, cy: Double, s: Double = 1.0) =
 
 private fun rainCloud(b: Buf, t: Double) {
     val c = cloud(12.0, 6.5, pop(t))
-    b.shade(c, 0.55)
+    b.ink(Ink.SILVER) { b.shade(c, 0.55) }
     if (t < 140) return
     val heavy = t > 700
     for (i in 0 until (if (heavy) 9 else 5)) {
         val x = 6 + (i * 5) % 13
         val y = 11 + ((t / 45 + i * 4.3) % 10).toInt()
-        b.put(x, y, 0.9); b.put(x, y - 1, 0.4)
-        if (y == 20) { b.put(x - 1, 19, 0.5); b.put(x + 1, 19, 0.5) } // the splash
+        b.ink(Ink.CYAN) {
+            b.put(x, y, 0.9); b.put(x, y - 1, 0.4)
+            if (y == 20) { b.put(x - 1, 19, 0.5); b.put(x + 1, 19, 0.5) } // the splash
+        }
     }
     // the puddle grows
     val w = min(8.0, 2 + (t - 140) / 160)
@@ -74,7 +76,7 @@ private fun boat(b: Buf, t: Double) {
     val swell = if (t in 700.0..1200.0) 2.2 * sin((t - 700) / 500 * PI) else 0.0
     fun surf(x: Int) = 15 - rnd(1.3 * sin(x * 0.5 - run) + swell * cos((x - 12) * 0.25))
     // the water: a bright crest, darker deeper down
-    for (x in 0 until 25) { val y0 = surf(x); b.put(x, y0, 0.9); for (y in y0 + 1..24) b.put(x, y, if (y - y0 < 2) 0.45 else 0.25) }
+    for (x in 0 until 25) { val y0 = surf(x); b.ink(Ink.CYAN) { b.put(x, y0, 0.9) }; for (y in y0 + 1..24) b.put(x, y, if (y - y0 < 2) 0.45 else 0.25) }
     if (t < 140) return
     val by = surf(12) - 1
     val tilt = surf(14) - surf(10) // a cell up or down at the bow
@@ -82,11 +84,11 @@ private fun boat(b: Buf, t: Double) {
     val sail = Mask().poly(12.5, by - 2.0, 12.5, by - 10.0, 18.0 + tilt * 0.5, by - 2.0)
     val sail2 = Mask().poly(11.5, by - 3.0, 11.5, by - 8.0, 8.0 + tilt * 0.5, by - 3.0)
     b.wipe(Mask().fill { x, y -> hull[x, y] || hull[x, y - 1] || sail[x, y] || sail2[x, y] })
-    b.shade(hull, 0.6, over = true)
-    b.shade(sail, 0.8, over = true)
-    b.shade(sail2, 0.55, over = true)
-    for (y in by - 11..by - 2) b.set(12, y, 0.95) // the mast
-    b.set(13, by - 11, 0.8) // the pennant
+    b.ink(Ink.BROWN) { b.shade(hull, 0.6, over = true) }
+    b.ink(Ink.WHITE) { b.shade(sail, 0.8, over = true) }
+    b.ink(Ink.CREAM) { b.shade(sail2, 0.55, over = true) }
+    for (y in by - 11..by - 2) b.ink(Ink.BROWN) { b.set(12, y, 0.95) } // the mast
+    b.ink(Ink.RED) { b.set(13, by - 11, 0.8) } // the pennant
 }
 
 // --- the snowflake: its arms grow, it turns, flakes fall round it ---------------------------------------------------------
@@ -129,7 +131,7 @@ private fun bird(b: Buf, t: Double) {
     // the clouds drift back behind it
     for (j in 0..1) {
         val x = 30 - ((t / 40 + j * 17) % 40)
-        b.shade(cloud(x, if (j == 0) 18.0 else 5.0, 0.6), 0.25)
+        b.ink(Ink.SILVER) { b.shade(cloud(x, if (j == 0) 18.0 else 5.0, 0.6), 0.25) }
     }
     val s = pop(t)
     val k = step(t, 110.0) % 4
@@ -143,7 +145,7 @@ private fun bird(b: Buf, t: Double) {
     }
     // the body and head
     b.shade(Mask().ellipse(12.0, y + 0.5, 1.6 * s, 1.4 * s), 0.85, over = true)
-    if (t >= 140) { b.set(12, y - 1, 0.9); b.set(13, y - 1, 0.6) }
+    if (t >= 140) { b.set(12, y - 1, 0.9); b.ink(Ink.AMBER) { b.set(13, y - 1, 0.6) } } // the beak
 }
 
 // --- the bolt: it strikes down from a cloud, the sky flashes once ---------------------------------------------------------
@@ -152,7 +154,7 @@ private val BOLT_POLY = doubleArrayOf(14.0, 3.0, 7.0, 13.5, 11.5, 13.5, 8.5, 22.
 
 private fun bolt(b: Buf, t: Double) {
     // one flash of the whole sky as it strikes
-    if (t in 230.0..330.0) Grid.each { x, y -> b.put(x, y, 0.35 * (1 - (t - 230) / 100)) }
+    if (t in 230.0..330.0) Grid.each { x, y -> b.ink(Ink.ICE) { b.put(x, y, 0.35 * (1 - (t - 230) / 100)) } }
     val c = cloud(12.0, 2.0, 0.9)
     // it strikes down in three steps
     val reach = when { t < 100 -> 6; t < 170 -> 13; t < 230 -> 18; else -> 24 }
@@ -160,12 +162,12 @@ private fun bolt(b: Buf, t: Double) {
     val all = Mask().poly(*BOLT_POLY)
     for (y in 0 until 25) for (x in 0 until 25) if (all[x, y] && y <= reach) bolt[x, y] = true
     b.shade(bolt, 0.7)
-    b.shade(c, 0.35, over = true)
+    b.ink(Ink.SILVER) { b.shade(c, 0.35, over = true) }
     // it crackles: a bright edge running down it, sparks where it hits
     if (t >= 230) {
         val y = 4 + step(t - 230, 60.0) % 18
         for (x in 0 until 25) if (bolt[x, y]) b.put(x, y, 1.0)
-        if (step(t, 90.0) % 2 == 0) { b.put(7, 21, 0.8); b.put(10, 23, 0.8); b.put(6, 23, 0.5) }
+        if (step(t, 90.0) % 2 == 0) b.ink(Ink.ORANGE) { b.put(7, 21, 0.8); b.put(10, 23, 0.8); b.put(6, 23, 0.5) }
     }
 }
 
@@ -174,8 +176,8 @@ private fun bolt(b: Buf, t: Double) {
 private fun flower(b: Buf, t: Double) {
     val h = min(9, 2 + step(t, 45.0)) // the stem grows a cell at a time
     val sway = if (t > 1000) (if (step(t, 250.0) % 2 == 0) 1 else 0) else 0
-    for (y in 22 - h..22) b.set(12 + (if (y < 16) sway else 0), y, 0.6)
-    if (h >= 6) { b.shade(Mask().ellipse(9.5, 18.0, 2.2, 1.1), 0.55); b.shade(Mask().ellipse(14.5, 16.5, 2.2, 1.1), 0.55) }
+    for (y in 22 - h..22) b.ink(Ink.GREEN) { b.set(12 + (if (y < 16) sway else 0), y, 0.6) }
+    if (h >= 6) b.ink(Ink.GREEN) { b.shade(Mask().ellipse(9.5, 18.0, 2.2, 1.1), 0.55); b.shade(Mask().ellipse(14.5, 16.5, 2.2, 1.1), 0.55) }
     if (h < 9) return
     val cx = 12.0 + sway
     val cy = 9.0
@@ -195,12 +197,15 @@ private fun flower(b: Buf, t: Double) {
     b.shade(petals, 0.62, seams)
     val mid = Mask().circle(cx, cy, 1.9)
     b.wipe(Mask().circle(cx, cy, 2.7))
-    b.shade(mid, 0.95, over = true)
+    b.ink(Ink.YELLOW) { b.shade(mid, 0.95, over = true) }
 }
 
 // --- the fir tree: lamps light one by one, the star shines ----------------------------------------------------------------
 
 private val LAMPS = listOf(12 to 7, 10 to 10, 14 to 11, 8 to 14, 12 to 15, 16 to 14, 7 to 18, 11 to 19, 15 to 19, 18 to 18)
+
+/** The colours of the lamps on the fir, one after another. */
+private val LAMP_INKS = intArrayOf(Ink.RED, Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.ORANGE)
 
 private fun fir(b: Buf, t: Double) {
     val s = pop(t)
@@ -209,16 +214,16 @@ private fun fir(b: Buf, t: Double) {
         .poly(12.0, 21 - 14 * s, 12 - 6.5 * s, 21 - 6 * s, 12 + 6.5 * s, 21 - 6 * s)
         .poly(12.0, 21 - 10 * s, 12 - 8.5 * s, 21 - 1 * s, 12 + 8.5 * s, 21 - 1 * s)
     val trunk = Mask().rect(11, 21, 13, 22)
-    b.shade(trunk, 0.4)
+    b.ink(Ink.BROWN) { b.shade(trunk, 0.4) }
     val lamps = Mask()
     if (t >= 140) for ((x, y) in LAMPS) lamps[x, y] = true
     tree.cut(lamps)
     b.shade(tree, 0.45, lamps)
     if (t < 140) return
     val lit = min(LAMPS.size, step(t - 140, 80.0))
-    for ((i, p) in LAMPS.withIndex()) b.put(p.first, p.second, if (i < lit) (if ((i + step(t, 300.0)) % 3 == 0) 0.6 else 1.0) else 0.0)
+    for ((i, p) in LAMPS.withIndex()) b.ink(LAMP_INKS[i % LAMP_INKS.size]) { b.put(p.first, p.second, if (i < lit) (if ((i + step(t, 300.0)) % 3 == 0) 0.6 else 1.0) else 0.0) }
     // the star on top
-    b.plus(12, 3, if (lit >= LAMPS.size) 1.0 else 0.5)
+    b.ink(Ink.YELLOW) { b.plus(12, 3, if (lit >= LAMPS.size) 1.0 else 0.5) }
 }
 
 // --- the bulb: it switches on, rays turn round it -------------------------------------------------------------------------
@@ -230,12 +235,12 @@ private fun bulb(b: Buf, t: Double) {
     val filament = Mask().cells(10, 13, 11, 12, 12, 13, 13, 12, 14, 13).rect(10, 14, 10, 16).rect(14, 14, 14, 16)
     if (!on) {
         // off: dark glass, only its edge and the filament catch some light
-        for (y in 0 until 25) for (x in 0 until 25) if (glass[x, y] && !(glass[x - 1, y] && glass[x + 1, y] && glass[x, y - 1] && glass[x, y + 1])) b.put(x, y, 0.35)
-        if (t >= 140) for (i in filament.m.indices) if (filament.m[i]) b.put(i % 25, i / 25, 0.3)
+        for (y in 0 until 25) for (x in 0 until 25) if (glass[x, y] && !(glass[x - 1, y] && glass[x + 1, y] && glass[x, y - 1] && glass[x, y + 1])) b.ink(Ink.ICE) { b.put(x, y, 0.35) }
+        if (t >= 140) for (i in filament.m.indices) if (filament.m[i]) b.ink(Ink.ORANGE) { b.put(i % 25, i / 25, 0.3) }
     } else {
         glass.cut(filament)
         b.shade(glass, 0.8, filament)
-        for (i in filament.m.indices) if (filament.m[i]) b.set(i % 25, i / 25, 1.0)
+        for (i in filament.m.indices) if (filament.m[i]) b.ink(Ink.ORANGE) { b.set(i % 25, i / 25, 1.0) }
         // rays round it, turning a notch at a time
         val r0 = 8.5
         val turn = step(t - 450, 200.0) * PI / 16
@@ -246,8 +251,8 @@ private fun bulb(b: Buf, t: Double) {
         }
     }
     // the screw base: lit rings and dark grooves
-    for (y in 19..22) for (x in 9..15) if (abs(x - 12) <= (if (y == 22) 2 else 3)) b.put(x, y, if (y % 2 == 0) 0.65 else 0.3)
-    b.put(12, 23, 0.5)
+    for (y in 19..22) for (x in 9..15) if (abs(x - 12) <= (if (y == 22) 2 else 3)) b.ink(Ink.SILVER) { b.put(x, y, if (y % 2 == 0) 0.65 else 0.3) }
+    b.ink(Ink.SILVER) { b.put(12, 23, 0.5) }
 }
 
 // --- boom: a burst flares, rings out, leaves smoke ------------------------------------------------------------------------
@@ -266,16 +271,16 @@ private fun boom(b: Buf, t: Double) {
         val burst = Mask().poly(*pts)
         val core = Mask().circle(12.0, 12.0, 4.0 * size)
         b.shade(burst, 0.6)
-        b.shade(core, 1.0, over = true)
+        b.ink(Ink.YELLOW) { b.shade(core, 1.0, over = true) }
     }
     // the shock ring runs out
-    if (t in 120.0..700.0) { val r = 6 + (t - 120) / 580 * 8; Grid.each { x, y -> if (abs(hypot(x - 12.0, y - 12.0) - r) < 0.55) b.put(x, y, 0.7 * (1 - (t - 120) / 580)) } }
+    if (t in 120.0..700.0) { val r = 6 + (t - 120) / 580 * 8; Grid.each { x, y -> if (abs(hypot(x - 12.0, y - 12.0) - r) < 0.55) b.ink(Ink.AMBER) { b.put(x, y, 0.7 * (1 - (t - 120) / 580)) } } }
     // then puffs of smoke, swelling and fading
     if (t >= 450) for (k in 0 until 5) {
         val a = k * 2 * PI / 5 + 0.6
         val q = clamp((t - 450) / 1100, 0.0, 1.0)
         val r = 3 + 4 * q
-        b.shade(Mask().circle(12 + r * cos(a), 12 + r * sin(a), 2.2 + 1.4 * q), 0.45 * (1 - q * 0.7))
+        b.ink(Ink.SILVER) { b.shade(Mask().circle(12 + r * cos(a), 12 + r * sin(a), 2.2 + 1.4 * q), 0.45 * (1 - q * 0.7)) }
     }
 }
 
@@ -289,7 +294,7 @@ private fun drop(b: Buf, t: Double) {
         val y = if (t < 250) 9.0 else 9.0 + (t - 250) / 400 * 6
         val d = dropMask(12.0, y, if (t < 250) 0.8 + t / 1250 else 1.0)
         b.shade(d, 0.65)
-        b.put(10, rnd(y + 1), 0.95) // the shine
+        b.ink(Ink.WHITE) { b.put(10, rnd(y + 1), 0.95) } // the shine
         return
     }
     // it lands: a puddle spreading, a crown of drops thrown up and falling back
@@ -311,12 +316,12 @@ private fun cigarette(b: Buf, t: Double) {
     val s = pop(t)
     val paper = Mask().rect(rnd(13 - 7 * s), 18, rnd(13 + 4 * s), 19)
     val filter = Mask().rect(rnd(13 - 7 * s), 18, rnd(13 - 4 * s), 19)
-    b.shade(paper, 0.75)
-    b.shade(filter, 0.4, over = true)
+    b.ink(Ink.WHITE) { b.shade(paper, 0.75) }
+    b.ink(Ink.ORANGE) { b.shade(filter, 0.4, over = true) }
     if (t < 140) return
     // the ember breathes
     val glow = 0.7 + 0.3 * sin(t / 160)
-    b.set(rnd(13 + 4 * s) + 1, 18, glow); b.set(rnd(13 + 4 * s) + 1, 19, glow * 0.8)
+    b.ink(Ink.RED) { b.set(rnd(13 + 4 * s) + 1, 18, glow); b.set(rnd(13 + 4 * s) + 1, 19, glow * 0.8) }
     // the smoke: puffs leaving the ember, curling as they rise, swelling and thinning
     val field = DoubleArray(625)
     val ex = 18.0
@@ -350,7 +355,7 @@ private fun infinity(b: Buf, t: Double) {
     val head = (t - 140) / 900 * 2 * PI
     for (j in 0 until 12) {
         val (x, y) = at(head - j * 0.1)
-        b.put(rnd(x), rnd(y), 1.0 - j * 0.06)
+        b.ink(Ink.WHITE) { b.put(rnd(x), rnd(y), 1.0 - j * 0.06) }
     }
 }
 
@@ -363,14 +368,14 @@ private fun wishStar(b: Buf, t: Double) {
     val cy = 7 + 5 * e
     val size = if (p < 1) 0.45 else min(1.0, 0.45 + (t - 600) / 250)
     // the tail behind it while it flies
-    if (p < 1) for (j in 1..8) { val q = max(0.0, e - j * 0.06); b.put(rnd(5 + 7 * q), rnd(7 + 5 * q), 0.8 - j * 0.09) }
+    if (p < 1) for (j in 1..8) { val q = max(0.0, e - j * 0.06); b.ink(Ink.AMBER) { b.put(rnd(5 + 7 * q), rnd(7 + 5 * q), 0.8 - j * 0.09) } }
     val ro = 9.5 * size
     val ri = 3.8 * size
     val pts = DoubleArray(20)
     for (i in 0 until 10) { val r = if (i % 2 == 0) ro else ri; val a = -PI / 2 + i * PI / 5; pts[i * 2] = cx + r * cos(a); pts[i * 2 + 1] = cy + 0.5 + r * sin(a) }
     b.shade(Mask().poly(*pts), 0.7)
     // once it is home, sparkles round it by turns
-    if (t > 850) { val k = step(t, 200.0) % 4; val sp = listOf(4 to 5, 20 to 6, 19 to 19, 5 to 18)[k]; b.plus(sp.first, sp.second, 0.9) }
+    if (t > 850) { val k = step(t, 200.0) % 4; val sp = listOf(4 to 5, 20 to 6, 19 to 19, 5 to 18)[k]; b.ink(Ink.WHITE) { b.plus(sp.first, sp.second, 0.9) } }
 }
 
 // --- the mirror ball: it turns, spots of light sweep round ----------------------------------------------------------------
@@ -379,16 +384,17 @@ private fun mirrorBall(b: Buf, t: Double) {
     val s = pop(t)
     val r = 7.0 * s
     val turn = step(t, 120.0)
-    for (y in 0..3) b.put(12, y, 0.5) // the string
+    for (y in 0..3) b.ink(Ink.SILVER) { b.put(12, y, 0.5) } // the string
     // the spots it throws, sweeping round the room
     if (t >= 140) for (k in 0 until 7) {
         val a = k * 2 * PI / 7 + turn * 0.18
         val d = 9.8 + (k % 3) * 0.6
         val x = rnd(12 + d * cos(a))
         val y = rnd(12 + d * sin(a))
-        b.put(x, y, 0.8); b.put(x + 1, y, 0.8); b.put(x, y + 1, 0.8); b.put(x + 1, y + 1, 0.8)
+        b.ink(Ink.any(k)) { b.put(x, y, 0.8); b.put(x + 1, y, 0.8); b.put(x, y + 1, 0.8); b.put(x + 1, y + 1, 0.8) }
     }
-    // the ball: rows of mirrors, each a cell, lit by where they face and glinting as it turns
+    // the ball: rows of mirrors, each a cell, lit by where they face and glinting as it turns; a pink lamp on its left, a blue
+    // one on its right
     Grid.each { x, y ->
         val dx = x - 12.0
         val dy = y - 11.0
@@ -397,7 +403,7 @@ private fun mirrorBall(b: Buf, t: Double) {
         val tile = ((x + turn) / 2 + y / 2) % 2 == 0
         var v = lam * (if (tile) 0.85 else 0.55)
         if (hash(x * 7 + y * 13 + turn * 31) > 0.93) v = 1.0
-        b.set(x, y, v)
+        b.ink(if (dx < -0.35 * r) Ink.PINK else if (dx > 0.35 * r) Ink.CYAN else Ink.WHITE) { b.set(x, y, v) }
     }
 }
 
@@ -421,7 +427,8 @@ private fun earth(b: Buf, t: Double) {
         val lam = clamp(-0.55 * nx - 0.6 * ny + 0.6 * nz, 0.0, 1.0)
         val lit = 0.3 + 0.7 * lam
         val v = when { abs(lat) > 1.3 -> 0.8 * lit; land -> lit; else -> 0.08 + 0.14 * lam }
-        b.put(x, y, if (d > r - 0.6) max(v, 0.35) else v) // the rim of air
+        val rgb = if (abs(lat) > 1.3) Ink.WHITE else if (land) Ink.GREEN else if (d > r - 0.6) Ink.SKY else Ink.BLUE
+        b.ink(rgb) { b.put(x, y, if (d > r - 0.6) max(v, 0.35) else v) } // the rim of air
     }
 }
 
@@ -444,7 +451,7 @@ private fun scope(b: Buf, t: Double) {
     for ((cx, cy) in listOf(17 to 7, 7 to 15, 15 to 17)) {
         val behind = ((a0 - atan2(cy - 12.0, cx - 12.0)) % (2 * PI) + 2 * PI) % (2 * PI)
         val v = if (t < 140) 0.0 else 1 - behind / (2 * PI)
-        if (v > 0.2) b.shade(Mask().circle(cx.toDouble(), cy.toDouble(), 1.2), v, over = true)
+        if (v > 0.2) b.ink(Ink.AMBER) { b.shade(Mask().circle(cx.toDouble(), cy.toDouble(), 1.2), v, over = true) }
     }
 }
 
@@ -465,5 +472,5 @@ private fun gamepad(b: Buf, t: Double) {
     // pressed in turn: left, up on the cross, then A, B, A
     val k = step(t - 140, 220.0) % 5
     val press = when (k) { 0 -> listOf(5 to 11, 6 to 11); 1 -> listOf(7 to 9, 7 to 10); 2 -> listOf(16 to 10, 15 to 10, 17 to 10, 16 to 9, 16 to 11); 3 -> listOf(18 to 12, 19 to 12, 18 to 13, 19 to 13, 18 to 11); else -> listOf(16 to 10, 15 to 10, 17 to 10, 16 to 9, 16 to 11) }
-    for ((x, y) in press) if (holes[x, y]) b.put(x, y, 1.0)
+    b.ink(when (k) { 0, 1 -> Ink.WHITE; 3 -> Ink.CYAN; else -> Ink.RED }) { for ((x, y) in press) if (holes[x, y]) b.put(x, y, 1.0) }
 }

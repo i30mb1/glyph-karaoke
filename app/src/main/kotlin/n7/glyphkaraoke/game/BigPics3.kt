@@ -58,12 +58,12 @@ private fun clock(b: Buf, t: Double) {
     }
     face.cut(holes)
     b.shade(face, 0.55, holes)
-    if (t >= 140) b.put(12 + dx, 12, 0.9) // the pin
+    if (t >= 140) b.ink(Ink.RED) { b.put(12 + dx, 12, 0.9) } // the pin
     // ringing: the bells on top shake
     if (t >= 140) for (s in intArrayOf(-1, 1)) {
         val bell = Mask().circle(12 + s * 6.5 + dx + (if (ring) s else 0), 3.0 - (if (ring) 1 else 0), 1.8)
         b.clear(Mask().circle(12 + s * 6.5 + dx + (if (ring) s else 0), 3.0 - (if (ring) 1 else 0), 2.8))
-        b.shade(bell, 0.75)
+        b.ink(Ink.RED) { b.shade(bell, 0.75) }
     }
 }
 
@@ -75,7 +75,7 @@ private fun phone(b: Buf, t: Double) {
     val s = pop(t)
     val body = Mask().fill { x, y -> abs(x - 12 - dx) <= rnd(5.5 * s) && abs(y - 12) <= rnd(10.0 * s) }
     for (cx in intArrayOf(12 + dx - rnd(5.5 * s), 12 + dx + rnd(5.5 * s))) for (cy in intArrayOf(12 - rnd(10.0 * s), 12 + rnd(10.0 * s))) body[cx, cy] = false
-    b.shade(body, 0.4)
+    b.ink(Ink.SILVER) { b.shade(body, 0.4) }
     if (t < 140) return
     // the screen, lit, with the camera dot above it
     val screen = Mask().rect(8 + dx, 4, 16 + dx, 19)
@@ -86,9 +86,9 @@ private fun phone(b: Buf, t: Double) {
     } else if (buzz) holes.circle(12.0 + dx, 10.0, 2.2).add(Mask().ellipse(12.0 + dx, 16.0, 3.4, 1.6)) // who is calling
     screen.cut(holes)
     b.clear(holes)
-    b.shade(screen, 0.8, holes, over = true)
+    b.ink(if (t >= 1000) Ink.PINK else Ink.CYAN) { b.shade(screen, 0.8, holes, over = true) }
     // the buzz: little arcs at its sides
-    if (buzz) for (s2 in intArrayOf(-1, 1)) for (y in 9..15) if (abs(y - 12) <= 2 || (tick(t, 90.0) % 2 == 0 && abs(y - 12) <= 3)) b.put(12 + s2 * 9 + dx, y, 0.6)
+    if (buzz) for (s2 in intArrayOf(-1, 1)) for (y in 9..15) if (abs(y - 12) <= 2 || (tick(t, 90.0) % 2 == 0 && abs(y - 12) <= 3)) b.ink(Ink.YELLOW) { b.put(12 + s2 * 9 + dx, y, 0.6) }
 }
 
 // --- the camera: click, the flash lights everything -----------------------------------------------------------------------
@@ -104,13 +104,13 @@ private fun camera(b: Buf, t: Double) {
     if (t < 140) return
     // the lens: a glass ring, the shutter closing to a dot on the click
     val glass = Mask().circle(12.0, 14.0, 3.6).cut(Mask().circle(12.0, 14.0, if (click) 0.8 else 2.0))
-    b.shade(glass, 0.75)
-    b.put(10, 12, 1.0) // its shine
-    b.put(18, 10, if (t in 700.0..900.0) 1.0 else 0.5) // the flash bulb
+    b.ink(Ink.CYAN) { b.shade(glass, 0.75) }
+    b.ink(Ink.WHITE) { b.put(10, 12, 1.0) } // its shine
+    b.ink(Ink.YELLOW) { b.put(18, 10, if (t in 700.0..900.0) 1.0 else 0.5) } // the flash bulb
     // the flash: the whole disc lit, fading
     if (t >= 700) {
         val f = 1 - (t - 700) / 350
-        if (f > 0) Grid.each { x, y -> b.put(x, y, 0.95 * f) }
+        if (f > 0) Grid.each { x, y -> b.ink(Ink.WHITE) { b.put(x, y, 0.95 * f) } }
     }
 }
 
@@ -121,7 +121,7 @@ private fun coffee(b: Buf, t: Double) {
     val cup = Mask().fill { x, y -> y in rnd(18 - 7 * s)..18 && abs(x - 10.5) <= 5.5 * s - (if (y >= 17) y - 16 else 0) }
     val handle = Mask().fill { x, y -> x >= 16 && abs(hypot(x - 16.0, y - 14.0) - 2.6) < 0.8 }
     val saucer = Mask().ellipse(11.0, 20.0, 9.0 * s, 1.4)
-    b.shade(saucer, 0.4)
+    b.ink(Ink.CREAM) { b.shade(saucer, 0.4) }
     b.shade(handle, 0.55)
     val holes = Mask()
     if (t >= 140) for (x in 6..15) holes[x, rnd(18 - 7 * s)] = true // the dark coffee at the brim
@@ -134,7 +134,7 @@ private fun coffee(b: Buf, t: Double) {
         val topY = 9 - rnd(7 * grow)
         for (y in topY..9) {
             val x = rnd(bx + 0.9 * sin((y + t / 110 + i * 0.7) * 0.8))
-            b.put(x, y, 0.25 + 0.4 * (y - topY + 1) / (10.0 - topY))
+            b.ink(Ink.ICE) { b.put(x, y, 0.25 + 0.4 * (y - topY + 1) / (10.0 - topY)) }
         }
     }
 }
@@ -146,18 +146,18 @@ private fun cocktail(b: Buf, t: Double) {
     val bowl = Mask().poly(12 - 9.0 * s, 5.0, 12 + 9.0 * s, 5.0, 12.0, 5 + 9.0 * s)
     val drink = Mask().fill { x, y -> bowl[x, y] && y >= 7 }
     val glassEdge = Mask().fill { x, y -> bowl[x, y] && y < 7 }
-    b.shade(glassEdge, 0.3)
+    b.ink(Ink.ICE) { b.shade(glassEdge, 0.3) }
     val splash = t in 700.0..900.0
     b.shade(drink, 0.62)
-    b.shade(Mask().rect(12, rnd(5 + 9.0 * s), 12, 20).rect(8, 21, 16, 21), 0.55) // the stem and the foot
+    b.ink(Ink.ICE) { b.shade(Mask().rect(12, rnd(5 + 9.0 * s), 12, 20).rect(8, 21, 16, 21), 0.55) } // the stem and the foot
     if (t < 140) return
     // the olive falls in and bobs; drops splash up
     val y = if (t < 700) -2 + (t - 300) / 400 * 11 else 9.0 + (if (tick(t, 160.0) % 2 == 0) 0 else 1)
     if (t >= 300) {
         val olive = Mask().circle(13.0, y, 1.6)
         b.clear(Mask().circle(13.0, y, 2.4))
-        b.shade(olive, 0.9, over = true)
-        b.line(13, rnd(y) - 2, 15, rnd(y) - 5, 0.5) // the pick
+        b.ink(Ink.GREEN) { b.shade(olive, 0.9, over = true) }
+        b.ink(Ink.CREAM) { b.line(13, rnd(y) - 2, 15, rnd(y) - 5, 0.5) } // the pick
     }
     if (splash) { val q = (t - 700) / 200; b.put(9, 6 - rnd(q * 3), 0.8 * (1 - q)); b.put(17, 6 - rnd(q * 3), 0.8 * (1 - q)) }
 }
@@ -174,14 +174,14 @@ private fun gift(b: Buf, t: Double) {
     val top = rnd(21 - 9 * s)
     val lid = Mask().fill { x, y -> abs(x - 12 - dx) <= rnd(8.0 * s) && y in top - 3 - lift..top - 1 - lift }
     // the light from inside once it is open
-    if (open) for (k in -3..3) b.line(12 + dx + k, top - 1, 12 + dx + k * 3, top - 9, 0.35)
+    if (open) for (k in -3..3) b.ink(Ink.CREAM) { b.line(12 + dx + k, top - 1, 12 + dx + k * 3, top - 9, 0.35) }
     b.shade(box, 0.55)
     b.shade(lid, 0.7, over = true)
     if (t < 140) return
     // the ribbon, bright, down the middle of both; the bow on the lid
-    for (y in top - 3 - lift..21) if (box[12 + dx, y] || lid[12 + dx, y]) b.set(12 + dx, y, 1.0)
+    for (y in top - 3 - lift..21) if (box[12 + dx, y] || lid[12 + dx, y]) b.ink(Ink.YELLOW) { b.set(12 + dx, y, 1.0) }
     val by = top - 4 - lift
-    for ((x, y) in listOf(-3 to -1, -2 to -2, -1 to -1, 1 to -1, 2 to -2, 3 to -1, -2 to 0, 2 to 0, 0 to 0)) b.set(12 + dx + x, by + y, 0.9)
+    for ((x, y) in listOf(-3 to -1, -2 to -2, -1 to -1, 1 to -1, 2 to -2, 3 to -1, -2 to 0, 2 to 0, 0 to 0)) b.ink(Ink.YELLOW) { b.set(12 + dx + x, by + y, 0.9) }
 }
 
 // --- the letter: the envelope opens, the letter slides out ----------------------------------------------------------------
@@ -194,7 +194,7 @@ private fun mail(b: Buf, t: Double) {
     val y1 = rnd(14 + 6 * s)
     val open = t >= 600
     // open, the flap stands up behind the letter
-    if (open) b.shade(Mask().poly(x0 - 0.4, y0 + 2.4, x1 + 0.4, y0 + 2.4, 12.0, y0 - 3.5), 0.45)
+    if (open) b.ink(Ink.SKIN) { b.shade(Mask().poly(x0 - 0.4, y0 + 2.4, x1 + 0.4, y0 + 2.4, 12.0, y0 - 3.5), 0.45) }
     // the letter rises out once it is open
     if (open) {
         val up = min(7, tick(t - 650, 70.0).coerceAtLeast(0))
@@ -203,7 +203,7 @@ private fun mail(b: Buf, t: Double) {
         for (k in 0..2) for (x in x0 + 5..x1 - 5 - (if (k == 2) 4 else 0)) lines[x, y0 + 4 - up + k * 2] = true
         paper.cut(lines)
         b.clear(paper)
-        b.shade(paper, 0.85, lines, over = true)
+        b.ink(Ink.WHITE) { b.shade(paper, 0.85, lines, over = true) }
     }
     val env = Mask().rect(x0, y0 + 2, x1, y1)
     val holes = Mask()
@@ -213,11 +213,11 @@ private fun mail(b: Buf, t: Double) {
     env.cut(holes)
     b.clear(env)
     b.clear(holes)
-    b.shade(env, 0.55, holes, over = true)
+    b.ink(Ink.SKIN) { b.shade(env, 0.55, holes, over = true) }
     // shut, the flap is a V down over the front, with a dark edge round it
     if (!open) {
         b.clear(Mask().poly(x0 - 1.0, y0 + 1.0, x1 + 1.0, y0 + 1.0, 12.0, y0 + 9.4))
-        b.shade(Mask().poly(x0 - 0.4, y0 + 1.6, x1 + 0.4, y0 + 1.6, 12.0, y0 + 8.0), 0.72, over = true)
+        b.ink(Ink.SKIN) { b.shade(Mask().poly(x0 - 0.4, y0 + 1.6, x1 + 0.4, y0 + 1.6, 12.0, y0 + 8.0), 0.72, over = true) }
     }
 }
 
@@ -278,8 +278,8 @@ private fun coin(b: Buf, t: Double) {
         holes.add(Mask().fill { x, y -> abs(((x - 12) / rx).let { it * it } + ((y - 12) / 9.4).let { it * it } - 0.62) < 0.08 })
     }
     coin.cut(holes)
-    b.shade(coin, 0.62, holes)
-    if (!spin) { val g = (t - 950) / 400; if (g in 0.0..1.0) Grid.each { x, y -> if (coin[x, y] && abs((x + y) / 48.0 - g) < 0.04) b.put(x, y, 1.0) } }
+    b.ink(Ink.AMBER) { b.shade(coin, 0.62, holes) }
+    if (!spin) { val g = (t - 950) / 400; if (g in 0.0..1.0) Grid.each { x, y -> if (coin[x, y] && abs((x + y) / 48.0 - g) < 0.04) b.ink(Ink.CREAM) { b.put(x, y, 1.0) } } }
 }
 
 // --- the gem: cut facets, a sparkle -----------------------------------------------------------------------------------
@@ -293,25 +293,28 @@ private fun gem(b: Buf, t: Double) {
     Grid.each { x, y ->
         val dx = x - 12.0
         val v: Double
+        val rgb: Int
         if (y in top..mid) {
             val w = hw - (mid - y) * 1.0
             if (abs(dx) > w) return@each
             // the crown: the table in the middle, a facet each side
             v = if (abs(dx) < w * 0.45) 0.95 else if (dx < 0) 0.75 else 0.5
+            rgb = if (abs(dx) < w * 0.45) Ink.ICE else if (dx < 0) Ink.CYAN else Ink.BLUE
         } else if (y in mid + 1..tip) {
             val w = hw * (tip - y) / (tip - mid).toDouble()
             if (abs(dx) > w + 0.3) return@each
             // the pavilion: four long facets meeting at the tip
             val q = dx / (w + 0.5)
             v = when { q < -0.5 -> 0.8; q < 0 -> 0.55; q < 0.5 -> 0.7; else -> 0.4 }
+            rgb = when { q < -0.5 -> Ink.ICE; q < 0.5 -> Ink.CYAN; else -> Ink.BLUE }
         } else return@each
-        b.put(x, y, v)
+        b.ink(rgb) { b.put(x, y, v) }
     }
     if (t < 140) return
     // the girdle line between crown and pavilion, and a sparkle that flares by turns at two corners
-    for (x in rnd(12 - hw)..rnd(12 + hw)) b.put(x, mid, 1.0)
+    for (x in rnd(12 - hw)..rnd(12 + hw)) b.ink(Ink.ICE) { b.put(x, mid, 1.0) }
     val k = tick(t, 380.0) % 3
-    if (k < 2) b.plus(if (k == 0) 7 else 17, if (k == 0) top else mid - 1, 1.0)
+    if (k < 2) b.ink(Ink.WHITE) { b.plus(if (k == 0) 7 else 17, if (k == 0) top else mid - 1, 1.0) }
 }
 
 // --- the crown: it drops on, the jewels glint in turn ---------------------------------------------------------------------
@@ -326,11 +329,11 @@ private fun crown(b: Buf, t: Double) {
     body.cut(jewels)
     b.shade(body, 0.6, jewels)
     // the balls on the tips, and the jewels glinting one after another
-    for ((x, y) in listOf(4 to 7, 12 to 4, 20 to 7)) b.put(x, y + dy, 0.9)
+    for ((x, y) in listOf(4 to 7, 12 to 4, 20 to 7)) b.ink(Ink.CREAM) { b.put(x, y + dy, 0.9) }
     val k = if (t < 400) -1 else tick(t - 400, 250.0) % 4
     for ((i, x) in intArrayOf(8, 12, 16).withIndex()) {
         val lit = i == k
-        for (yy in 17..19) for (xx in x - 1..x + 1) if (jewels[xx, yy + dy]) b.put(xx, yy + dy, if (lit) 1.0 else 0.3)
+        for (yy in 17..19) for (xx in x - 1..x + 1) if (jewels[xx, yy + dy]) b.ink(if (i == 1) Ink.RED else Ink.CYAN) { b.put(xx, yy + dy, if (lit) 1.0 else 0.3) }
     }
 }
 
@@ -345,18 +348,18 @@ private fun home(b: Buf, t: Double) {
     val lightOn = t >= 500
     if (t >= 140) { holes.rect(11, 16, 13, 21); holes.rect(7, 15, 9, 17); holes.rect(15, 15, 17, 17) }
     walls.cut(holes)
-    if (t >= 140) b.shade(chimney, 0.45)
-    b.shade(walls, 0.5, holes)
+    if (t >= 140) b.ink(Ink.BROWN) { b.shade(chimney, 0.45) }
+    b.ink(Ink.CREAM) { b.shade(walls, 0.5, holes) }
     b.clear(roof)
-    b.shade(roof, 0.66, over = true)
+    b.ink(Ink.RED) { b.shade(roof, 0.66, over = true) }
     if (t < 140) return
     // the windows light up warm; a knob on the door
-    if (lightOn) for (y in 15..17) { for (x in 7..9) b.put(x, y, 0.95); for (x in 15..17) b.put(x, y, 0.95) }
+    if (lightOn) b.ink(Ink.YELLOW) { for (y in 15..17) { for (x in 7..9) b.put(x, y, 0.95); for (x in 15..17) b.put(x, y, 0.95) } }
     b.put(12, 18, 0.5)
     // smoke puffs from the chimney, drifting up and away
     if (t >= 600) for (j in 0..2) {
         val q = ((t - 600) / 500 + j / 3.0) % 1.0
-        b.disc(15.5 + q * 3, 3.5 - q * 4 + 1, 0.6 + q * 0.6, 0.45 * (1 - q))
+        b.ink(Ink.SILVER) { b.disc(15.5 + q * 3, 3.5 - q * 4 + 1, 0.6 + q * 0.6, 0.45 * (1 - q)) }
     }
 }
 
@@ -367,7 +370,7 @@ private fun car(b: Buf, t: Double) {
     val bob = if (tick(t, 120.0) % 2 == 0) 0 else 1
     // the road: dashes running back under it
     val run = tick(t, 45.0)
-    for (x in 0 until 25) if ((x + run) % 6 < 3) b.put(x, 22, 0.4)
+    for (x in 0 until 25) if ((x + run) % 6 < 3) b.ink(Ink.SILVER) { b.put(x, 22, 0.4) }
     val body = Mask().rect(rnd(12 - 9.5 * s), 13 + bob, rnd(12 + 9.5 * s), 17 + bob)
         .poly(6.0, 13.5 + bob, 8.5, 8.0 + bob, 15.5, 8.0 + bob, 18.5, 13.5 + bob)
     val holes = Mask()
@@ -379,12 +382,14 @@ private fun car(b: Buf, t: Double) {
     for (wx in intArrayOf(7, 17)) {
         val tyre = Mask().circle(wx.toDouble(), 18.5, 2.4)
         b.clear(Mask().circle(wx.toDouble(), 18.5, 3.2))
-        b.shade(tyre, 0.35, over = true)
-        val a = run * PI / 4
-        b.set(wx, 18, 0.9)
-        b.set(rnd(wx + 1.3 * cos(a)), rnd(18.5 + 1.3 * sin(a)), 0.75)
+        b.ink(Ink.SILVER) {
+            b.shade(tyre, 0.35, over = true)
+            val a = run * PI / 4
+            b.set(wx, 18, 0.9)
+            b.set(rnd(wx + 1.3 * cos(a)), rnd(18.5 + 1.3 * sin(a)), 0.75)
+        }
     }
-    b.put(21, 14 + bob, 1.0); b.put(3, 14 + bob, 0.6) // the head and tail lamps
+    b.ink(Ink.YELLOW) { b.put(21, 14 + bob, 1.0) }; b.ink(Ink.ORANGE) { b.put(3, 14 + bob, 0.6) } // the head and tail lamps
 }
 
 // --- the plane: it flies up through the clouds ----------------------------------------------------------------------------
@@ -402,9 +407,10 @@ private fun plane(b: Buf, t: Double) {
         .poly(12.0, 9.0, 12 - 10.5 * s, 14.0 + bank, 12 - 10.5 * s, 15.5 + bank, 12.0, 13.5, 12 + 10.5 * s, 15.5 - bank, 12 + 10.5 * s, 14.0 - bank)
         .poly(12.0, 18.0, 12 - 4.0 * s, 21.0, 12 + 4.0 * s, 21.0)
     b.clear(Mask().fill { x, y -> plane[x, y] || plane[x - 1, y] || plane[x + 1, y] || plane[x, y - 1] || plane[x, y + 1] })
-    b.shade(plane, 0.7, over = true)
-    if (t >= 140) { b.set(12, 5, 0.3); b.set(12, 6, 0.3) } // the cockpit window
-    if (t >= 140 && tick(t, 300.0) % 2 == 0) { b.set(rnd(12 - 10.5 * s), 15 + bank, 1.0); b.set(rnd(12 + 10.5 * s), 15 - bank, 1.0) } // wing lights
+    b.ink(Ink.WHITE) { b.shade(plane, 0.7, over = true) }
+    b.tint(Ink.RED) { x, y -> plane[x, y] && y >= 18 } // the tail
+    if (t >= 140) b.ink(Ink.CYAN) { b.set(12, 5, 0.3); b.set(12, 6, 0.3) } // the cockpit window
+    if (t >= 140 && tick(t, 300.0) % 2 == 0) { b.ink(Ink.RED) { b.set(rnd(12 - 10.5 * s), 15 + bank, 1.0) }; b.ink(Ink.GREEN) { b.set(rnd(12 + 10.5 * s), 15 - bank, 1.0) } } // wing lights
 }
 
 // --- the rocket: it shakes on the pad and lifts off -----------------------------------------------------------------------
@@ -422,11 +428,12 @@ private fun rocket(b: Buf, t: Double) {
     val window = Mask().circle(x.toDouble(), 9.0 + dy, 1.2)
     body.cut(window)
     b.shade(body, 0.62, window)
-    b.put(x - 1, 8 + dy, 0.9)
+    b.tint(Ink.RED) { xx, yy -> body[xx, yy] && (yy <= 5 + dy || abs(xx - x) > 2) } // the nose and the fins
+    b.ink(Ink.CYAN) { b.put(x - 1, 8 + dy, 0.9) }
     // the flame under it, flickering between two forms, longer once it flies; smoke on the pad
     val long = !shaking
     val f = tick(t, 70.0) % 2 == 0
     val len = (if (long) 5 else 2) + (if (f) 1 else 0)
-    for (j in 1..len) for (k in -1..1) if (abs(k) <= (if (j < len - 1) 1 else 0)) b.put(x + k, 16 + dy + j, if (j <= 2) 1.0 else 0.6)
+    for (j in 1..len) for (k in -1..1) if (abs(k) <= (if (j < len - 1) 1 else 0)) b.ink(if (j <= 2) Ink.YELLOW else Ink.ORANGE) { b.put(x + k, 16 + dy + j, if (j <= 2) 1.0 else 0.6) }
     if (t > 140) for (j in 0..2) { val q = ((t / 400) + j / 3.0) % 1; if (dy >= 2 || !shaking) b.disc(12 + (j - 1) * (2 + q * 4), 22.0 - q, 0.8 + q, 0.3 * (1 - q)) }
 }
