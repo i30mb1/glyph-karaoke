@@ -52,34 +52,35 @@ internal fun decoMore4(pic: Pic, pv: Int, b: Buf, t: Double): Boolean {
             val on = (t % 1600) > 700
             for ((x, y) in listOf(11 to 1, 12 to 1, 13 to 1, 10 to 2, 14 to 2, 10 to 3, 14 to 3, 11 to 4, 13 to 4)) b.put(x, y, if (on) 0.9 else 0.35)
             b.put(12, 3, if (on) 1.0 else 0.2)
-            b.put(12, 5, 0.45); b.put(12, 6, 0.3)
+            b.ink(Ink.SILVER) { b.put(12, 5, 0.45); b.put(12, 6, 0.3) }
             if (on && (t % 1600) < 1000) { b.put(8, 1, 0.6); b.put(16, 1, 0.6) }
         }
         "THINK3" -> { // a question mark over the word bobs, then turns into an exclamation mark
             val got = (t % 1800) > 1100
+            b.pen = if (got) Ink.YELLOW else Ink.SKY
             b.sprite(if (got) BANG else QUESTION, 11, 1 + (if (!got && (t / 300) % 2 < 1) 1 else 0), if (got) 0.95 else 0.7)
         }
         "THINK4" -> { // a little open book under the word, a page turning
             for (x in 6..18) if (x != 12) { b.put(x, 20, 0.5); b.put(x, 22, 0.5) }
-            for (x in 6..18) b.put(x, 23, 0.35)
+            b.ink(Ink.RED) { for (x in 6..18) b.put(x, 23, 0.35) }
             val q = ((t % 900) / 900)
             val ex = rnd(12 + 6 * cos(q * PI))
-            for (x in minOf(12, ex)..maxOf(12, ex)) b.put(x, 19, 0.85)
+            b.ink(Ink.WHITE) { for (x in minOf(12, ex)..maxOf(12, ex)) b.put(x, 19, 0.85) }
             b.put(12, 21, 0.6)
         }
         "HAND1" -> { // two little hands slide together under the word and hold, a heart over them
             val q = min(1.0, (t % 1600) / 700)
             val l = rnd(4 + q * 5)
             val r = rnd(18 - q * 5)
-            for (x in 1..l) b.put(x, 21, 0.4)
-            for (x in r..23) b.put(x, 21, 0.4)
+            b.ink(Ink.BLUE) { for (x in 1..l) b.put(x, 21, 0.4) }
+            b.ink(Ink.ROSE) { for (x in r..23) b.put(x, 21, 0.4) }
             for (y in 20..22) { b.put(l + 1, y, 0.7); b.put(r - 1, y, 0.7) }
-            if (q >= 1 && (t % 1600) < 1300) { b.put(12, 18, 0.9); b.put(11, 17, 0.7); b.put(13, 17, 0.7) }
+            if (q >= 1 && (t % 1600) < 1300) b.ink(Ink.RED) { b.put(12, 18, 0.9); b.put(11, 17, 0.7); b.put(13, 17, 0.7) }
         }
         "HAND2" -> { // two little palms clap under the word
             val d = rnd(3 * abs(cos(t / 300 * PI / 2)))
             for (y in 18..23) { b.put(11 - d, y, 0.7); b.put(13 + d, y, 0.7) }
-            if (d == 0) for ((x, y) in listOf(9 to 17, 15 to 17, 12 to 16)) b.put(x, y, 0.8)
+            if (d == 0) b.ink(Ink.YELLOW) { for ((x, y) in listOf(9 to 17, 15 to 17, 12 to 16)) b.put(x, y, 0.8) }
         }
         else -> return decoHeart(pic, pv, b, t)
     }
@@ -113,9 +114,9 @@ private fun gears(b: Buf, t: Double) {
     val holes = Mask().circle(9.5, 14.0, 1.6).circle(17.6, 6.6, 0.9)
     big.cut(holes); small.cut(holes)
     b.shade(big, 0.55, holes)
-    b.shade(small, 0.7, holes, over = true)
+    b.ink(Ink.AMBER) { b.shade(small, 0.7, holes, over = true) }
     // a spark flies off once they are going fast
-    if (t > 1100) { val k = tk(t, 160.0) % 3; b.plus(intArrayOf(20, 22, 4)[k], intArrayOf(14, 11, 4)[k], 0.8) }
+    if (t > 1100) { b.pen = Ink.YELLOW; val k = tk(t, 160.0) % 3; b.plus(intArrayOf(20, 22, 4)[k], intArrayOf(14, 11, 4)[k], 0.8) }
 }
 
 // --- think: a light bulb, dark, flickers twice, then lights for real and shines ---------------------------------------------------
@@ -128,10 +129,10 @@ private fun idea(b: Buf, t: Double) {
     if (t >= 140) for ((x, y) in listOf(10 to 11, 11 to 10, 12 to 11, 13 to 10, 14 to 11)) holes[x, y] = true // the filament
     glass.cut(holes)
     b.shade(glass, if (on) 0.85 else 0.28, holes)
-    if (t >= 140) for ((x, y) in listOf(10 to 11, 11 to 10, 12 to 11, 13 to 10, 14 to 11)) b.set(x, y, if (on) 1.0 else 0.45)
+    if (t >= 140) b.ink(Ink.ORANGE) { for ((x, y) in listOf(10 to 11, 11 to 10, 12 to 11, 13 to 10, 14 to 11)) b.set(x, y, if (on) 1.0 else 0.45) }
     // the screw base, its threads
-    for (y in 17..21) for (x in 10..14) b.set(x, y, if (y % 2 == 0) 0.6 else 0.35)
-    b.set(12, 22, 0.5)
+    b.ink(Ink.SILVER) { for (y in 17..21) for (x in 10..14) b.set(x, y, if (y % 2 == 0) 0.6 else 0.35) }
+    b.ink(Ink.SILVER) { b.set(12, 22, 0.5) }
     // rays, turning slowly, once it is on
     if (t > 1050) {
         val a0 = (t - 1050) / 900
@@ -163,6 +164,7 @@ private fun question(b: Buf, t: Double) {
         m.add(Mask().poly(10.5, 2.0, 13.5, 2.0, 12.8, 15.0, 11.2, 15.0))
     }
     m.add(Mask().circle(12.0, 19.0 + bob, 1.6))
+    b.pen = if (got) Ink.YELLOW else Ink.SKY
     b.shade(m, if (got) 0.9 else 0.65)
     if (got && t < 1450) { val r = 4 + (t - 1000) / 450 * 8; Grid.each { x, y -> if (abs(hypot(x - 12.0, y - 11.0) - r) < 0.5) b.put(x, y, 0.6 * (1 - (t - 1000) / 450)) } }
 }
@@ -181,14 +183,14 @@ private fun book(b: Buf, t: Double) {
     if (t >= 140) for (y in 9..16 step 2) for (x in 3..21) if (abs(x - 12) >= 2 && hash((x * 7 + y).toDouble()) > 0.2) lines[x, y] = true
     pages.cut(lines)
     b.shade(pages, 0.6, lines)
-    b.shade(Mask().rect(1, 19, 23, 20), 0.4) // the cover under them
+    b.ink(Ink.RED) { b.shade(Mask().rect(1, 19, 23, 20), 0.4) } // the cover under them
     if (t < 300) return
     // a page lifting off the right and over to the left
     val q = ((t - 300) % 700) / 700
     val ex = 12 + 10 * cos(q * PI)
     val lift = 3 * sin(q * PI)
     val flip = Mask().poly(12.0, 7.0, ex, 7.0 - lift, ex, 18.0 - lift, 12.0, 18.0)
-    b.shade(flip, 0.85, over = true)
+    b.ink(Ink.WHITE) { b.shade(flip, 0.85, over = true) }
 }
 
 // --- hands: two arms reach in from the sides, the hands meet and hold, a heart comes up over them -----------------------------
@@ -197,6 +199,7 @@ private fun holdHands(b: Buf, t: Double) {
     val reach = min(1.0, floor(t / 70) / 9)
     val held = t > 650
     val m = Mask()
+    val sleeve = 12 - (2.6 + 9 * (1 - reach)) - 4.4 // where the left one ends
     for (s in intArrayOf(-1, 1)) {
         val hx = 12 + s * (2.6 + 9 * (1 - reach))
         m.add(Mask().rect(rnd(min(hx, 12 + s * 13.0)), 15, rnd(maxOf(hx, 12 + s * 13.0)), 18)) // the arm, level
@@ -207,9 +210,11 @@ private fun holdHands(b: Buf, t: Double) {
     if (held) for (y in 13..17) { holes[10, y] = true; holes[12, y] = true; holes[14, y] = true } // the fingers laced
     m.cut(holes)
     b.shade(m, 0.6, holes)
+    b.tint(Ink.BLUE) { x, _ -> x < sleeve }
+    b.tint(Ink.ROSE) { x, _ -> 24 - x < sleeve }
     if (t > 850) {
         val big = ((t - 850) % 600) < 110
-        b.sprite(HEART_S, 10, if (big) 4 else 5, 0.9)
+        b.ink(Ink.RED) { b.sprite(HEART_S, 10, if (big) 4 else 5, 0.9) }
     }
 }
 
@@ -227,6 +232,7 @@ private fun clap(b: Buf, t: Double) {
         for (y in 20..24) for (x in cols.subList(1, 6)) palm[x, y] = true // the wrist
         for (k in 0..2) palm[cols[6] + s * (1 + k / 2), 15 - k] = true // the thumb, out
         b.shade(palm, 0.6)
+        b.tint(Ink.BLUE) { _, y -> y >= 22 } // the cuffs
     }
     // the burst at each clap
     val phase = (u % 500) / 500
@@ -234,7 +240,7 @@ private fun clap(b: Buf, t: Double) {
         val k = if (phase > 0.95) 0.0 else phase / 0.25
         for ((dx, dy) in listOf(0 to -1, -1 to -1, 1 to -1)) {
             val r = 2 + k * 3
-            b.put(rnd(12 + dx * r * 0.9), rnd(4 + dy * r), 0.9 * (1 - k))
+            b.ink(Ink.YELLOW) { b.put(rnd(12 + dx * r * 0.9), rnd(4 + dy * r), 0.9 * (1 - k)) }
         }
     }
 }

@@ -18,6 +18,9 @@ import kotlin.math.sin
 
 private fun step(t: Double, ms: Double) = floor(t / ms).toInt()
 
+/** What the people of a crowd wear. */
+private val SHIRTS = intArrayOf(Ink.ROSE, Ink.LIME, Ink.CYAN)
+
 /** Cells of [rows] ('#') at [x0], [y0] as a mask. */
 private fun rowsMask(rows: List<String>, x0: Int, y0: Int): Mask {
     val m = Mask()
@@ -48,16 +51,18 @@ internal fun decoNew2(pic: Pic, b: Buf, t: Double) {
         Pic.BOY -> { // a little cap above the word, tipped now and then
             val tip = (t % 1400) in 700.0..1000.0
             val up = if (tip) 1 else 0
+            b.pen = Ink.BLUE
             for (x in 10..14) b.put(x, 4 - up, 0.6)
             for (x in 9..15) b.put(x, 5 - up, 0.75)
-            for (x in 16..18) b.put(x, 5 - up + (if (tip) -1 else 0), 0.9) // the visor
+            b.ink(Ink.SKY) { for (x in 16..18) b.put(x, 5 - up + (if (tip) -1 else 0), 0.9) } // the visor
         }
         Pic.PEOPLE -> { // a row of little heads under the word, hands going up in turn
             for (k in 0..4) {
                 val x = 4 + k * 4
                 val up = ((t / 220).toInt() + k) % 5 == 0
+                b.pen = Ink.SKIN
                 b.put(x, 20, 0.8)
-                b.put(x - 1, 22, 0.45); b.put(x, 22, 0.5); b.put(x + 1, 22, 0.45)
+                b.ink(SHIRTS[k % SHIRTS.size]) { b.put(x - 1, 22, 0.45); b.put(x, 22, 0.5); b.put(x + 1, 22, 0.45) }
                 if (up) { b.put(x - 1, 18, 0.7); b.put(x + 1, 18, 0.7) }
             }
         }
@@ -69,14 +74,15 @@ internal fun decoNew2(pic: Pic, b: Buf, t: Double) {
         }
         Pic.BELIEVE -> { // a little candle flame above the word, flickering
             val lean = if ((t / 150).toInt() % 3 == 0) 1 else 0
-            b.put(12, 6, 0.6); b.put(12, 5, 0.85); b.put(11, 5, 0.5); b.put(13, 5, 0.5)
-            b.put(12 + lean, 4, 0.95); b.put(12 + lean, 3, 0.6)
+            b.pen = Ink.ORANGE
+            b.put(12, 6, 0.6); b.ink(Ink.YELLOW) { b.put(12, 5, 0.85) }; b.put(11, 5, 0.5); b.put(13, 5, 0.5)
+            b.ink(Ink.YELLOW) { b.put(12 + lean, 4, 0.95) }; b.put(12 + lean, 3, 0.6)
             if ((t / 300).toInt() % 2 == 0) b.put(12 + lean, 2, 0.35)
         }
         Pic.NAME -> { // a pen signs a line under the word
             val q = min(1.0, (t % 1500) / 900)
             val end = 5 + rnd(q * 14)
-            for (x in 5..end) b.put(x, 19 + (if ((x / 2) % 2 == 0) 0 else 1), 0.7)
+            b.ink(Ink.BLUE) { for (x in 5..end) b.put(x, 19 + (if ((x / 2) % 2 == 0) 0 else 1), 0.7) }
             if (q < 1) { b.put(end + 1, 18, 0.95); b.put(end + 2, 17, 0.6) }
         }
         Pic.VOICE -> { // the voice as a wave under the word
@@ -86,22 +92,23 @@ internal fun decoNew2(pic: Pic, b: Buf, t: Double) {
             }
         }
         Pic.WINDOW -> { // a small window above the word, a star twinkling in it
+            b.pen = Ink.BROWN
             for (x in 9..15) { b.put(x, 1, 0.55); b.put(x, 7, 0.55) }
             for (y in 1..7) { b.put(9, y, 0.55); b.put(15, y, 0.55); b.put(12, y, 0.4) }
             for (x in 10..14) b.put(x, 4, 0.4)
-            if ((t / 350).toInt() % 2 == 0) b.put(14, 2, 0.95) else b.put(10, 6, 0.8)
+            b.ink(Ink.YELLOW) { if ((t / 350).toInt() % 2 == 0) b.put(14, 2, 0.95) else b.put(10, 6, 0.8) }
         }
         Pic.ROOM -> { // a lamp hangs above the word and swings, a glow under it
             val sw = rnd(1.5 * sin(t / 260))
-            b.put(12, 0, 0.4); b.put(12, 1, 0.4); b.put(12 + sw / 2, 2, 0.45)
+            b.ink(Ink.SILVER) { b.put(12, 0, 0.4); b.put(12, 1, 0.4); b.put(12 + sw / 2, 2, 0.45) }
             for (x in -1..1) b.put(12 + sw + x, 3, 0.8)
             for (x in -2..2) b.put(12 + sw + x, 4, 0.7)
-            b.put(12 + sw, 5, 1.0)
+            b.ink(Ink.YELLOW) { b.put(12 + sw, 5, 1.0) }
         }
         Pic.WOUND -> { // a plaster above the word, sticking on and pressed down
             val y0 = if ((t % 1400) < 200) 2 else 3
             for (k in 0..6) { b.put(9 + k, y0 + 3 - k / 2, 0.55); b.put(9 + k, y0 + 4 - k / 2, 0.55) }
-            b.put(12, y0 + 2, 0.9); b.put(13, y0 + 2, 0.9)
+            b.ink(Ink.CREAM) { b.put(12, y0 + 2, 0.9); b.put(13, y0 + 2, 0.9) }
         }
         Pic.STEPS -> { // little footprints walk under the word
             val n = step(t, 200.0)
@@ -120,7 +127,7 @@ internal fun decoNew2(pic: Pic, b: Buf, t: Double) {
                 b.put(x, 18, 0.45); b.put(x, 22, 0.45)
                 val hole = (x + off) % 3 == 0
                 b.put(x, 19, if (hole) 0.0 else 0.45); b.put(x, 21, if (hole) 0.0 else 0.45)
-                b.put(x, 20, if ((x + off) % 6 < 4) 0.7 else 0.2)
+                b.ink(Ink.SKY) { b.put(x, 20, if ((x + off) % 6 < 4) 0.7 else 0.2) }
             }
         }
         Pic.PAST -> { // a little photo above the word, its picture coming through
@@ -128,12 +135,15 @@ internal fun decoNew2(pic: Pic, b: Buf, t: Double) {
             for (x in 9..15) { b.put(x, 1, 0.6); b.put(x, 7, 0.6) }
             for (y in 1..7) { b.put(9, y, 0.6); b.put(15, y, 0.6) }
             for (x in 10..14) b.put(x, 6, 0.6)
-            b.put(12, 3, 0.15 + 0.7 * q); b.put(11, 5, 0.1 + 0.5 * q); b.put(12, 5, 0.1 + 0.5 * q); b.put(13, 5, 0.1 + 0.5 * q)
+            b.ink(Ink.SKIN) { b.put(12, 3, 0.15 + 0.7 * q) }
+            b.pen = Ink.SKY
+            b.put(11, 5, 0.1 + 0.5 * q); b.put(12, 5, 0.1 + 0.5 * q); b.put(13, 5, 0.1 + 0.5 * q)
         }
         Pic.RAINBOW -> { // a small rainbow over the word, drawn from one end to the other
             val q = min(1.0, (t % 1600) / 700)
             for ((k, v) in listOf(0.95, 0.55, 0.8).withIndex()) {
                 val r = 9.0 - k
+                b.pen = intArrayOf(Ink.RED, Ink.YELLOW, Ink.CYAN)[k]
                 Grid.each { x, y ->
                     if (y > 7) return@each
                     val d = hypot(x - 12.0, y - 9.0)
@@ -148,6 +158,7 @@ internal fun decoNew2(pic: Pic, b: Buf, t: Double) {
                 val y = rnd(q * 24)
                 val x = x0 + rnd(1.5 * sin(q * 2 * PI * 2))
                 if (y in 8..16 && x in 5..19) continue // off the word
+                b.pen = if (x0 == 3) Ink.ORANGE else if (x0 == 20) Ink.YELLOW else Ink.RED
                 b.put(x, y, 0.85); b.put(x + 1, y, 0.5); b.put(x, y + 1, 0.5)
             }
         }
@@ -187,7 +198,7 @@ private fun girl(b: Buf, t: Double) {
     // the hair: a dome over the head and long locks down both sides
     val hair = Mask().circle(12.0, 11.5, 8.6 * s)
     if (t >= 140) hair.add(Mask().rect(4 + sway, 11, 7 + sway, 21)).add(Mask().rect(17 + sway, 11, 20 + sway, 21))
-    b.shade(hair, 0.24)
+    b.ink(Ink.AMBER) { b.shade(hair, 0.24) }
     val face = Mask().circle(12.0, 14.0, 6.0 * s).cut(Mask().rect(0, 0, 24, 9))
     if (t >= 140) for (x in 8..16) if (x % 3 == 0) face[x, 9] = false // the fringe, in strands
     Grid.each { x, y -> if (!face[x, y] && y > 9 && (face[x - 1, y] || face[x + 1, y] || face[x, y - 1])) b.set(x, y, 0.0) } // a dark line round the face
@@ -199,13 +210,14 @@ private fun girl(b: Buf, t: Double) {
         holes[10, 16] = true; holes[11, 17] = true; holes[12, 17] = true; holes[13, 17] = true; holes[14, 16] = true // a smile
     }
     face.cut(holes)
-    b.shade(face, 0.72, holes, over = true)
+    b.ink(Ink.SKIN) { b.shade(face, 0.72, holes, over = true) }
     if (t < 140) return
-    if (!blink) { b.set(10, 12, 0.95); b.set(15, 12, 0.95) } // a glint in each eye
+    if (!blink) b.ink(Ink.WHITE) { b.set(10, 12, 0.95); b.set(15, 12, 0.95) } // a glint in each eye
     // the bow on top, to one side, bobbing
     val by = 3 + (if (t > 500 && (t / 200).toInt() % 2 == 0) 1 else 0)
     val bow = Mask().cells(14, by - 1, 14, by, 14, by + 1, 15, by - 1, 15, by, 15, by + 1, 16, by, 17, by, 18, by, 19, by - 1, 19, by, 19, by + 1, 18, by - 1, 18, by + 1)
     for (i in bow.m.indices) if (bow.m[i]) { val x = i % Grid.N; val y = i / Grid.N; for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) if (!bow[x + dx, y + dy]) b.set(x + dx, y + dy, 0.0) }
+    b.pen = Ink.MAGENTA
     b.shade(bow, 0.9, over = true)
     b.set(16, by, 1.0); b.set(17, by, 1.0)
 }
@@ -230,8 +242,9 @@ private fun boy(b: Buf, t: Double) {
     val cap = Mask().ellipse(12.0, 9.5 - tip, 7.5, 5.0).cut(Mask().rect(0, 10 - tip, 24, 24)).add(Mask().rect(5, 10 - tip, 19, 11 - tip))
     val visor = Mask().rect(17, 11 - tip, 23, 12 - tip)
     for (x in 4..23) b.set(x, 12 - tip + 1, 0.0) // a dark line under the cap: its shadow on the forehead
+    b.pen = Ink.BLUE
     b.shade(cap, 0.8, over = true)
-    b.shade(visor, 0.95, over = true)
+    b.ink(Ink.SKY) { b.shade(visor, 0.95, over = true) }
     b.set(12, 4 - tip, 0.95) // the button on top
 }
 
@@ -243,21 +256,26 @@ private fun crowd(b: Buf, t: Double) {
     // a light from the stage, sweeping
     if (t > 300) {
         val a = sin((t - 300) / 300) * 0.55
+        b.pen = Ink.YELLOW
         for (k in 0..11) {
             val x = 12 + rnd(sin(a) * k)
             b.put(x, k, 0.3); b.put(x - 1, k, 0.12); b.put(x + 1, k, 0.12)
         }
     }
     // the back row: only heads, dim
+    b.pen = Ink.INDIGO
     for (cx in listOf(8.5, 15.5)) b.shade(Mask().circle(cx, 13.5 + lift, 1.8).add(Mask().ellipse(cx, 17.5 + lift, 2.4, 1.6)), 0.25)
     // the front row: heads and shoulders; the wave lifts their hands one after another
     for ((i, cx) in listOf(5.0, 12.0, 19.0).withIndex()) {
         val up = t > 450 && ((t - 450) / 200).toInt() % 4 == i
         val y = 18.0 + lift - (if (up) 1 else 0)
-        val body = Mask().circle(cx, y - 1.0, 2.4).add(Mask().ellipse(cx, y + 4.2, 3.2, 3.0))
+        val head = Mask().circle(cx, y - 1.0, 2.4)
+        val shirt = Mask().ellipse(cx, y + 4.2, 3.2, 3.0)
+        val body = Mask().add(head).add(shirt)
         if (up) body.add(Mask().seg(cx - 2.6, y + 2.5, cx - 3.4, y - 5.0, 1.0)).add(Mask().seg(cx + 2.6, y + 2.5, cx + 3.4, y - 5.0, 1.0))
         Grid.each { x, yy -> if (!body[x, yy] && (body[x - 1, yy] || body[x + 1, yy] || body[x, yy + 1])) b.set(x, yy, 0.0) } // a dark edge
-        b.shade(body, 0.6, over = true)
+        b.ink(SHIRTS[i]) { b.shade(body, 0.6, over = true) }
+        b.tint(Ink.SKIN) { x, yy -> head[x, yy] || body[x, yy] && !shirt[x, yy] } // faces and raised arms
     }
 }
 
@@ -277,9 +295,10 @@ private fun plead(b: Buf, t: Double) {
         holes[10, my + 1] = true; holes[11, my] = true; holes[12, my] = true; holes[13, my] = true; holes[14, my + 1] = true
     }
     face.cut(holes)
-    b.shade(face, 0.55, holes)
+    b.ink(Ink.YELLOW) { b.shade(face, 0.55, holes) }
     if (t < 140) return
     // shiny eyes: a big glint and a small one, wetter as it pleads
+    b.pen = Ink.WHITE
     for (ex in intArrayOf(6, 14)) {
         b.set(ex + 1, 11, 0.95)
         if (t > 450) b.set(ex + 2, 12, 0.6)
@@ -287,6 +306,7 @@ private fun plead(b: Buf, t: Double) {
     // a tear wells up under the right eye and rolls down the cheek
     if (t > 650) {
         val y = 14 + min(6, ((t - 650) / 110).toInt())
+        b.pen = Ink.BLUE
         b.set(17, y, 0.95)
         if (y > 14) b.set(17, y - 1, 0.55)
     }
@@ -297,6 +317,7 @@ private fun plead(b: Buf, t: Double) {
 private fun candle(b: Buf, t: Double) {
     val rise = if (t < 70) 6 else if (t < 140) 2 else 0
     val body = Mask().rect(8, 15 + rise, 16, 23).add(Mask().rect(9, 14 + rise, 15, 14 + rise))
+    b.pen = Ink.CREAM
     b.shade(body, 0.55)
     b.shade(Mask().cells(9, 15 + rise, 9, 16 + rise, 9, 17 + rise, 15, 15 + rise, 15, 16 + rise), 0.85, over = true) // wax run down
     if (t < 140) return
@@ -310,12 +331,14 @@ private fun candle(b: Buf, t: Double) {
         val q = (12.5 - y) / h // 0 at the base, 1 at the tip
         q in 0.0..1.0 && abs(x - (12.0 + lean * q * q)) <= 2.6 * sin((q * 0.8 + 0.2) * PI) * (1 - q * 0.45)
     }
+    b.pen = Ink.ORANGE
     // the glow round it
     if (grow > 0.4) Grid.each { x, y ->
         val d = hypot(x - 12.0, (y - 8.5) * 0.9)
         if (d in 3.5..9.0 && !body[x, y] && !flame[x, y]) b.put(x, y, 0.28 * (1 - (d - 3.5) / 5.5) * (0.85 + 0.15 * sin(t / 90)))
     }
     b.shade(flame, 0.8, over = true)
+    b.tint(Ink.YELLOW) { x, y -> flame[x, y] && flame[x - 1, y] && flame[x + 1, y] && flame[x, y - 1] } // its heart is lighter than its edge
     b.set(12, 12, 0.35); b.set(12, 11, 0.5) // the dark core at the wick
 }
 
@@ -337,13 +360,13 @@ private fun nameTag(b: Buf, t: Double) {
     }
     tag.cut(holes)
     b.shade(tag, 0.6, holes)
-    if (t >= 140) b.shade(band.cut(holes), 0.9, holes, over = true)
+    if (t >= 140) b.ink(Ink.BLUE) { b.shade(band.cut(holes), 0.9, holes, over = true) }
     if (t < 350 || t > 1300) return
     // the pen, at the end of the line
     val q = clamp((t - 350) / 800, 0.0, 1.0)
     val px = 4 + rnd(q * 16)
     val py = 14 + rnd(1.2 * sin(px * 0.9))
-    b.shade(Mask().seg(px + 1.0, py - 1.0, px + 5.0, py - 7.0, 1.6), 0.95, over = true)
+    b.ink(Ink.RED) { b.shade(Mask().seg(px + 1.0, py - 1.0, px + 5.0, py - 7.0, 1.6), 0.95, over = true) }
 }
 
 // --- voice: a microphone; the voice goes out of it in rings, left and right --------------------------------------------------
@@ -354,11 +377,12 @@ private fun mic(b: Buf, t: Double) {
     val grille = Mask()
     if (t >= 140) for (y in 4..11) for (x in 8..16) if ((x + y) % 2 == 0 && head[x, y] && hypot(x - 12.0, y - 7.5) < 3.4) grille[x, y] = true
     head.cut(grille)
-    b.shade(head, 0.75, grille)
+    b.ink(Ink.SILVER) { b.shade(head, 0.75, grille) }
     if (t < 140) return
     val handle = Mask().poly(9.5, 12.0, 14.5, 12.0, 13.5, 22.0, 10.5, 22.0)
     b.shade(handle, 0.45, over = true)
-    b.set(12, 15, 0.95) // the switch
+    b.ink(Ink.LIME) { b.set(12, 15, 0.95) } // the switch
+    b.pen = Ink.CYAN
     // the voice: arcs going out on both sides, one after another
     for (k in 0..2) {
         val r = 6.0 + ((t / 70 + k * 6) % 18) / 3.0
@@ -376,12 +400,14 @@ private fun mic(b: Buf, t: Double) {
 private fun window(b: Buf, t: Double) {
     val frame = Mask().rect(4, 3, 20, 21).cut(Mask().rect(5, 4, 19, 20)).add(Mask().rect(12, 4, 12, 20)).add(Mask().rect(5, 12, 19, 12))
     frame.add(Mask().rect(3, 21, 21, 22)) // the sill
-    b.shade(frame, 0.55)
+    b.ink(Ink.BROWN) { b.shade(frame, 0.55) }
     if (t < 140) return
+    b.pen = Ink.YELLOW
     // outside: a moon and stars
     Grid.each { x, y -> if (y in 5..10 && x in 6..11 && hypot(x - 8.5, y - 7.5) <= 2.9 && hypot(x - 10.0, y - 6.5) > 2.3) b.put(x, y, 0.85) }
     if ((t / 300).toInt() % 2 == 0) b.put(16, 6, 0.95) else { b.put(16, 6, 0.5); b.put(17, 15, 0.8) }
     b.put(8, 16, 0.45)
+    b.pen = Ink.ROSE
     // the curtains: closed, then drawn aside to both edges
     val open = clamp((t - 300) / 450, 0.0, 1.0)
     val w = rnd(7.5 * (1 - open)) + 2
@@ -404,16 +430,17 @@ private fun room(b: Buf, t: Double) {
     val back = Mask().rect(7, 8, 17, 17).cut(Mask().rect(8, 9, 16, 16))
     for ((x0, y0, x1, y1) in listOf(listOf(7.0, 8.0, 1.0, 2.0), listOf(17.0, 8.0, 23.0, 2.0), listOf(7.0, 17.0, 1.0, 23.0), listOf(17.0, 17.0, 23.0, 23.0)))
         back.add(Mask().seg(x0, y0, x1, y1, 1.0))
-    b.shade(back, 0.3 + 0.2 * lit)
+    b.ink(Ink.INDIGO) { b.shade(back, 0.3 + 0.2 * lit) }
     // a picture on the back wall
-    for (x in 11..13) for (y in 11..12) b.put(x, y, 0.25 + 0.4 * lit)
+    b.ink(Ink.GREEN) { for (x in 11..13) for (y in 11..12) b.put(x, y, 0.25 + 0.4 * lit) }
     // the lamp: a cord from the ceiling and a shade, swinging
     val sw = if (t < 140) 0.0 else 2.5 * sin((t - 140) / 220) * (1 - min(0.8, t / 1700))
     val lx = 12 + sw
-    b.soft(12.0, 0.0, lx, 4.0, 0.45)
+    b.ink(Ink.SILVER) { b.soft(12.0, 0.0, lx, 4.0, 0.45) }
     val shadeM = Mask().poly(lx - 1.5, 3.5, lx + 1.5, 3.5, lx + 4.0, 7.5, lx - 4.0, 7.5)
     b.shade(shadeM, 0.6 + 0.3 * lit, over = true)
     if (on) {
+        b.pen = Ink.YELLOW
         b.set(rnd(lx), 8, 1.0)
         // the light on the floor
         Grid.each { x, y -> if (y >= 9 && abs(x - lx) <= (y - 5) * 0.55 && !back[x, y]) b.put(x, y, (if (y >= 18) 0.4 else 0.12) * lit) }
@@ -426,7 +453,7 @@ private fun plaster(b: Buf, t: Double) {
     // the scratch, until the plaster covers it
     if (t < 900) for (k in 0..2) {
         val v = if (t < 140) 0.5 else 0.9
-        for (i in 0..5) b.put(8 + k * 3 + i / 2, 8 + i + k, v)
+        b.ink(Ink.RED) { for (i in 0..5) b.put(8 + k * 3 + i / 2, 8 + i + k, v) }
     }
     if (t < 450) return
     // the plaster comes in from the upper right, along its own line
@@ -442,8 +469,9 @@ private fun plaster(b: Buf, t: Double) {
     b.shade(strip, 0.42, holes, over = true)
     // the pad in the middle, with a dark line round it
     Grid.each { x, y -> if (strip[x, y] && !pad[x, y] && (pad[x + 1, y] || pad[x - 1, y] || pad[x, y + 1] || pad[x, y - 1])) b.set(x, y, 0.15) }
-    b.shade(pad.cut(Mask().fill { x, y -> !strip[x, y] }), 0.95, over = true)
+    b.ink(Ink.CREAM) { b.shade(pad.cut(Mask().fill { x, y -> !strip[x, y] }), 0.95, over = true) }
     // pressed down: a sparkle at one end, then the other
+    b.pen = Ink.WHITE
     if (t in 800.0..1050.0) b.plus(6, 18, 0.85)
     if (t in 1050.0..1300.0) b.plus(18, 6, 0.85)
 }
@@ -505,11 +533,11 @@ private fun clapper(b: Buf, t: Double) {
         if ((u + v + 40) % 4 < 2) stripes[x, y] = true
     }
     stick.cut(stripes)
-    b.shade(stick, 0.85, over = true)
+    b.ink(Ink.WHITE) { b.shade(stick, 0.85, over = true) }
     // the band on top of the board, striped the other way
     for (x in 3..21) b.set(x, 11, if ((x + 1) % 4 < 2) 0.15 else 0.8)
     if (clap) {
-        for ((x, y) in listOf(22 to 7, 23 to 10, 21 to 4, 1 to 6)) b.put(x, y, 0.95)
+        b.ink(Ink.YELLOW) { for ((x, y) in listOf(22 to 7, 23 to 10, 21 to 4, 1 to 6)) b.put(x, y, 0.95) }
         for (i in b.a.indices) if (b.a[i] > 0) b.a[i] = min(1f, b.a[i] + 0.15f)
     }
 }
@@ -522,20 +550,23 @@ private fun polaroid(b: Buf, t: Double) {
     b.shade(frame, 0.75)
     if (t < 140) return
     val q = clamp((t - 250) / 900, 0.0, 1.0)
-    for (y in 5..15) for (x in 7..17) b.set(x, y, 0.04 + 0.06 * q) // the photo, dark at first
+    b.ink(Ink.AMBER) { for (y in 5..15) for (x in 7..17) b.set(x, y, 0.04 + 0.06 * q) } // the photo, dark at first
     val v = 0.1 + 0.8 * q
     for (cx in intArrayOf(9, 14)) {
         val fig = Mask().rect(cx, 7, cx + 1, 8) // the head
             .add(Mask().rect(cx - 1, 9, cx + 2, 12)) // the body
             .add(Mask().cells(cx - 1, 13, cx - 1, 14, cx + 2, 13, cx + 2, 14)) // the legs
-        for (i in fig.m.indices) if (fig.m[i]) b.set(i % Grid.N, i / Grid.N, v * (if (i / Grid.N <= 8) 1.0 else 0.8))
+        for (i in fig.m.indices) if (fig.m[i]) b.ink(if (i / Grid.N <= 8) Ink.SKIN else if (cx == 9) Ink.BLUE else Ink.PINK) { b.set(i % Grid.N, i / Grid.N, v * (if (i / Grid.N <= 8) 1.0 else 0.8)) }
     }
-    b.set(12, 10, v * 0.8); b.set(13, 10, v * 0.8) // the hands, held
-    if (q > 0.6) { b.set(11, 5, v); b.set(13, 5, v); b.set(11, 6, v * 0.9); b.set(12, 6, v * 0.9); b.set(13, 6, v * 0.9); b.set(12, 7, v * 0.8) } // a little heart
-    for (x in 8..16) if (x != 11) b.set(x, 18, 0.3) // a line written at the bottom
+    b.ink(Ink.SKIN) { b.set(12, 10, v * 0.8); b.set(13, 10, v * 0.8) } // the hands, held
+    if (q > 0.6) b.ink(Ink.RED) { b.set(11, 5, v); b.set(13, 5, v); b.set(11, 6, v * 0.9); b.set(12, 6, v * 0.9); b.set(13, 6, v * 0.9); b.set(12, 7, v * 0.8) } // a little heart
+    b.ink(Ink.BLUE) { for (x in 8..16) if (x != 11) b.set(x, 18, 0.3) } // a line written at the bottom
 }
 
 // --- colours: a rainbow arcs over from cloud to cloud, band after band, a shine running along it ---------------------------------
+
+/** The colours of the bands, two a band, from the outer edge in. */
+private val BOW = intArrayOf(Ink.RED, Ink.ORANGE, Ink.YELLOW, Ink.GREEN, Ink.CYAN, Ink.VIOLET)
 
 private fun rainbow(b: Buf, t: Double) {
     val q = clamp((t - 100) / 650, 0.0, 1.0)
@@ -546,17 +577,19 @@ private fun rainbow(b: Buf, t: Double) {
             val d = hypot(x - 12.0, y - 17.0)
             val a = atan2(17.0 - y, x - 12.0)
             val shine = if (t > 900 && abs(a - (PI - ((t - 900) / 600 % 1) * PI)) < 0.25) 0.25 else 0.0
-            if (q > 0.08 && y <= 17 && abs(d - r) <= 0.75 && a >= PI * (1 - q) - 0.01) b.put(x, y, v + shine)
+            if (q > 0.08 && y <= 17 && abs(d - r) <= 0.75 && a >= PI * (1 - q) - 0.01) b.ink(if (d > r) BOW[k * 2] else BOW[k * 2 + 1]) { b.put(x, y, v + shine) }
         }
     }
     // the clouds the ends stand on
     if (t >= 140) for (cx in listOf(3.5, 20.5)) {
         val cloud = Mask().circle(cx, 17.0, 2.6).add(Mask().circle(cx - 2.2, 18.6, 1.9)).add(Mask().circle(cx + 2.2, 18.6, 1.9)).cut(Mask().rect(0, 21, 24, 24))
-        b.shade(cloud, 0.6, over = true)
+        b.ink(Ink.WHITE) { b.shade(cloud, 0.6, over = true) }
     }
 }
 
 // --- autumn: a branch at the top lets its leaves go; they rock down and settle in a heap ------------------------------------
+
+private val LEAVES = intArrayOf(Ink.ORANGE, Ink.YELLOW, Ink.RED)
 
 /** A leaf at [cx], [cy] turned by [a]: an oval with a dark midrib and a stem. */
 private fun leaf(b: Buf, cx: Double, cy: Double, a: Double, v: Double) {
@@ -577,15 +610,17 @@ private fun leaf(b: Buf, cx: Double, cy: Double, a: Double, v: Double) {
 
 private fun leaves(b: Buf, t: Double) {
     // the branch across the top
-    b.shade(Mask().seg(3.0, 2.5, 21.0, 4.0, 1.6), 0.4)
+    b.ink(Ink.BROWN) { b.shade(Mask().seg(3.0, 2.5, 21.0, 4.0, 1.6), 0.4) }
     // the heap that grows on the ground
     val heap = clamp(t / 1700, 0.0, 1.0)
-    b.shade(Mask().ellipse(12.0, 24.0, 4.0 + 6 * heap, 1.5 + 2 * heap), 0.45)
+    val pile = Mask().ellipse(12.0, 24.0, 4.0 + 6 * heap, 1.5 + 2 * heap)
+    b.shade(pile, 0.45)
+    for (y in 18 until Grid.N) for (x in 0 until Grid.N) if (pile[x, y]) b.c[y * Grid.N + x] = LEAVES[flr(hash(x / 2 * 7 + y * 13) * 3)]
     for ((i, start) in listOf(0.0, 380.0, 760.0).withIndex()) {
         if (t < start) continue
         val q = min(1.0, (t - start) / 1000)
         val x = 7.0 + i * 5 + 3 * sin(q * PI * 2.2)
         val y = 6.0 + q * 14
-        leaf(b, x, y, PI / 4 + 0.7 * sin(q * PI * 4.4), 0.8 - i * 0.1)
+        b.ink(LEAVES[i]) { leaf(b, x, y, PI / 4 + 0.7 * sin(q * PI * 4.4), 0.8 - i * 0.1) }
     }
 }
