@@ -1134,8 +1134,7 @@ private fun charge(b: Buf, t: Double) {
         for (k in 0 until 4) if (k < n - 1 || k == n - 1) b.ink(rgb) { b.shade(Mask().rect(4 + k * 4, 9, 6 + k * 4, 15), if (k == n - 1 && tk(t, 110.0) % 2 == 0) 0.45 else 0.85) }
         return
     }
-    val bolt = Mask()
-    for ((r, s) in listOf("....##.", "...##..", "..###..", ".#####.", "..####.", "..###..", "..##...", ".##....").withIndex()) for (c in s.indices) if (s[c] == '#') bolt[8 + c, 8 + r] = true
+    val bolt = Mask().poly(14.5, 1.0, 5.5, 13.0, 11.0, 13.0, 8.5, 23.0, 18.5, 10.0, 12.5, 10.0)
     b.ink(Ink.LIME) { b.shade(Mask().rect(4, 9, 18, 15), if (flash) 0.4 else 0.25) }
     b.front(bolt, Ink.WHITE, 1.0)
 }
@@ -1162,7 +1161,7 @@ private fun magnet(b: Buf, t: Double) {
         for (k in 0..1) { val p = ((t + k * 150) % 300) / 300; for (sgn in intArrayOf(-1, 1)) for (j in 0..2) b.dot(23 - p * 4 - j * 0.3, 12 + sgn * (4.0 + j * 1.4 + p), 0.8 * p) }
     }
     val heart = mask { x, y -> val px = (x - hx) / 3.2; val py = -(y - 12.3) / 3.2; (px * px + py * py - 1).pow(3) - px * px * py * py * py <= 0 }
-    b.ink(Ink.PINK) { b.shade(heart, if (stuck && tk(t, 170.0) % 2 == 0) 1.0 else 0.8, over = true) }
+    b.front(heart, Ink.PINK, if (stuck && tk(t, 170.0) % 2 == 0) 1.0 else 0.8)
 }
 
 private fun scalesS(b: Buf, t: Double) { // scales under the word: the heart outweighs
@@ -1241,16 +1240,15 @@ private fun clownS(b: Buf, t: Double) { // the word wears a party hat, a red-nos
 private fun clown(b: Buf, t: Double) {
     val s = pop(t)
     val honk = t > 500 && (t - 500) % 450 < 180
-    b.ink(Ink.ORANGE) { for (sgn in intArrayOf(-1, 1)) b.shade(Mask().circle(12 + sgn * 9.3 * s, 8.0, 2.9).circle(12 + sgn * 9.8 * s, 12.6, 2.6), 0.75) }
+    b.ink(Ink.ORANGE) { for (sgn in intArrayOf(-1, 1)) b.shade(Mask().circle(12 + sgn * 9.3 * s, 8.0, 2.9).circle(12 + sgn * 9.8 * s, 12.6, 2.6), 0.5) }
     val face = Mask().circle(12.0, 13.0, 8.3 * s)
-    val holes = Mask()
-    if (t >= 140) {
-        for (x in intArrayOf(8, 16)) { if (honk) holes.cells(x - 1, 9, x, 8, x + 1, 9) else holes.rect(x, 7, x, 10).rect(x - 1, 8, x + 1, 9) }
-    }
-    b.front(face, Ink.WHITE, 0.6, holes)
+    b.front(face, Ink.WHITE, 0.2)
     b.ink(Ink.VIOLET) { b.shade(Mask().poly(8.0, 4.0, 16.0, 4.0, 12.0, -3.0), 0.8, over = true) }
     if (t < 140) return
-    b.front(mask { x, y -> val d = hypot(x - 12.0, y - 12.5); y >= 15 && d in 4.4..6.8 }, Ink.RED, 1.0) // the painted smile
+    val eyes = Mask()
+    for (x in intArrayOf(8, 16)) { if (honk) eyes.cells(x - 1, 8, x, 7, x + 1, 8) else eyes.rect(x, 6, x, 9).rect(x - 1, 7, x + 1, 8) }
+    b.front(eyes, Ink.WHITE, 1.0)
+    b.front(mask { x, y -> val d = hypot(x - 12.0, y - 12.5); y >= 15 && d in 4.6..6.8 }, Ink.RED, 1.0) // the painted smile
     b.front(Mask().circle(12.0, 12.5, if (honk) 3.2 else 2.2), Ink.RED, 0.95)
     if (honk) b.ink(Ink.YELLOW) { for ((x, y) in listOf(3 to 17, 2 to 19, 21 to 17, 22 to 19)) b.put(x, y, 0.8) }
 }
