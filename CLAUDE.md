@@ -30,7 +30,8 @@
   `b.ink(Ink.RED) { … }` рисует цветным пером, `b.tint(…)` красит нарисованное; временный `Buf` — с пером (`Buf(b.pen)`) и обратно через `lay`.
   Новой картинке — главный цвет в `Ink.of` и 2–4 своих в рисунке. Посмотреть: раскадровка с `SHEET_COLOR=1` (мелкие у слова — `SHEET_DECOS=1`); атлас белый.
 - Новый вид картинки — запись `Look(Pic, номер, слова-подсказки, маленькая, большая)` в файле темы (`LoveLooks.kt`, `PeopleLooks.kt`, `NatureLooks.kt`,
-  `ThingLooks.kt`, `PlayLooks.kt`, `StarLooks.kt`, `FireTreeLooks.kt`, `FriendPainLooks.kt`, `RoadMoneyLooks.kt`, `WorldDanceLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
+  `ThingLooks.kt`, `PlayLooks.kt`, `StarLooks.kt`, `FireTreeLooks.kt`, `FriendPainLooks.kt`, `RoadMoneyLooks.kt`, `WorldDanceLooks.kt`, `NameRoomLooks.kt`,
+  `FlowerSeaLooks.kt`, `LipsKissLooks.kt`, `GhostMomLooks.kt`, `CityRingLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
   (и не тот же предмет, что уже есть у другой картинки). Чем чаще картинка в песнях (`tools/WordStats.kt`), тем больше видов. Первый вид — 0.
 - За однообразием и читаемостью следит тест `tools/Variety.kt`: у картинки из 60+ песен (и у частых по показам, `seenOften`) не меньше 10 видов, виды не похожи ни друг на друга, ни на другие картинки, картинка крупная,
   яркая и видна к 400 мс, в плейлисте вид не возвращается быстро. Упал — перерисовать вид, порог не ослаблять. Что рисовать дальше — отчёт `VARIETY=<папка с текстами>`.

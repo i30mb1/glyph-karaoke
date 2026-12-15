@@ -246,6 +246,8 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
   the made-up playlist said 3 %: choruses moved the turn on, and a hint in a chorus brought its look every time. Now the big pictures have
   their own turn (the look longest not seen big, kept across songs) and a hint works once a song: 7.3 %, with 5.1 % the least possible with
   so many looks. The guard also plays made-up songs with a chorus sung three times.
+  What still came back on those songs had two or three looks: name, room, flower, lips and kiss now have ten, hug, ghost, believe, wine,
+  ring, phone, sorry, sea, rainbow, death, city and mum six (`NameRoomLooks`, `FlowerSeaLooks`, `LipsKissLooks`, `GhostMomLooks`, `CityRingLooks`).
   **Which look** (`LookDeal.kt`, owner 15.12.2026: «ратировать правильно а не рандомно»; before, every song started on the first
   look, so the first heart of every song was the same): a hint in the line first (`HINTS`: «половинка» the puzzle heart, «ключ»
   the padlock, «стрела» the arrow, «держу» the hands, «овцы» the sheep on the moon, «зонт» the umbrella...), then the chorus gets
