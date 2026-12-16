@@ -41,4 +41,30 @@ class SmoothPositionTest {
         repeat(75) { e.frame(40) }
         assertEquals(1300.0 + 75 * 40, e.position, 5.0)
     }
+
+    /** Plays 60 s of a song without word times, a hit every [period] ms at that moment; returns how often the song was built. */
+    private fun builds(period: (Int) -> Double): Int {
+        var n = 0
+        val e = KaraokeEngine(SongOptions(), onToggle = {}, build = { job, done -> n++; done(job()) })
+        e.sync(at(0.0))
+        e.setLyrics(track, n7.glyphkaraoke.lyrics.Lyrics.Synced((0 until 14).map { LyricLine(it * 4000L, null, "Слово за слово идёт рекой") }, wordSync = false))
+        var hit = 0.0
+        for (f in 0 until 1500) {
+            val now = f * 40.0
+            if (now >= hit) { e.kick(0.0, period(f)); hit += period(f) }
+            e.frame(40)
+        }
+        return n
+    }
+
+    @Test fun `a tempo that wanders does not build the song again and again`() {
+        val swings = doubleArrayOf(400.0, 460.0, 520.0, 560.0, 480.0)
+        val n = builds { f -> swings[f / 50 % swings.size] } // another tempo every 2 s
+        assertTrue("built $n times in a minute", n <= 2)
+    }
+
+    @Test fun `a steady beat still carries the words`() {
+        val n = builds { 500.0 }
+        assertTrue("built $n times", n in 2..4)
+    }
 }

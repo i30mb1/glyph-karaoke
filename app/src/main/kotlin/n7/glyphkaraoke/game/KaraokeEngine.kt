@@ -78,16 +78,23 @@ class KaraokeEngine(
     /** The beat the words of the current song were laid on (lines without word times); null: by syllables. */
     private var wordGrid: BeatGrid? = null
     private var gridAt = Double.NEGATIVE_INFINITY
+    /** The tempo heard lately and since when it holds. */
+    private var heldPeriod = 0.0
+    private var heldSince = 0.0
 
     /**
-     * A song whose lines have no word times is built again on the beat once one is heard, and again when the tempo moves
-     * by more than 4 % or the beat by more than an eighth of it; at most every 4 s. A beat lost keeps the last one. The
+     * A song whose lines have no word times is built again on the beat once a steady one is heard, and again when the tempo
+     * moves by more than 4 % or the beat by more than an eighth of it. The tempo heard wanders (400..560 ms within one song), and a
+     * song built again on every turn of it swam all the time (owner, 16.12.2026: "it all lags"): a tempo counts only once it has
+     * held for a while, and the words are laid anew seldom, between two words ([settle]). A beat lost keeps the last one. The
      * grid is the beat count's own, in song time: its last beat was [BeatNow.phase] of a period ago.
      */
     private fun regrid() {
         val l = lyrics as? Lyrics.Synced ?: return
         if (l.wordSync && options.wordSync) return
         val b = beatNow() ?: return
+        if (heldPeriod == 0.0 || abs(b.periodMs / heldPeriod - 1) > 0.04) { heldPeriod = b.periodMs; heldSince = clock }
+        if (clock - heldSince < (if (wordGrid == null) HELD_FIRST_MS else HELD_MS)) return
         val g = BeatGrid(b.periodMs, pos - offsetMs - b.phase * b.periodMs)
         val old = wordGrid
         if (old != null) {
@@ -95,10 +102,30 @@ class KaraokeEngine(
             val d = ((g.anchorMs - old.anchorMs) % g.periodMs + g.periodMs) % g.periodMs
             if (dp <= 0.04 && minOf(d, g.periodMs - d) <= g.periodMs / 8) return
         }
-        if (clock - gridAt < 4000) return
+        if (old != null && clock - gridAt < REGRID_MS) return
         wordGrid = g
         gridAt = clock
-        rebuild() // a new song: draw() cross-fades to it
+        rebuild(relaid = true)
+    }
+
+    /** The song with its words laid on the beat anew, waiting for a moment when the change is not seen. */
+    private var relaidSong: Song? = null
+
+    /** Takes over [relaidSong] when both songs show the same word, or neither shows anything of its own: no jump, no cross-fade. */
+    private fun settle() {
+        val new = relaidSong ?: return
+        val old = song
+        val t = pos - offsetMs
+        if (old != null) {
+            fun word(s: Song) = s.items.firstOrNull { t >= it.s && t < it.e }
+            fun busy(s: Song) = s.fx.any { it.type == FxType.PICT && t >= it.s && t < it.e }
+            val a = word(old)
+            val b = word(new)
+            if (a?.line != b?.line || a?.raw != b?.raw || a == null && (busy(old) || busy(new))) return
+        }
+        relaidSong = null
+        song = new
+        if (shown != null) shown = Pair(mode, song)
     }
 
     private fun beatOn() = clock - lastKick < BEAT_LOST_MS
@@ -152,7 +179,7 @@ class KaraokeEngine(
     private var buildGen = 0
 
     fun sync(state: PlayerState) {
-        if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key; wordGrid = null; buildGen++; building = false }
+        if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key; wordGrid = null; relaidSong = null; heldPeriod = 0.0; buildGen++; building = false }
         // a jump in the song (seek, the next verse) cross-fades like any other change
         val off = state.positionMs - pos
         if (abs(off) > 1500) crossFade()
@@ -182,7 +209,9 @@ class KaraokeEngine(
     }
 
     /** Lyrics of [track]; null while they are being fetched. Ignored when the player has moved on to another track. */
-    fun setLyrics(track: TrackInfo, lyrics: Lyrics?) {
+    fun setLyrics(track: TrackInfo, lyrics: Lyrics?) = setLyrics(track, lyrics, relaid = false)
+
+    private fun setLyrics(track: TrackInfo, lyrics: Lyrics?, relaid: Boolean) {
         if (track.key != player.track?.key) return
         asked = track to lyrics
         // the job reads only what is captured here: it may run on another thread
@@ -210,7 +239,7 @@ class KaraokeEngine(
             building = false
             if (built != null) shelf?.ended(track.key, built.shownAfter)
             this.lyrics = lyrics
-            song = built
+            if (relaid && built != null && song != null) relaidSong = built else { song = built; relaidSong = null }
             updateMode()
         }
     }
@@ -222,8 +251,8 @@ class KaraokeEngine(
         if (now) rebuild()
     }
 
-    private fun rebuild() {
-        player.track?.let { t -> lyrics?.let { setLyrics(t, it) } }
+    private fun rebuild(relaid: Boolean = false) {
+        player.track?.let { t -> lyrics?.let { setLyrics(t, it, relaid) } }
     }
 
     private fun songEnd(track: TrackInfo, lyrics: Lyrics.Synced?): Long {
@@ -260,6 +289,7 @@ class KaraokeEngine(
         }
         stepBeat(dtMs)
         regrid()
+        settle()
         val out = toInts(draw())
         notePicture()
         return out
@@ -393,6 +423,11 @@ class KaraokeEngine(
     companion object {
         const val MAX = 4095
         private const val THANKS_MS = 1700.0
+
+        /** How long a tempo holds before the words are laid on it: the first one, another one; and how seldom that may be, ms. */
+        private const val HELD_FIRST_MS = 1500.0
+        private const val HELD_MS = 4000.0
+        private const val REGRID_MS = 12_000.0
 
         /** The player's position is this far off at most to be taken over smoothly, and how long that takes, ms. */
         private const val EASE_MS = 400.0

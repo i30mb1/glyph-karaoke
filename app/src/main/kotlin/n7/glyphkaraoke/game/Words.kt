@@ -265,6 +265,22 @@ internal object Words {
         return false
     }
 
+    private class Found(val pic: Pic?, val trick: Trick?)
+
+    /** What the rules say of a word, kept: they are some hundreds of expressions, and a song says the same words over and over. */
+    private val seen = java.util.concurrent.ConcurrentHashMap<String, Found>()
+
+    private fun found(t: String, own: Boolean): Found {
+        if (seen.size > 4000) seen.clear()
+        return seen.getOrPut((if (own) "+" else "-") + t) {
+            fun of(rules: List<AccentRule>) = rules.firstOrNull { it.yes.containsMatchIn(t) && !(it.no?.containsMatchIn(t) ?: false) }?.pic
+            Found(
+                (if (own) of(OWN_FIRST_RULES) else null) ?: of(ACCENT_RULES) ?: (if (own) of(OWN_ACCENT_RULES) else null),
+                TRICK_RULES.firstOrNull { it.yes.containsMatchIn(t) && !(it.no?.containsMatchIn(t) ?: false) }?.trick,
+            )
+        }
+    }
+
     /** The picture and the trick of [raw] (null if none) and whether its letters bounce; [lineText] tells repeated "на на". */
     fun accentOf(raw: String, lineText: String? = null, own: Boolean = true): Accent {
         val line = tokens(lineText ?: raw)
@@ -272,14 +288,9 @@ internal object Words {
         var trick: Trick? = null
         var wave = false
         for (t in tokens(raw)) {
-            if (pic == null) {
-                if (own) for (r in OWN_FIRST_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
-                if (pic == null) for (r in ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
-                if (pic == null && own) for (r in OWN_ACCENT_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { pic = r.pic; break }
-            }
-            if (trick == null) {
-                for (r in TRICK_RULES) if (r.yes.containsMatchIn(t) && !(r.no?.containsMatchIn(t) ?: false)) { trick = r.trick; break }
-            }
+            val f = found(t, own)
+            if (pic == null) pic = f.pic
+            if (trick == null) trick = f.trick
             if (isWaveTok(t, line) || DANCE_RULE.containsMatchIn(t)) wave = true
         }
         return Accent(pic, wave, trick)

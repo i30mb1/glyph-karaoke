@@ -1,9 +1,8 @@
 package n7.glyphkaraoke.widget
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
+import java.nio.ByteBuffer
+import kotlin.math.hypot
 
 /**
  * A Glyph Matrix frame (625 values 0..4095) drawn as round dots on the disc, the way the matrix on the back of the phone looks:
@@ -12,29 +11,34 @@ import android.graphics.Paint
  */
 class MatrixBitmap(private val cell: Int = 6) {
     private val size = cell * 25
-    private val white by lazy { Sheet(Bitmap.Config.ALPHA_8) }
-    private val color by lazy { Sheet(Bitmap.Config.ARGB_8888) }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val white by lazy { Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8) }
+    private val color by lazy { Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888) }
+    private val bytes by lazy { ByteArray(white.rowBytes * size) }
+    private val pixels by lazy { IntArray(size * size) }
+
+    /** One dot with a soft edge, 0..1 a pixel: drawn once and stamped (five hundred round dots a frame were most of the widget's work). */
+    private val dot = FloatArray(cell * cell) { i ->
+        var n = 0
+        for (a in 0 until 8) for (b in 0 until 8) if (hypot(i % cell + (a + 0.5) / 8 - cell / 2.0, i / cell + (b + 0.5) / 8 - cell / 2.0) <= cell * 0.42) n++
+        n / 64f
+    }
 
     /** The frame [values] (0..4095 a cell), white or in [colors] (0xRRGGBB a cell); an unlit cell is always a faint white. */
     fun draw(values: IntArray, colors: IntArray? = null): Bitmap {
-        val on = if (colors == null) white else color
-        on.bitmap.eraseColor(Color.TRANSPARENT)
-        val r = cell * 0.42f
         for (y in 0 until 25) for (x in 0 until 25) {
             if (!visible(x, y)) continue
             val v = values[y * 25 + x] / 4095f
             val a = (0.10f + 0.90f * v).coerceIn(0f, 1f)
             val rgb = if (colors == null || values[y * 25 + x] == 0) 0xFFFFFF else colors[y * 25 + x]
-            paint.color = ((a * 255).toInt() shl 24) or rgb
-            on.canvas.drawCircle(x * cell + cell / 2f, y * cell + cell / 2f, r, paint)
+            for (i in dot.indices) {
+                val alpha = (a * dot[i] * 255).toInt()
+                val px = x * cell + i % cell
+                val py = y * cell + i / cell
+                if (colors == null) bytes[py * white.rowBytes + px] = alpha.toByte() else pixels[py * size + px] = (alpha shl 24) or rgb
+            }
         }
-        return on.bitmap
-    }
-
-    private inner class Sheet(config: Bitmap.Config) {
-        val bitmap: Bitmap = Bitmap.createBitmap(size, size, config)
-        val canvas = Canvas(bitmap)
+        if (colors == null) return white.also { it.copyPixelsFromBuffer(ByteBuffer.wrap(bytes)) }
+        return color.also { it.setPixels(pixels, 0, size, 0, 0, size, size) }
     }
 
     private companion object {
