@@ -467,6 +467,10 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit, colors: Bool
             SectionLabel(stringResource(R.string.settings_title))
             BeatRow(settings, onChanged)
             N7Divider()
+            var cover by rememberSaveable { mutableStateOf(settings.cover) }
+            SwitchRow(stringResource(R.string.setting_cover), cover) { cover = it; settings.cover = it; onChanged() }
+            Text(stringResource(R.string.cover_hint), style = N7Type.Caption, color = N7Colors.InkSubtle, modifier = Modifier.padding(bottom = 10.dp))
+            N7Divider()
             SwitchRow(stringResource(R.string.setting_color), colors, onColors)
             Text(stringResource(if (colorOpen) R.string.color_hint else R.string.color_locked), style = N7Type.Caption, color = N7Colors.InkSubtle,
                 modifier = Modifier.padding(bottom = 10.dp))

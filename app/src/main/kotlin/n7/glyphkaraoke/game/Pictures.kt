@@ -505,11 +505,13 @@ private val BOLT_PTS = arrayOf(
 )
 private val CROWN_TIPS = arrayOf(5 to 7, 12 to 4, 19 to 7)
 
-/** A full-matrix picture in the pause after an accent word that ends a line; [d] is the pause length, ms. */
-internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) = b.ink(Ink.of(pic, pv)) { pict0(pic, b, t, d, pv) }
+/**
+ * A full-matrix picture in the pause after an accent word that ends a line; [d] is the pause length, ms. [fade]: its brightness
+ * at the edges of the pause when [t] is not the time of the pause ([PicTime]).
+ */
+internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0, fade: Double = clamp(min(t / 80, (d - t) / 150), 0.0, 1.0)) = b.ink(Ink.of(pic, pv)) { pict0(pic, b, t, d, pv, fade) }
 
-private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
-    val fade = clamp(min(t / 80, (d - t) / 150), 0.0, 1.0)
+private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int, fade: Double) {
     fun dim(v: Double) = v * (0.5 + 0.5 * fade)
     if (pic to pv in PACKED && bigLook(pic, pv, b, t) { dim(it) }) return
     if (pv > 0 && bigLook(pic, pv, b, t) { dim(it) }) return

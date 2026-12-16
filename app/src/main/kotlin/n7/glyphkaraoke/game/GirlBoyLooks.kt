@@ -541,7 +541,7 @@ private fun pogo(b: Buf, t: Double) {
     val at = doubleArrayOf(-150.0, 230.0, 620.0, 1330.0, 1900.0)
     val i = (0..3).last { t >= at[it] }
     val ms = at[i + 1] - at[i]
-    val q = (t - at[i]) / ms
+    val q = (t - at[i]) / ms % 1.0 // after the last landing he goes on hopping
     val high = doubleArrayOf(2.0, 3.0, 4.0, 2.0)[i] * 4 * q * (1 - q)
     val near = min(q, 1 - q) * ms
     val press = if (near < 70) 1 - near / 70 else 0.0

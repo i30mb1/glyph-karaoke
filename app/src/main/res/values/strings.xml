@@ -55,6 +55,8 @@
 
     <string name="glyph_toys">Glyph Toys</string>
     <string name="supporter_perk_finale">Every song ends its own way</string>
+    <string name="setting_cover">Album cover at the start</string>
+    <string name="cover_hint">Off, the song opens with its title</string>
     <string name="setting_color">Pictures in colour</string>
     <string name="color_hint">In widgets and on this screen. The lights on the back are white</string>
     <string name="color_locked">For those who bought a coffee</string>

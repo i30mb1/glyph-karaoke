@@ -19,6 +19,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_BEAT, false)
         set(v) = prefs.edit { putBoolean(KEY_BEAT, v) }
 
+    /** The album cover opens the song on the matrix; off, it starts with the title. */
+    var cover: Boolean
+        get() = prefs.getBoolean(KEY_COVER, true)
+        set(v) = prefs.edit { putBoolean(KEY_COVER, v) }
+
     /** Pictures and animations in their own colours in the widgets and on the screen ([n7.glyphkaraoke.game.Ink]); see [colors]. */
     var colorPictures: Boolean
         get() = prefs.getBoolean(KEY_COLOR, true)
@@ -30,7 +35,7 @@ class Settings(context: Context) {
     /** Whether the colours can be turned on: the supporters', and on the owner's debug build with [KEY_COLOR_OPEN] put by hand. */
     fun colorOpen(owned: Boolean): Boolean = owned || (BuildConfig.DEBUG && prefs.getBoolean(KEY_COLOR_OPEN, false))
 
-    fun options() = SongOptions(mode = LongWords.MIX, fx = true, scenes = true)
+    fun options() = SongOptions(mode = LongWords.MIX, fx = true, scenes = true, cover = cover)
 
     /** How much later to show the words: the sound reaches Bluetooth headphones about 200 ms late. */
     fun delayMs(bluetooth: Boolean): Double = if (bluetooth) BT_DELAY_MS else 0.0
@@ -38,6 +43,7 @@ class Settings(context: Context) {
     companion object {
         const val BT_DELAY_MS = 200.0
         private const val KEY_BEAT = "beat_sync"
+        private const val KEY_COVER = "cover_start"
         private const val KEY_COLOR = "color_pictures"
         private const val KEY_COLOR_OPEN = "dot_color_open"
     }

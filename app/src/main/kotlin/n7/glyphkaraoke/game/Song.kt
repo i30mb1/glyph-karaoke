@@ -27,6 +27,8 @@ data class SongOptions(
     val fx: Boolean = true,
     val noTitle: Boolean = false,
     val noInterlude: Boolean = false,
+    /** The album cover opens the song (a setting: the owner, 16.12.2026). */
+    val cover: Boolean = true,
     /** The app's own pause animations ([Inter.OWN]) join the prototype's rotation (the app; the prototype has none). */
     val scenes: Boolean = false,
     /** The beat heard in the song: lines without word times are sung on it (a syllable a step of the beat). Null: by syllables. */
@@ -425,7 +427,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             // the album cover opens the song when the words leave room; with too little left for anything after it, it stays
             // up to the words
             val cv = song.cover
-            if (g.intro && cv != null && opt.fx && b - a >= Cover.MIN_MS) {
+            if (g.intro && cv != null && opt.cover && opt.fx && b - a >= Cover.MIN_MS) {
                 val d = if (b - a - Cover.SHOW_MS < Song.PAUSE_MIN) b - a else Cover.SHOW_MS
                 fx += Fx(FxType.COVER, a, a + d, toWords = a + d >= b)
                 a = if (a + d < b) a + d - Cover.LEAVE_MS.toLong() else b
@@ -552,9 +554,10 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
         val tau = t - f.s
         val d = (f.e - f.s).toDouble()
         when (f.type) {
-            FxType.PICT -> if (f.manner == Manner.PLAIN) pict(f.pic!!, dec, tau, d, f.pv) else {
-                val drawn = Buf().also { b -> pict(f.pic!!, b, tau, d, f.pv) }
-                f.manner.draw(drawn, dec, tau, d, Ink.of(f.pic!!, f.pv))
+            FxType.PICT -> {
+                // the prototype knows nothing of the time a picture needs (the parity tests)
+                fun show(b: Buf) = if (opt.ownWords) PicTime.big(f.pic!!, b, tau, d, f.pv) else pict(f.pic!!, b, tau, d, f.pv)
+                if (f.manner == Manner.PLAIN) show(dec) else f.manner.draw(Buf().also(::show), dec, tau, d, Ink.of(f.pic!!, f.pv))
             }
             FxType.BURST -> {
                 // a flash right before the words never runs out to black (a dark frame or two just before the word): the
@@ -868,7 +871,7 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
     } else for (i in ta.indices) text.a[i] = max(text.a[i], word.a[i])
     if (!fx) return false
     // two lines leave no room above and below: no decorations there, the full picture still comes in the pause
-    if (pic != null && !inv && room) deco(pic, dec, tau, it.pv)
+    if (pic != null && !inv && room) { if (song.opt.ownWords) PicTime.small(pic, dec, tau, dd, it.pv) else deco(pic, dec, tau, it.pv) }
     if (pic == Pic.BLOOD && one && !inv) {
         val bot = if (sm) 14 else 15
         val cols = (0 until Grid.N).filter { x -> ta[bot * Grid.N + x] > 0 }

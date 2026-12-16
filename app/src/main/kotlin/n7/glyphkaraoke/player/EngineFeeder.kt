@@ -76,13 +76,12 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
     }
 
     /** Settings changed on the app screen. */
-    fun reloadSettings() {
-        engine.setOptions(settings.options())
-        push()
-    }
+    fun reloadSettings() = push()
 
     private fun push() {
         engine.supporter = supporter.owned
+        // the toy and the widgets hear of a changed setting here, within a second; the same options change nothing
+        engine.setOptions(settings.options())
         val st = Karaoke.state.value
         val p = st.playback
         engine.sync(

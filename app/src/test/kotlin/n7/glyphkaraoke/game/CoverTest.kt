@@ -47,6 +47,12 @@ class CoverTest {
         assertTrue(none.fx.none { it.type == FxType.COVER })
     }
 
+    @Test fun `with the cover turned off the song opens with its title`() {
+        val s = Song.build(SongSource("Song", "Band", 20_000, listOf(line(12_000, 13_000, "Слово")), squareCover()), SongOptions(cover = false))
+        assertTrue(s.fx.none { it.type == FxType.COVER })
+        assertEquals(0L, s.fx.single { it.type == FxType.TITLE }.s)
+    }
+
     @Test fun `no dark frame from the cover to the words`() {
         for (first in listOf(2600L, 4200L, 6500L, 12_000L)) {
             val s = Song.build(SongSource("Song", "Band", first + 3000, listOf(line(first, first + 1000, "Слово")), squareCover()), SongOptions(scenes = true))
