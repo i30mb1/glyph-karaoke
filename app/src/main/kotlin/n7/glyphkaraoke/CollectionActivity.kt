@@ -94,6 +94,17 @@ class CollectionActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { N7GlyphTheme { CollectionScreen(onBack = ::finish) } }
     }
+
+    // like the other screens: the widget waits behind it
+    override fun onStart() {
+        super.onStart()
+        n7.glyphkaraoke.widget.WidgetDriver.coveredBy(this, true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        n7.glyphkaraoke.widget.WidgetDriver.coveredBy(this, false)
+    }
 }
 
 @Composable

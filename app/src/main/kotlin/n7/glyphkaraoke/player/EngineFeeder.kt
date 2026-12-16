@@ -103,10 +103,10 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
                 lyricsKey = key
                 engine.setLyrics(track, st.lyrics)
             }
+            bluetoothNow = NowPlaying.bluetoothOutput(app)
             // Bluetooth's own delay, and how far the words are off the voice heard (none found: 0)
-            engine.offsetMs = settings.delayMs(NowPlaying.bluetoothOutput(app)) + VoiceSync.shiftFor(track.key)
+            engine.offsetMs = settings.delayMs(bluetoothNow) + VoiceSync.shiftFor(track.key)
         }
-        bluetoothNow = NowPlaying.bluetoothOutput(app)
         if (settings.beatSync) VoiceSync.push(p, st.lyrics, st.lyricsFor?.key)
         // the beat, heard only while music plays and the owner turned it on
         BeatListener.hold(app, this, settings.beatSync && p?.playing == true)

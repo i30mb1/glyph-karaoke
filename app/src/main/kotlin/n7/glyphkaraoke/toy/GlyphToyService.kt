@@ -63,6 +63,8 @@ abstract class GlyphToyService : Service(), GlyphMatrixManager.Callback {
     private var running = false
     private var holding = false
     private var lastFrameAt = 0L
+    /** When the next frame is due (uptime). */
+    private var due = 0L
 
     // Debug statistics only.
     private var heldSince = 0L
@@ -85,7 +87,12 @@ abstract class GlyphToyService : Service(), GlyphMatrixManager.Callback {
         override fun run() {
             if (!running) return
             renderLive()
-            main.postDelayed(this, frameMs)
+            // the next beat after this one, however long the drawing and the SDK took (a fixed wait after the work made every
+            // frame late by it); if this frame ran past it, the one after that, never a burst
+            val up = SystemClock.uptimeMillis()
+            due += frameMs
+            if (due <= up) due = up + frameMs - (up - due) % frameMs
+            main.postAtTime(this, due)
         }
     }
 
@@ -192,6 +199,7 @@ abstract class GlyphToyService : Service(), GlyphMatrixManager.Callback {
         running = true
         motion.start()
         lastFrameAt = SystemClock.uptimeMillis()
+        due = lastFrameAt
         statsAt = lastFrameAt
         frames = 0
         samples = 0

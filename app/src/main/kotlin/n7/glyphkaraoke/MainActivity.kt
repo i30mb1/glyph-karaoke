@@ -192,7 +192,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
             when (e) {
                 Lifecycle.Event.ON_START -> feeder.start()
                 Lifecycle.Event.ON_RESUME -> {
-                    access = NowPlaying.hasAccess(context); NowPlaying.refresh()
+                    access = NowPlaying.hasAccess(context); NowPlaying.recheck()
                     placed = placedNow()
                 }
                 Lifecycle.Event.ON_STOP -> feeder.stop()

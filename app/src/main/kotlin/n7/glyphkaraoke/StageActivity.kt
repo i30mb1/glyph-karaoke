@@ -167,7 +167,7 @@ private fun Stage(onClose: () -> Unit) {
     val playback = state.playback
     val track = playback?.track
     val lyrics = if (track != null && state.lyricsFor?.key == track.key) state.lyrics else null
-    val line = (lyrics as? Lyrics.Synced)?.let { LineAt.of(it.lines, (playback?.positionAt(now) ?: 0.0) - engine.offsetMs) }
+    val line = (lyrics as? Lyrics.Synced)?.let { LineAt.of(it.lines, (playback?.positionAt(now) ?: 0.0) - engine.offsetMs + LEAD_MS) }
     val access = NowPlaying.hasAccess(context)
 
     val focus = remember { FocusRequester() }
@@ -310,12 +310,15 @@ private fun SungLine(text: String, sung: Int, align: TextAlign) {
 private val MAIN = N7Type.Headline.copy(fontSize = 30.sp, lineHeight = 38.sp)
 private const val MAIN_LINES = 3
 private const val NEXT_LINES = 2
-private const val ENTER_MS = 380
-private const val ENTER_DELAY_MS = 160
-private const val LEAVE_MS = 220
+private const val ENTER_MS = 240
+private const val ENTER_DELAY_MS = 100
+private const val LEAVE_MS = 160
+
+/** The light and a new line set off this much before their time: they take it to arrive, and were late for the voice (16.12.2026). */
+private const val LEAD_MS = 200
 
 /** How long the light takes to reach a word just started: about a short word sung. */
-private const val SWEEP_MS = 260
+private const val SWEEP_MS = 160
 
 @Composable
 private fun CloseButton(onClose: () -> Unit) {

@@ -78,6 +78,7 @@ object NowPlaying {
 
     private val main = Handler(Looper.getMainLooper())
     private var users = 0
+    private var attached = false
     private var manager: MediaSessionManager? = null
     private var listenerComponent: ComponentName? = null
     private val controllers = LinkedHashMap<MediaSession.Token, MediaController>()
@@ -90,7 +91,7 @@ object NowPlaying {
     /** Starts following the sessions (main thread). Every [start] needs one [stop]. */
     fun start(context: Context) {
         users++
-        if (users > 1) { refresh(); return }
+        if (users > 1) { recheck(); return }
         appContext = context.applicationContext
         listenerComponent = ComponentName(context, MediaListener::class.java)
         manager = context.getSystemService(MediaSessionManager::class.java)
@@ -109,6 +110,12 @@ object NowPlaying {
         if (users == 0) return
         detach()
         attach()
+    }
+
+    /** A screen came up: look at the sessions again without letting go of them (letting go took the words off every surface). */
+    fun recheck() {
+        val ctx = appContext ?: return
+        if (attached && hasAccess(ctx)) rescan() else refresh()
     }
 
     fun togglePlayPause() {
@@ -160,6 +167,7 @@ object NowPlaying {
         if (!hasAccess(ctx)) { _state.value = null; return }
         try {
             m.addOnActiveSessionsChangedListener(sessionsChanged, listenerComponent, main)
+            attached = true
             follow(m.getActiveSessions(listenerComponent))
         } catch (e: SecurityException) {
             _state.value = null
@@ -167,6 +175,7 @@ object NowPlaying {
     }
 
     private fun detach() {
+        attached = false
         try { manager?.removeOnActiveSessionsChangedListener(sessionsChanged) } catch (_: Exception) {}
         controllers.values.forEach { it.unregisterCallback(callback) }
         controllers.clear()

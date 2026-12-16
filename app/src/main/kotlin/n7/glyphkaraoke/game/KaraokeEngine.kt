@@ -137,6 +137,9 @@ class KaraokeEngine(
 
     private var player = PlayerState(access = false, track = null, playing = false, positionMs = 0.0)
     private var pos = 0.0
+    internal val position: Double get() = pos
+    /** How far [pos] is still from the player's own position. */
+    private var posErr = 0.0
     private var clock = 0.0
     private var songKey: String? = null
     private var lyrics: Lyrics? = null
@@ -151,9 +154,13 @@ class KaraokeEngine(
     fun sync(state: PlayerState) {
         if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key; wordGrid = null; buildGen++; building = false }
         // a jump in the song (seek, the next verse) cross-fades like any other change
-        if (abs(state.positionMs - pos) > 1500) crossFade()
+        val off = state.positionMs - pos
+        if (abs(off) > 1500) crossFade()
+        // the player's position comes between two frames, once a second: set at once, that frame jumped by up to two steps. A small
+        // difference is taken over little by little ([frame]); another track, a start or a real jump at once.
+        val runs = player.playing && state.playing && state.track?.key == player.track?.key
         player = state
-        pos = state.positionMs
+        if (runs && abs(off) <= EASE_MS) posErr = off else { pos = state.positionMs; posErr = 0.0 }
         updateMode()
     }
 
@@ -246,7 +253,11 @@ class KaraokeEngine(
 
     override fun frame(dtMs: Long): IntArray {
         clock += dtMs
-        if (player.playing) pos += dtMs * (if (player.speed > 0f) player.speed else 1f)
+        if (player.playing) {
+            val part = posErr * min(1.0, dtMs / EASE_OVER_MS)
+            pos += dtMs * (if (player.speed > 0f) player.speed else 1f) + part
+            posErr -= part
+        }
         stepBeat(dtMs)
         regrid()
         val out = toInts(draw())
@@ -265,7 +276,7 @@ class KaraokeEngine(
         onPicture(pic, it.pv, it.text)
     }
 
-    override fun still(): IntArray = toInts(draw())
+    override fun still(): IntArray { pos += posErr; posErr = 0.0; return toInts(draw()) }
 
     /**
      * The colour of every cell of the last frame, 0xRRGGBB ([Ink]): for a screen that shows colours; the matrix on the back is
@@ -382,6 +393,10 @@ class KaraokeEngine(
     companion object {
         const val MAX = 4095
         private const val THANKS_MS = 1700.0
+
+        /** The player's position is this far off at most to be taken over smoothly, and how long that takes, ms. */
+        private const val EASE_MS = 400.0
+        private const val EASE_OVER_MS = 600.0
         private const val FADE_MS = 350.0
 
         /** No beat heard this long (a break, a quiet song, the switch off): the pauses run as drawn again. */

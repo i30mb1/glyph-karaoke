@@ -98,7 +98,11 @@ object WidgetDriver {
     private var due = 0L
     private var looping = false
     private var screenOn = true
-    private var covered = false
+    /** The app's own screens now in front. Going from one to another the new one comes before the old one leaves. */
+    private val covers = HashSet<Any>()
+    private val covered get() = covers.isNotEmpty()
+    /** What the widgets show now: the same again is not sent. */
+    private var sent: Any? = null
     private var openApp: PendingIntent? = null
     private var openStage: PendingIntent? = null
     /** Which kinds have widgets on the home screen, asked again on every [kick]. */
@@ -118,14 +122,15 @@ object WidgetDriver {
 
     /** The app's own screen is in front ([on]) or gone: the home screen, and the widget, cannot be seen behind it. */
     fun coveredBy(context: Context, on: Boolean) {
-        covered = on
-        if (!on) kick(context) else schedule()
+        if (on) covers += context else covers -= context
+        if (!covered) kick(context) else schedule()
     }
 
     /** A widget was added, removed or asked for an update, or the app woke up: start, stop or redraw. */
     fun kick(context: Context) {
         val a = context.applicationContext
         app = a
+        sent = null
         val mgr = AppWidgetManager.getInstance(a)
         kinds = KaraokeWidget.KINDS.filter { mgr.getAppWidgetIds(ComponentName(a, it)).isNotEmpty() }
         if (kinds.isEmpty()) { shutDown(a); return }
@@ -193,11 +198,15 @@ object WidgetDriver {
         val track = st.playback?.track
         val playing = st.playback?.let { it.playing || it.starting } == true
         val colors = Settings(a).colors(Supporter.owned(a))
+        val texts = texts(a, e)
+        // between two steps of a picture the frame is the same: the launcher need not hear of it
+        val now = listOf(values.contentHashCode(), if (colors) e.colors.contentHashCode() else 0, colors, texts.key, track, playing, e.mode)
+        if (now == sent) return
+        sent = now
         // the matrix is drawn once a frame, and only when some widget shows it
         val bitmap = if (kinds.any { it != LineWidget::class.java }) matrix.draw(values, if (colors) e.colors else null) else null
         // a white frame is brightness only and takes its white here; a coloured one is shown as it is
         val filter = if (colors) android.graphics.Color.TRANSPARENT else android.graphics.Color.WHITE
-        val texts = texts(a, e)
         for (kind in kinds) {
             val views = when (kind) {
                 MatrixWidget::class.java -> RemoteViews(a.packageName, R.layout.widget_matrix).apply {
@@ -239,7 +248,10 @@ object WidgetDriver {
         views.setOnClickPendingIntent(R.id.widget_play, toggle)
     }
 
-    private class Texts(val head: String, val line: CharSequence, val next: String?)
+    /** [key]: the same for the same words lit up to the same place. */
+    private class Texts(val head: String, val line: CharSequence, val next: String?, sung: Int = 0) {
+        val key = listOf(head, line.toString(), next, sung)
+    }
 
     private fun texts(a: Context, e: KaraokeEngine): Texts {
         val st = Karaoke.state.value
@@ -255,7 +267,7 @@ object WidgetDriver {
                 when {
                     lyrics == null -> Texts(head, a.getString(R.string.widget_loading), null)
                     line == null -> Texts(head, a.getString(R.string.widget_no_words), null)
-                    else -> Texts(head, sung(line), line.next)
+                    else -> Texts(head, sung(line), line.next, line.sung)
                 }
             }
         }
