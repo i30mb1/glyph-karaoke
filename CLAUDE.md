@@ -32,7 +32,7 @@
 - Новый вид картинки — запись `Look(Pic, номер, слова-подсказки, маленькая, большая)` в файле темы (`LoveLooks.kt`, `PeopleLooks.kt`, `NatureLooks.kt`,
   `ThingLooks.kt`, `PlayLooks.kt`, `StarLooks.kt`, `FireTreeLooks.kt`, `FriendPainLooks.kt`, `RoadMoneyLooks.kt`, `WorldDanceLooks.kt`, `NameRoomLooks.kt`,
   `FlowerSeaLooks.kt`, `LipsKissLooks.kt`, `GhostMomLooks.kt`, `CityRingLooks.kt`,
-  `LifeAgainLooks.kt`, `BestStrongLooks.kt`, `TogetherByeLooks.kt`, `LieFearLooks.kt`, `BeautyWaterLooks.kt`, `PartyGameLooks.kt`, `GirlBoyLooks.kt`,
+  `LifeAgainLooks.kt`, `BestStrongLooks.kt`, `TogetherByeLooks.kt`, `LieFearLooks.kt`, `TruthLooks.kt`, `BeautyWaterLooks.kt`, `PartyGameLooks.kt`, `GirlBoyLooks.kt`,
   `CatCoffeeLooks.kt`, `SkyCameraLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
   (и не тот же предмет, что уже есть у другой картинки). Чем чаще картинка в песнях (`tools/WordStats.kt`), тем больше видов. Первый вид — 0.
 - Новое слово (картинка `Pic`): слова — правило в `OwnWords.kt` (какие слова в песнях без картинки — `WordStats`), главный цвет в `Ink.of`, название в `PicNames.kt` и

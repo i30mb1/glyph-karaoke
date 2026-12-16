@@ -80,6 +80,7 @@ internal object Ink {
         Pic.GO, Pic.BYE -> AMBER
         Pic.TOGETHER -> MINT
         Pic.LIE -> SKIN
+        Pic.TRUTH -> CREAM
         Pic.STRONG, Pic.STOP -> RED
         Pic.BEAUTY -> PINK
         Pic.WATER -> CYAN

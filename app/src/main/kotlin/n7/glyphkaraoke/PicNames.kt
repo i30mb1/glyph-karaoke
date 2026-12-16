@@ -92,6 +92,7 @@ internal fun picName(pic: Pic): Int = when (pic) {
     Pic.WHY -> R.string.pic_why
     Pic.BYE -> R.string.pic_bye
     Pic.LIE -> R.string.pic_lie
+    Pic.TRUTH -> R.string.pic_truth
     Pic.WAIT -> R.string.pic_wait
     Pic.STRONG -> R.string.pic_strong
     Pic.BEAUTY -> R.string.pic_beauty

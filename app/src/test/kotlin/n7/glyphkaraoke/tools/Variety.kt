@@ -231,7 +231,7 @@ class Variety {
             Pic.FLOWER to 18, Pic.WOUND to 18, Pic.DEVIL to 15, Pic.BLOOD to 15, Pic.RAINBOW to 15, Pic.CAT to 13, Pic.MOVIE to 13, Pic.RING to 12,
             Pic.GEM to 12, Pic.ROCKET to 12, Pic.CODE to 12, Pic.CAMERA to 11, Pic.HUG to 11, Pic.COFFEE to 9, Pic.TREE to 9, Pic.BFLY to 7,
             // 16.12.2026, counted on 250 songs
-            Pic.LIFE to 77, Pic.AGAIN to 99, Pic.BEST to 50, Pic.GO to 71, Pic.TOGETHER to 69, Pic.WHY to 54, Pic.BYE to 54, Pic.LIE to 55,
+            Pic.LIFE to 77, Pic.AGAIN to 99, Pic.BEST to 50, Pic.GO to 71, Pic.TOGETHER to 69, Pic.WHY to 54, Pic.BYE to 54, Pic.LIE to 33, Pic.TRUTH to 25,
             Pic.WAIT to 50, Pic.STRONG to 40, Pic.BEAUTY to 40, Pic.WATER to 29, Pic.CRAZY to 36, Pic.STOP to 36, Pic.WEAR to 37, Pic.FEAR to 33,
         )
     }

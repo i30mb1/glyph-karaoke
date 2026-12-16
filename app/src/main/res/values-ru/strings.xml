@@ -162,7 +162,8 @@
     <string name="pic_together">Вместе</string>
     <string name="pic_why">Почему</string>
     <string name="pic_bye">Уходишь</string>
-    <string name="pic_lie">Правда или ложь</string>
+    <string name="pic_lie">Ложь</string>
+    <string name="pic_truth">Правда</string>
     <string name="pic_wait">Ждать</string>
     <string name="pic_strong">Сила</string>
     <string name="pic_beauty">Красота</string>

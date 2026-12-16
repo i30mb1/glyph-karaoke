@@ -165,7 +165,8 @@
     <string name="pic_together">Together</string>
     <string name="pic_why">Why</string>
     <string name="pic_bye">Goodbye</string>
-    <string name="pic_lie">Truth or lie</string>
+    <string name="pic_lie">Lie</string>
+    <string name="pic_truth">Truth</string>
     <string name="pic_wait">Waiting</string>
     <string name="pic_strong">Strength</string>
     <string name="pic_beauty">Beauty</string>

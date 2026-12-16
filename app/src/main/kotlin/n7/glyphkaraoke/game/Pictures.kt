@@ -133,7 +133,7 @@ private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> decoNew2(pic, b, t)
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> decoNew3(pic, b, t)
         Pic.SAY -> decoSay(b, t)
-        Pic.LIFE, Pic.AGAIN, Pic.BEST, Pic.GO, Pic.TOGETHER, Pic.WHY, Pic.BYE, Pic.LIE, Pic.WAIT, Pic.STRONG, Pic.BEAUTY, Pic.WATER, Pic.CRAZY, Pic.STOP, Pic.WEAR, Pic.FEAR -> {} // all their looks are in the packs
+        Pic.LIFE, Pic.AGAIN, Pic.BEST, Pic.GO, Pic.TOGETHER, Pic.WHY, Pic.BYE, Pic.LIE, Pic.WAIT, Pic.STRONG, Pic.BEAUTY, Pic.WATER, Pic.CRAZY, Pic.STOP, Pic.WEAR, Pic.FEAR, Pic.TRUTH -> {} // all their looks are in the packs
         Pic.HEART -> for ((x, ph) in listOf(3 to 0, 10 to 470, 17 to 930)) {
             b.ink(HEARTS3[x / 7]) { b.sprite(HEART5, x, 24 - flr(((t + ph) % 1400) / 1400 * 9), 0.65) }
         }
@@ -520,7 +520,7 @@ private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> {} // always drawn by bigPic6
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> {} // always drawn by bigPic7
         Pic.SAY -> {} // always drawn by bigPic8
-        Pic.LIFE, Pic.AGAIN, Pic.BEST, Pic.GO, Pic.TOGETHER, Pic.WHY, Pic.BYE, Pic.LIE, Pic.WAIT, Pic.STRONG, Pic.BEAUTY, Pic.WATER, Pic.CRAZY, Pic.STOP, Pic.WEAR, Pic.FEAR -> {} // all their looks are in the packs
+        Pic.LIFE, Pic.AGAIN, Pic.BEST, Pic.GO, Pic.TOGETHER, Pic.WHY, Pic.BYE, Pic.LIE, Pic.WAIT, Pic.STRONG, Pic.BEAUTY, Pic.WATER, Pic.CRAZY, Pic.STOP, Pic.WEAR, Pic.FEAR, Pic.TRUTH -> {} // all their looks are in the packs
         Pic.HEART -> {
             val m = t % 700
             val big = m < 160 || (m > 260 && m < 380)

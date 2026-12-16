@@ -34,7 +34,8 @@ internal val OWN_ACCENT_RULES: List<AccentRule> = listOf(
     AccentRule(Pic.TOGETHER, Regex("^вместе\$|^рядом\$|^вдвоем\$|^двое\$|^двоих\$|^(together|both|beside)\$"), null),
     AccentRule(Pic.WHY, Regex("^почему\$|^зачем\$|^отчего\$|^вопрос|^(why|question|questions)\$"), null),
     AccentRule(Pic.BYE, Regex("^ухожу\$|^уход(и|ишь|ит|ят|ить|ила|ил)\$|^уйд(у|ешь|ет|ем|ут|и|ите)\$|^уйти\$|^ушл(а|и)\$|^ушел\$|^уезжа|^уех(ал|ала|али|ать)\$|^проща(й|йте|ться|юсь|емся|ние|лись)\$|^(leave|leaves|leaving|leavin|gone|goodbye|goodbyes|bye|farewell)\$"), null),
-    AccentRule(Pic.LIE, Regex("^правд(а|ы|у|е|ой)\$|^лож(ь|ью)\$|^лжи\$|^лже(т|шь|ц)|^вра(ть|л|ла|ли|нье|нья)\$|^вр(у|ешь|ет|ут|и)\$|^совра|^обман|^(lie|lies|lied|lying|liar|liars|true|truth)\$"), Regex("^лжет[а-я]")),
+    AccentRule(Pic.TRUTH, Regex("^правд(а|ы|у|е|ой)\$|^(true|truth)\$"), null), // never with LIE: an honest "true" must not bring Pinocchio
+    AccentRule(Pic.LIE, Regex("^неправд(а|ы|у|е|ой)\$|^лож(ь|ью)\$|^лжи\$|^лже(т|шь|ц)|^вра(ть|л|ла|ли|нье|нья)\$|^вр(у|ешь|ет|ут|и)\$|^совра|^обман|^(lie|lies|lied|lying|liar|liars)\$"), Regex("^лжет[а-я]")),
     AccentRule(Pic.WAIT, Regex("^жд(у|ешь|ет|ем|ете|ут|ал|ала|али|ать|и|ите)\$|^подожд|^дожд(усь|ешься|ется|емся|утся|аться|ись|ался|алась|ались)\$|^ожида|^(wait|waits|waiting|waitin|waited)\$"), null),
     AccentRule(Pic.STRONG, Regex("^сил(а|ы|у|ой|е|ам|ами|ах)?\$|^сильн|^силен\$|^(strong|stronger|strongest|strength|power|powerful)\$"), null),
     AccentRule(Pic.BEAUTY, Regex("^красив|^красот|^красав|^прекрас(н|ен)|^(beautiful|beauty|pretty|prettier|prettiest|gorgeous|cute)\$"), null),

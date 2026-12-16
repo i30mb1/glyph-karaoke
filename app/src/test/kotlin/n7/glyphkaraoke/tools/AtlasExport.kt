@@ -518,7 +518,8 @@ class AtlasExport {
             Pic.TOGETHER to ("Вместе" to "рядом, вдвоём, двое; together, both"),
             Pic.WHY to ("Почему" to "зачем, вопрос; why, question"),
             Pic.BYE to ("Прощай" to "ухожу, уйти, ушла, уезжаю; leave, gone, goodbye"),
-            Pic.LIE to ("Правда" to "ложь, врать, обман; truth, true, lie"),
+            Pic.LIE to ("Ложь" to "врать, обман, неправда; lie, liar"),
+            Pic.TRUTH to ("Правда" to "правду; truth, true"),
             Pic.WAIT to ("Жду" to "ждать, подожди, ожидание; wait, waiting"),
             Pic.STRONG to ("Сильно" to "сила, сильный, сильнее; strong, power"),
             Pic.BEAUTY to ("Красиво" to "красивая, красота, прекрасно; beautiful, pretty"),
@@ -622,7 +623,7 @@ class AtlasExport {
         val PACKS_RU: Map<Pic, List<String>> = listOf(LOVE_LOOKS_RU, PEOPLE_LOOKS_RU, NATURE_LOOKS_RU, THING_LOOKS_RU, PLAY_LOOKS_RU,
             FIRE_TREE_LOOKS_RU, FRIEND_PAIN_LOOKS_RU, ROAD_MONEY_LOOKS_RU, WORLD_DANCE_LOOKS_RU,
             NAME_ROOM_LOOKS_RU, FLOWER_SEA_LOOKS_RU, LIPS_KISS_LOOKS_RU, GHOST_MOM_LOOKS_RU, CITY_RING_LOOKS_RU,
-            LIFE_AGAIN_LOOKS_RU, BEST_STRONG_LOOKS_RU, TOGETHER_BYE_LOOKS_RU, LIE_FEAR_LOOKS_RU, BEAUTY_WATER_LOOKS_RU,
+            LIFE_AGAIN_LOOKS_RU, BEST_STRONG_LOOKS_RU, TOGETHER_BYE_LOOKS_RU, LIE_FEAR_LOOKS_RU, TRUTH_LOOKS_RU, BEAUTY_WATER_LOOKS_RU,
             PARTY_GAME_LOOKS_RU, GIRL_BOY_LOOKS_RU, CAT_COFFEE_LOOKS_RU, SKY_CAMERA_LOOKS_RU)
             .flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.flatten() }
 
