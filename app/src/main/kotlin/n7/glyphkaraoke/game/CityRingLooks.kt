@@ -316,7 +316,7 @@ private fun couple(b: Buf, t: Double) {
     val head = Mask().circle(bx + nod + 0.0, 6.0, 2.3)
     val veil = mask { x, y -> val d = abs(x - bx); y in 2..15 && (hypot(x - bx - nod + 0.0, y - 6.0) in 3.6..4.7 && y <= 7 || y > 7 && d == 4 + (y - 8) / 5) }
     val gown = mask { x, y -> y in 10..24 && abs(x - bx) <= (if (y < 14) 1 else 1 + (y - 13) * 2 / 3) }
-    b.ink(Ink.ICE) { Grid.each { x, y -> if (veil[x, y] && !wide(gown)[x, y]) b.put(x, y, 0.55) } }
+    val wg = wide(gown); b.ink(Ink.ICE) { Grid.each { x, y -> if (veil[x, y] && !wg[x, y]) b.put(x, y, 0.55) } }
     b.ink(Ink.WHITE) { b.shade(gown, 0.8) }
     b.ink(Ink.SKIN) { b.shade(head, 0.85) }
     // the groom: a dark suit, a big bright bow tie

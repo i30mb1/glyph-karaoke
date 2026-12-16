@@ -576,7 +576,15 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
             }
             FxType.COUNT -> count(f.count, dec, tau, d)
             FxType.REST -> rest(this, f, tau, d, dec)
-            FxType.TITLE -> Font.draw(text, titleText(this), 24 - floor(tau * 16 / 1000).toInt(), 9, 1.0) // its first column at once
+            FxType.TITLE -> {
+                val x = tau * 16 / 1000
+                val n = floor(x).toInt()
+                // its first column at once; between two columns both are lit by their share, so it glides: 16 columns a second do not
+                // go into 25 frames, and whole columns stood for one frame and for two in turn
+                val part = if (opt.ownWords) x - n else 0.0
+                Font.draw(text, titleText(this), 24 - n, 9, 1 - part * part)
+                if (part > 0) Font.draw(text, titleText(this), 23 - n, 9, 1 - (1 - part) * (1 - part))
+            }
             FxType.COVER -> cover(cover!!, dec, tau, d, beat?.count ?: (t / 500), crumble = !f.toWords)
         }
     }

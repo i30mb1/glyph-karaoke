@@ -290,7 +290,7 @@ private fun heartFog(b: Buf, t: Double) {
     val drawn = up(t, 120.0, 700.0)
     val n = 160
     val m = (drawn * n).toInt()
-    val path = mask { x, y -> (0..m).any { i -> val a = i * 2 * PI / n; hypot(x - px(a), y - py(a)) < 0.72 } && drawn > 0 }
+    val path = Mask(); if (drawn > 0) for (i in 0..m) { val a = i * 2 * PI / n; val cx = px(a); val cy = py(a); for (yy in rnd(cy) - 1..rnd(cy) + 1) for (xx in rnd(cx) - 1..rnd(cx) + 1) if (hypot(xx - cx, yy - cy) < 0.72) path[xx, yy] = true }
     // drops run down from the lowest parts of the line
     val drops = listOf(2.3 to 760.0, 4.0 to 850.0, 2.75 to 960.0)
     val streak = Mask()
@@ -377,7 +377,7 @@ private fun heartLoad(b: Buf, t: Double) {
         var x1 = 0
         for (i in body.m.indices) if (body.m[i]) { x0 = min(x0, i % Grid.N); x1 = max(x1, i % Grid.N) }
         val f = x0 + p * (x1 - x0 + 1)
-        for (i in edge(body).m.indices) if (edge(body).m[i]) b.put(i % Grid.N, i / Grid.N, 0.4)
+        val eb = edge(body).m; for (i in eb.indices) if (eb[i]) b.put(i % Grid.N, i / Grid.N, 0.4)
         b.shade(mask { x, y -> body[x, y] && x < flr(f) }, 0.62, over = true)
         for (y in 0 until Grid.N) if (body[flr(f), y]) b.put(flr(f), y, 0.3 + 0.65 * (f - flr(f)))
     }

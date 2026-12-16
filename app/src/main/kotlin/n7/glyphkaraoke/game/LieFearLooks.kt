@@ -906,7 +906,7 @@ private fun jaws(b: Buf, t: Double) {
         if (tk(t, fast) % 2 == 0) { b.line(sx + 2, sy + 1, sx + 4, sy - 1, 1.0); b.put(sx - 5, sy + 1, 0.9) } else { b.line(sx + 2, sy + 2, sx + 5, sy + 2, 1.0); b.put(sx - 5, sy + 2, 0.9) }
     }
     val jaw = part(JAWS, "gwTx", 2, y0)
-    b.off(mask { x, y -> y > sy + 2 && wide(jaw)[x, y] })
+    val wj = wide(jaw); b.off(mask { x, y -> y > sy + 2 && wj[x, y] })
     b.art(JAWS, 2, y0, paint('g' to (Ink.SKY to 0.4), 'w' to (Ink.ROSE to 0.22), 'T' to (Ink.WHITE to 1.0), 'x' to NIGHT))
     b.ink(Ink.SKY) { for (r in 0..6) { val w = JAWS[r].indexOf('g'); b.set(2 + w, y0 + r, 0.75) } }
 }

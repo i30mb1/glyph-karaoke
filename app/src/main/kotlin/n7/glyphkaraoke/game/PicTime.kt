@@ -65,6 +65,14 @@ internal object PicTime {
         after.any { it.sum() < full * 0.35 } || after.zipWithNext(::far).average() < full * 0.012
     }
 
+    /** Finds the times of the pictures of [song] beforehand, off the main thread: some dozens of frames a look, a hitch when drawn. */
+    fun warm(song: Song) {
+        if (!song.opt.ownWords || !song.opt.fx) return
+        val shots = song.fx.filter { it.type == FxType.PICT }.map { it.s to { told(it.pic!!, it.pv); if (it.e - it.s > STORY + 100) ends(it.pic, it.pv) } }
+        val words = song.items.filter { it.pic != null }.map { it.s to { toldSmall(it.pic!!, it.pv); Unit } }
+        (shots + words).sortedBy { it.first }.forEach { it.second() }
+    }
+
     /** The time of the story at [t] ms of the [d] there are, for a story told at [told]. */
     fun story(t: Double, room: Double, told: Double): Double {
         if (told <= room) return t

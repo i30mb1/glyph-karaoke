@@ -780,7 +780,7 @@ private fun hood(b: Buf, t: Double) {
     if (rise == 0.0) b.ink(Ink.GREEN) { b.shade(Mask().ellipse(12.0, 19.0, 8.6, 2.6), 0.65, over = true) } else b.ink(Ink.GREEN) { b.shade(back, 0.6, hole, over = true) }
     if (dark) {
         b.off(hole)
-        b.ink(Ink.GREEN) { Grid.each { x, y -> if (wide(hole)[x, y] && !hole[x, y]) b.set(x, y, 0.95) } } // its lit edge
+        val wh = wide(hole); b.ink(Ink.GREEN) { Grid.each { x, y -> if (wh[x, y] && !hole[x, y]) b.set(x, y, 0.95) } } // its lit edge
         val open = ease(up(t, 720.0, 130.0)) * (if (t in 1180.0..1280.0) 0.0 else 1.0)
         if (open > 0.5) b.ink(Ink.YELLOW) { for (s in intArrayOf(-1, 1)) { for (k in 2..4) for (y in 12..13) if (k > 2 || y == 13) b.set(12 + s * k, y, 1.0); b.set(12 + s * 4, 11, 1.0) } }
         if (open <= 0.5) b.ink(Ink.YELLOW) { for (s in intArrayOf(-1, 1)) for (k in 2..4) b.set(12 + s * k, 13, 0.4) }

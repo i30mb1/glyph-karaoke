@@ -3,6 +3,7 @@ package n7.glyphkaraoke.game
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -50,15 +51,20 @@ internal class Mask {
     fun cut(o: Mask): Mask { for (i in m.indices) if (o.m[i]) m[i] = false; return this }
     fun cut(x: Int, y: Int): Mask { set(x, y, false); return this }
     fun add(o: Mask): Mask { for (i in m.indices) if (o.m[i]) m[i] = true; return this }
-    fun circle(cx: Double, cy: Double, r: Double) = fill { x, y -> hypot(x - cx, y - cy) <= r }
-    fun ellipse(cx: Double, cy: Double, rx: Double, ry: Double) = fill { x, y -> ((x - cx) / rx).pow(2) + ((y - cy) / ry).pow(2) <= 1 }
+    /** [fill] for a shape within ([x0], [y0])..([x1], [y1]): the rest of the matrix is not asked. */
+    private inline fun fillIn(x0: Double, y0: Double, x1: Double, y1: Double, fn: (Int, Int) -> Boolean): Mask {
+        for (y in max(0, floor(y0).toInt())..min(Grid.N - 1, ceil(y1).toInt())) for (x in max(0, floor(x0).toInt())..min(Grid.N - 1, ceil(x1).toInt())) if (fn(x, y)) m[y * Grid.N + x] = true
+        return this
+    }
+    fun circle(cx: Double, cy: Double, r: Double) = fillIn(cx - r, cy - r, cx + r, cy + r) { x, y -> hypot(x - cx, y - cy) <= r }
+    fun ellipse(cx: Double, cy: Double, rx: Double, ry: Double) = fillIn(cx - abs(rx), cy - abs(ry), cx + abs(rx), cy + abs(ry)) { x, y -> ((x - cx) / rx).pow(2) + ((y - cy) / ry).pow(2) <= 1 }
     fun rect(x0: Int, y0: Int, x1: Int, y1: Int): Mask { for (y in y0..y1) for (x in x0..x1) set(x, y, true); return this }
     fun poly(vararg p: Double): Mask {
         val pts = Array(p.size / 2) { doubleArrayOf(p[it * 2], p[it * 2 + 1]) }
         return fill { x, y -> inside(x.toDouble(), y.toDouble(), pts) }
     }
     /** A stroke from one point to another, [w] cells wide. */
-    fun seg(x0: Double, y0: Double, x1: Double, y1: Double, w: Double = 1.0) = fill { x, y ->
+    fun seg(x0: Double, y0: Double, x1: Double, y1: Double, w: Double = 1.0) = fillIn(min(x0, x1) - w / 2, min(y0, y1) - w / 2, max(x0, x1) + w / 2, max(y0, y1) + w / 2) { x, y ->
         val dx = x1 - x0
         val dy = y1 - y0
         val q = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy + 1e-9), 0.0, 1.0)

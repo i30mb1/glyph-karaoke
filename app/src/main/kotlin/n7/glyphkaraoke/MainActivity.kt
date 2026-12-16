@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        EngineFeeder.warmUp()
         val toyOpened = getSharedPreferences(UI_PREFS, MODE_PRIVATE).getBoolean(KEY_TOY_OPENED, false)
         setContent {
             N7GlyphTheme {

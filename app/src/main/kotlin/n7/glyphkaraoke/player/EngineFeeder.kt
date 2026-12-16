@@ -121,8 +121,12 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
             songs.launch {
                 val s = job()
                 ui.post { done(s) }
+                s?.let(n7.glyphkaraoke.game.PicTime::warm)
             }
         }
+
+        /** Loads the pictures before the first screen or song asks for them: some hundreds of looks, long on the main thread. */
+        fun warmUp() { songs.launch { n7.glyphkaraoke.game.PIC_LOOKS.size } }
 
         private const val RESYNC_MS = 1000L
         /** From the output mix to the phone's speaker. */
