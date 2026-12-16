@@ -1,7 +1,7 @@
 package n7.glyphkaraoke.game
 
 /*
- * The words of the app's own pictures (NewPics.kt, NewPics2.kt): the prototype (engine.js) has no such pictures, so they are
+ * The words of the app's own pictures (NewPics.kt, NewPics2.kt, the packs): the prototype (engine.js) has no such pictures, so they are
  * kept out of the generated Tables.kt (gen_tables.js would drop them) and are tried after its rules. The parity tests turn
  * them off ([SongOptions.ownWords]) to compare with the prototype.
  */
@@ -26,6 +26,23 @@ internal val OWN_ACCENT_RULES: List<AccentRule> = listOf(
     AccentRule(Pic.PAST, Regex("^прошл(ое|ом|ого|ым|ая|ой|ую|ый|ые|ых)\$|^воспоминани|^памят(ь|и|ью)\$|^вчера\$|^(past|memories|memory|yesterday|nostalgia)\$"), null),
     AccentRule(Pic.RAINBOW, Regex("^радуг|^краск|^цвет(а|ом)?\$|^разноцвет|^(rainbow|rainbows|colors?|colours?|colorful|colourful)\$"), null),
     AccentRule(Pic.AUTUMN, Regex("^осен|^листопад|^листь(я|ев|ям|ями|ях)\$|^autumn\$"), null),
+    // sixteen more words (16.12.2026): the most sung ones on the owner's 250 songs that had no picture yet
+    AccentRule(Pic.LIFE, Regex("^жизн|^жить\$|^жив(у|ешь|ет|ем|ут|и|ой|ая|ые|ы)?\$|^жил(а|и)?\$|^(life|lives|live|living|lived|alive)\$"), null),
+    AccentRule(Pic.AGAIN, Regex("^снова\$|^опять\$|^вновь\$|^заново\$|^повтор|^(again|repeat|repeating|replay)\$"), null),
+    AccentRule(Pic.BEST, Regex("^лучш(ий|ая|ие|их|им|ими|его|ей|ую|ем|ему)\$|^перв(ый|ая|ое|ые|ым|ой|ого|ую|ых|ому)\$|^побед|^чемпион|^(best|first|victory|champion|champions|number-one)\$"), null),
+    AccentRule(Pic.GO, Regex("^ид(у|ешь|ет|ем|ут|и|ите|ти)\$|^пойд(у|ешь|ет|ем|ут)\$|^пош(ел|ла|ли)\$|^пут(ь|и|ем|ями|ях)\$|^(walk|walks|walking|walkin|walked|path|journey)\$"), null),
+    AccentRule(Pic.TOGETHER, Regex("^вместе\$|^рядом\$|^вдвоем\$|^двое\$|^двоих\$|^(together|both|beside)\$"), null),
+    AccentRule(Pic.WHY, Regex("^почему\$|^зачем\$|^отчего\$|^вопрос|^(why|question|questions)\$"), null),
+    AccentRule(Pic.BYE, Regex("^ухожу\$|^уход(и|ишь|ит|ят|ить|ила|ил)\$|^уйд(у|ешь|ет|ем|ут|и|ите)\$|^уйти\$|^ушл(а|и)\$|^ушел\$|^уезжа|^уех(ал|ала|али|ать)\$|^проща(й|йте|ться|юсь|емся|ние|лись)\$|^(leave|leaves|leaving|leavin|gone|goodbye|goodbyes|bye|farewell)\$"), null),
+    AccentRule(Pic.LIE, Regex("^правд(а|ы|у|е|ой)\$|^лож(ь|ью)\$|^лжи\$|^лже(т|шь|ц)|^вра(ть|л|ла|ли|нье|нья)\$|^вр(у|ешь|ет|ут|и)\$|^совра|^обман|^(lie|lies|lied|lying|liar|liars|true|truth)\$"), Regex("^лжет[а-я]")),
+    AccentRule(Pic.WAIT, Regex("^жд(у|ешь|ет|ем|ете|ут|ал|ала|али|ать|и|ите)\$|^подожд|^дожд(усь|ешься|ется|емся|утся|аться|ись|ался|алась|ались)\$|^ожида|^(wait|waits|waiting|waitin|waited)\$"), null),
+    AccentRule(Pic.STRONG, Regex("^сил(а|ы|у|ой|е|ам|ами|ах)?\$|^сильн|^силен\$|^(strong|stronger|strongest|strength|power|powerful)\$"), null),
+    AccentRule(Pic.BEAUTY, Regex("^красив|^красот|^красав|^прекрас(н|ен)|^(beautiful|beauty|pretty|prettier|prettiest|gorgeous|cute)\$"), null),
+    AccentRule(Pic.WATER, Regex("^вод(а|ы|у|ой|е|ою|ам|ами|ах)\$|^рек(а|и|у|ой|е|ам|ами|ах)\$|^капл(я|и|ю|ей|ям|ями|ях)\$|^капель\$|^дн(о|е|ом)\$|^(water|waters|river|rivers|wet)\$"), null),
+    AccentRule(Pic.CRAZY, Regex("^безум|^сумасш|^псих|^дур(а|у|ак|аки|ака|аком|ой|очка)\$|^схо(жу|дишь|дит|дим)\$|^(crazy|insane|insanity|mad|madness|fool|fools|foolish|psycho)\$"), null),
+    AccentRule(Pic.STOP, Regex("^стоп\$|^хватит\$|^сто(й|йте)\$|^перестан|^останов|^достаточно\$|^(stop|stops|stopped|stopping|enough)\$"), null),
+    AccentRule(Pic.WEAR, Regex("^плать|^джинс|^худи\$|^шарф|^кед(ы|ах|ов|ам|ами)?\$|^кроссов|^куртк|^туфл|^одежд|^одет|^модн|^шмот|^шорт|^(dress|dresses|jeans|shoes|sneakers|jacket|fashion|clothes|shirt|hoodie|style)\$"), null),
+    AccentRule(Pic.FEAR, Regex("^бо(юсь|ишься|ится|имся|ятся|йся|йтесь|яться|ялся|ялась)\$|^страх|^страш|^испуг|^(afraid|scared|scary|fear|fears|fearless)\$"), null),
 )
 
 /*

@@ -37,10 +37,10 @@ class Variety {
     private val seenOften = setOf(Pic.STAR, Pic.TREE, Pic.FRIEND, Pic.CAR, Pic.MONEY, Pic.INF, Pic.BROKEN, Pic.DISCO, Pic.GLOBE,
         Pic.NAME, Pic.ROOM, Pic.FLOWER, Pic.LIPS, Pic.KISS)
 
-    /** With two or three looks these still came back on the real songs. */
-    private val sometimes = setOf(Pic.HUG, Pic.GHOST, Pic.BELIEVE, Pic.GLASS, Pic.RING, Pic.PHONE, Pic.SORRY, Pic.SEA, Pic.RAINBOW, Pic.SKULL, Pic.CITY, Pic.MOM)
+    /** With three looks these came back most on the real songs (16.12.2026); no picture has fewer than six since. */
+    private val often = setOf(Pic.GAME, Pic.GIFT, Pic.GIRL, Pic.BOY)
 
-    private fun need(p: Pic) = (SONGS[p] ?: 0).let { if (it >= 60 || p in seenOften) 10 else if (p in sometimes) 6 else if (it >= 40) 3 else 2 }
+    private fun need(p: Pic) = (SONGS[p] ?: 0).let { if (it >= 60 || p in seenOften) 10 else if (p in often) 8 else 6 }
 
     @Test
     fun `frequent pictures have enough looks`() {
@@ -230,6 +230,9 @@ class Variety {
             Pic.PEOPLE to 28, Pic.LIPS to 28, Pic.SEA to 27, Pic.SMOKE to 27, Pic.ROOM to 25, Pic.DICE to 24, Pic.STEPS to 23, Pic.MISS to 22,
             Pic.FLOWER to 18, Pic.WOUND to 18, Pic.DEVIL to 15, Pic.BLOOD to 15, Pic.RAINBOW to 15, Pic.CAT to 13, Pic.MOVIE to 13, Pic.RING to 12,
             Pic.GEM to 12, Pic.ROCKET to 12, Pic.CODE to 12, Pic.CAMERA to 11, Pic.HUG to 11, Pic.COFFEE to 9, Pic.TREE to 9, Pic.BFLY to 7,
+            // 16.12.2026, counted on 250 songs
+            Pic.LIFE to 77, Pic.AGAIN to 99, Pic.BEST to 50, Pic.GO to 71, Pic.TOGETHER to 69, Pic.WHY to 54, Pic.BYE to 54, Pic.LIE to 55,
+            Pic.WAIT to 50, Pic.STRONG to 40, Pic.BEAUTY to 40, Pic.WATER to 29, Pic.CRAZY to 36, Pic.STOP to 36, Pic.WEAR to 37, Pic.FEAR to 33,
         )
     }
 }

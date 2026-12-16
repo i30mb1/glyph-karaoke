@@ -155,4 +155,20 @@
     <string name="pic_mom">Мама</string>
     <string name="pic_feel">Чувства</string>
     <string name="pic_say">Разговор</string>
+    <string name="pic_life">Жизнь</string>
+    <string name="pic_again">Снова</string>
+    <string name="pic_best">Лучший</string>
+    <string name="pic_go">В пути</string>
+    <string name="pic_together">Вместе</string>
+    <string name="pic_why">Почему</string>
+    <string name="pic_bye">Уходишь</string>
+    <string name="pic_lie">Правда или ложь</string>
+    <string name="pic_wait">Ждать</string>
+    <string name="pic_strong">Сила</string>
+    <string name="pic_beauty">Красота</string>
+    <string name="pic_water">Вода</string>
+    <string name="pic_crazy">С ума</string>
+    <string name="pic_stop">Стоп</string>
+    <string name="pic_wear">Одежда</string>
+    <string name="pic_fear">Страх</string>
 </resources>

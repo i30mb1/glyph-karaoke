@@ -158,4 +158,20 @@
     <string name="pic_mom">Mom</string>
     <string name="pic_feel">Feelings</string>
     <string name="pic_say">Talk</string>
+    <string name="pic_life">Life</string>
+    <string name="pic_again">Again</string>
+    <string name="pic_best">The best</string>
+    <string name="pic_go">On the way</string>
+    <string name="pic_together">Together</string>
+    <string name="pic_why">Why</string>
+    <string name="pic_bye">Goodbye</string>
+    <string name="pic_lie">Truth or lie</string>
+    <string name="pic_wait">Waiting</string>
+    <string name="pic_strong">Strength</string>
+    <string name="pic_beauty">Beauty</string>
+    <string name="pic_water">Water</string>
+    <string name="pic_crazy">Crazy</string>
+    <string name="pic_stop">Stop</string>
+    <string name="pic_wear">Clothes</string>
+    <string name="pic_fear">Fear</string>
 </resources>

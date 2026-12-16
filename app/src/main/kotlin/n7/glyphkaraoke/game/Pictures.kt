@@ -126,12 +126,14 @@ internal val ZIGZAG = intArrayOf(0, 1, 0, -1)
 internal fun deco(pic: Pic, b: Buf, t: Double, pv: Int = 0) = b.ink(Ink.of(pic, pv)) { deco0(pic, b, t, pv) }
 
 private fun deco0(pic: Pic, b: Buf, t: Double, pv: Int) {
-    if (pv > 0) { PACKED[pic to pv]?.small?.invoke(b, t) ?: decoVar(pic, pv, b, t); return }
+    PACKED[pic to pv]?.let { it.small(b, t); return }
+    if (pv > 0) { decoVar(pic, pv, b, t); return }
     when (pic) {
         Pic.THINK, Pic.HAND, Pic.CITY, Pic.FRIEND -> decoNew(pic, b, t)
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> decoNew2(pic, b, t)
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> decoNew3(pic, b, t)
         Pic.SAY -> decoSay(b, t)
+        Pic.LIFE, Pic.AGAIN, Pic.BEST, Pic.GO, Pic.TOGETHER, Pic.WHY, Pic.BYE, Pic.LIE, Pic.WAIT, Pic.STRONG, Pic.BEAUTY, Pic.WATER, Pic.CRAZY, Pic.STOP, Pic.WEAR, Pic.FEAR -> {} // all their looks are in the packs
         Pic.HEART -> for ((x, ph) in listOf(3 to 0, 10 to 470, 17 to 930)) {
             b.ink(HEARTS3[x / 7]) { b.sprite(HEART5, x, 24 - flr(((t + ph) % 1400) / 1400 * 9), 0.65) }
         }
@@ -509,6 +511,7 @@ internal fun pict(pic: Pic, b: Buf, t: Double, d: Double, pv: Int = 0) = b.ink(I
 private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
     val fade = clamp(min(t / 80, (d - t) / 150), 0.0, 1.0)
     fun dim(v: Double) = v * (0.5 + 0.5 * fade)
+    if (pic to pv in PACKED && bigLook(pic, pv, b, t) { dim(it) }) return
     if (pv > 0 && bigLook(pic, pv, b, t) { dim(it) }) return
     if (pv > 0) { pictVar(pic, pv, b, t, d) { dim(it) }; return }
     if (pv == 0 && bigPic(pic, b, t, d) { dim(it) }) return
@@ -517,6 +520,7 @@ private fun pict0(pic: Pic, b: Buf, t: Double, d: Double, pv: Int) {
         Pic.GIRL, Pic.BOY, Pic.PEOPLE, Pic.SORRY, Pic.BELIEVE, Pic.NAME, Pic.VOICE, Pic.WINDOW, Pic.ROOM, Pic.WOUND, Pic.STEPS, Pic.MOVIE, Pic.PAST, Pic.RAINBOW, Pic.AUTUMN -> {} // always drawn by bigPic6
         Pic.KISS, Pic.HUG, Pic.RING, Pic.MISS, Pic.BABY, Pic.MOM, Pic.FEEL -> {} // always drawn by bigPic7
         Pic.SAY -> {} // always drawn by bigPic8
+        Pic.LIFE, Pic.AGAIN, Pic.BEST, Pic.GO, Pic.TOGETHER, Pic.WHY, Pic.BYE, Pic.LIE, Pic.WAIT, Pic.STRONG, Pic.BEAUTY, Pic.WATER, Pic.CRAZY, Pic.STOP, Pic.WEAR, Pic.FEAR -> {} // all their looks are in the packs
         Pic.HEART -> {
             val m = t % 700
             val big = m < 160 || (m > 260 && m < 380)

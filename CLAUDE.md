@@ -31,9 +31,13 @@
   Новой картинке — главный цвет в `Ink.of` и 2–4 своих в рисунке. Посмотреть: раскадровка с `SHEET_COLOR=1` (мелкие у слова — `SHEET_DECOS=1`); атлас белый.
 - Новый вид картинки — запись `Look(Pic, номер, слова-подсказки, маленькая, большая)` в файле темы (`LoveLooks.kt`, `PeopleLooks.kt`, `NatureLooks.kt`,
   `ThingLooks.kt`, `PlayLooks.kt`, `StarLooks.kt`, `FireTreeLooks.kt`, `FriendPainLooks.kt`, `RoadMoneyLooks.kt`, `WorldDanceLooks.kt`, `NameRoomLooks.kt`,
-  `FlowerSeaLooks.kt`, `LipsKissLooks.kt`, `GhostMomLooks.kt`, `CityRingLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
+  `FlowerSeaLooks.kt`, `LipsKissLooks.kt`, `GhostMomLooks.kt`, `CityRingLooks.kt`,
+  `LifeAgainLooks.kt`, `BestStrongLooks.kt`, `TogetherByeLooks.kt`, `LieFearLooks.kt`, `BeautyWaterLooks.kt`, `PartyGameLooks.kt`, `GirlBoyLooks.kt`,
+  `CatCoffeeLooks.kt`, `SkyCameraLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
   (и не тот же предмет, что уже есть у другой картинки). Чем чаще картинка в песнях (`tools/WordStats.kt`), тем больше видов. Первый вид — 0.
-- За однообразием и читаемостью следит тест `tools/Variety.kt`: у картинки из 60+ песен (и у частых по показам, `seenOften`) не меньше 10 видов, виды не похожи ни друг на друга, ни на другие картинки, картинка крупная,
+- Новое слово (картинка `Pic`): слова — правило в `OwnWords.kt` (какие слова в песнях без картинки — `WordStats`), главный цвет в `Ink.of`, название в `PicNames.kt` и
+  `strings.xml` (два языка), формы в `DictTable.kt`, частота в `Variety.SONGS`, слово в `PIC_RU` атласа; все виды, и первый (0) тоже, — в файле темы, подписей столько же.
+- За однообразием и читаемостью следит тест `tools/Variety.kt`: у картинки из 60+ песен (и у частых по показам, `seenOften`) не меньше 10 видов, у игры, подарка, девочки и парня — 8, у остальных — 6 (16.12.2026), виды не похожи ни друг на друга, ни на другие картинки, картинка крупная,
   яркая и видна к 400 мс, в плейлисте вид не возвращается быстро. Упал — перерисовать вид, порог не ослаблять. Что рисовать дальше — отчёт `VARIETY=<папка с текстами>`.
   Новый вид смотреть и в белом (без `SHEET_COLOR`): цвет прячет кашу, которую покажет матрица. Несколько помощников рисуют сразу — раздать им предметы
   заранее, иначе берут одинаковые.

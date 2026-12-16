@@ -15,6 +15,7 @@ enum class Pic {
     GIRL, BOY, PEOPLE, SORRY, BELIEVE, NAME, VOICE, WINDOW, ROOM, WOUND, STEPS, MOVIE, PAST, RAINBOW, AUTUMN,
     KISS, HUG, RING, MISS, BABY, MOM, FEEL,
     SAY,
+    LIFE, AGAIN, BEST, GO, TOGETHER, WHY, BYE, LIE, WAIT, STRONG, BEAUTY, WATER, CRAZY, STOP, WEAR, FEAR,
 }
 
 /** What the meaning of a word does to its own letters ("падаю" drops them one by one, "снова" echoes). */

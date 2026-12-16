@@ -57,6 +57,22 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.PAST to "прошлое прошлом прошлого воспоминания память памяти вчера past memories memory yesterday nostalgia".split(' '),
     Pic.RAINBOW to "радуга радуги краски красками цвет цвета разноцветный rainbow colors colours colorful".split(' '),
     Pic.AUTUMN to "осень осенью осенний осенние листопад листья autumn".split(' '),
+    Pic.LIFE to "жизнь жизни жить живу живой живёшь жил life live lives living alive".split(' '),
+    Pic.AGAIN to "снова опять вновь заново повтори again repeat replay".split(' '),
+    Pic.BEST to "лучший лучшая лучшие первый первая первым победа победить чемпион best first champion victory".split(' '),
+    Pic.GO to "иду идём идёт идти пойдём пойду пошёл путь пути walk walking path journey".split(' '),
+    Pic.TOGETHER to "вместе рядом вдвоём двое двоих together both".split(' '),
+    Pic.WHY to "почему зачем вопрос вопросы why question questions".split(' '),
+    Pic.BYE to "ухожу уходи уходишь уйду уйти ушла ушёл уезжаю прощай leave leaving gone goodbye bye".split(' '),
+    Pic.LIE to "правда правду ложь лжёшь врать врёшь соврал обман обмани обманула lie lies liar true truth".split(' '),
+    Pic.WAIT to "жду ждать ждёшь ждала подожди дождусь дождаться ожидание wait waiting waited".split(' '),
+    Pic.STRONG to "сила силы сил сильно сильный сильнее strong stronger power strength".split(' '),
+    Pic.BEAUTY to "красивая красиво красота прекрасна прекрасно красавица beautiful beauty pretty gorgeous cute".split(' '),
+    Pic.WATER to "вода воды воде река реки капли капля дно water river wet".split(' '),
+    Pic.CRAZY to "безумие безумно сумасшедший псих дура дурак схожу crazy insane mad madness fool".split(' '),
+    Pic.STOP to "стоп хватит стой перестань остановись stop stopped enough".split(' '),
+    Pic.WEAR to "платье джинсы худи шарф кеды кроссовки куртка одежда модный dress jeans shoes jacket style".split(' '),
+    Pic.FEAR to "боюсь боишься бойся страх страшно страха afraid scared fear".split(' '),
     Pic.KISS to "поцелуй поцелуи целую целуй зацелую kiss kisses kissing поцелуями поцеловал поцеловала целовать расцелую чмок kissed smooch".split(' '),
     Pic.HUG to "обними обнимаю обняла объятия hug обнимай обнял обнимать объятиях обнимемся hugs hugging embrace cuddle".split(' '),
     Pic.RING to "кольцо кольца колечко свадьба свадьбу свадебный невеста невесту жених жениха обручальное замуж женюсь ring rings wedding marry married bride".split(' '),
@@ -85,7 +101,7 @@ internal val DICT_FORMS: Map<Pic, List<String>> = mapOf(
     Pic.GLASS to "вино водка водку виски шампанское пиво бокал бокалы коктейль пью пьем выпьем выпил наливай drink drinking wine whiskey vodka champagne beer cocktail cheers toast".split(' '),
 )
 
-internal val DICT_NONE: List<String> ="сейчас часто словно душно клубника клубок одиночка? слушатель? звукорежиссёр? видимо вида дверца? тонкий тоннель уходить? больше большой болото картина карман холл дорогая дорогой громко громче летний светофор свет?? часто часть домик? минус дорогу? любой любая любое любую любом любопытство кровать кровля искренне искренний погнали погнал волнуюсь волнует горы горе слезай старт start started sunday сонет персона пыль пыльный мороженое морда мороз? лунка чайка вечер шансон губка нежели милиция золушка coldplay nightmare? heartless? подожди дождусь дождаться мирный который вина черты адрес кодекс курица игривый бесит".split(' ').filter { !it.endsWith("?") }
+internal val DICT_NONE: List<String> ="сейчас часто словно душно клубника клубок одиночка? слушатель? звукорежиссёр? видимо вида дверца? тонкий тоннель уходить? больше большой болото картина карман холл дорогая дорогой громко громче летний светофор свет?? часто часть домик? минус дорогу? любой любая любое любую любом любопытство кровать кровля искренне искренний погнали погнал волнуюсь волнует горы горе слезай старт start started sunday сонет персона пыль пыльный мороженое морда мороз? лунка чайка вечер шансон губка нежели милиция золушка coldplay nightmare? heartless? мирный который вина черты адрес кодекс курица игривый бесит".split(' ').filter { !it.endsWith("?") }
 
 internal val DICT_TRICKS: Map<Trick, List<String>> = mapOf(
     Trick.GLITCH to "глюк глючит сбой ошибка ошибки помехи безумие безумный сумасшедший псих glitch error crazy insane static ума".split(' '),

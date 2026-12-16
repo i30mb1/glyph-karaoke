@@ -84,4 +84,20 @@ internal fun picName(pic: Pic): Int = when (pic) {
     Pic.MOM -> R.string.pic_mom
     Pic.FEEL -> R.string.pic_feel
     Pic.SAY -> R.string.pic_say
+    Pic.LIFE -> R.string.pic_life
+    Pic.AGAIN -> R.string.pic_again
+    Pic.BEST -> R.string.pic_best
+    Pic.GO -> R.string.pic_go
+    Pic.TOGETHER -> R.string.pic_together
+    Pic.WHY -> R.string.pic_why
+    Pic.BYE -> R.string.pic_bye
+    Pic.LIE -> R.string.pic_lie
+    Pic.WAIT -> R.string.pic_wait
+    Pic.STRONG -> R.string.pic_strong
+    Pic.BEAUTY -> R.string.pic_beauty
+    Pic.WATER -> R.string.pic_water
+    Pic.CRAZY -> R.string.pic_crazy
+    Pic.STOP -> R.string.pic_stop
+    Pic.WEAR -> R.string.pic_wear
+    Pic.FEAR -> R.string.pic_fear
 }

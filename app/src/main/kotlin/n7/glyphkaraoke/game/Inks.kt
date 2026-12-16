@@ -74,6 +74,16 @@ internal object Ink {
         Pic.HAND, Pic.EAR, Pic.BOY, Pic.WOUND, Pic.STEPS -> SKIN
         Pic.FRIEND -> MINT
         Pic.RING -> AMBER
+        Pic.LIFE, Pic.WEAR -> GREEN
+        Pic.AGAIN, Pic.WAIT -> SKY
+        Pic.BEST, Pic.WHY, Pic.CRAZY -> YELLOW
+        Pic.GO, Pic.BYE -> AMBER
+        Pic.TOGETHER -> MINT
+        Pic.LIE -> SKIN
+        Pic.STRONG, Pic.STOP -> RED
+        Pic.BEAUTY -> PINK
+        Pic.WATER -> CYAN
+        Pic.FEAR -> VIOLET
         Pic.SAY -> when (look) { 2 -> RED; 3 -> SILVER; 4 -> GREEN; else -> SKY }
     }
 
