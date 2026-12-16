@@ -67,4 +67,16 @@ class SmoothPositionTest {
         val n = builds { 500.0 }
         assertTrue("built $n times", n in 2..4)
     }
+
+    @Test fun `a word stands still while it is sung`() {
+        // five plain lines, one for each way of the groove
+        val s = Song.build(SongSource("Song", "Band", 14_000, (0..4).map { LyricLine(it * 2000L, it * 2000L + 1900, "река течёт домой") }), SongOptions())
+        for (w in s.items) {
+            val tops = (w.s + 200 until w.e step 20).map { t ->
+                val text = Buf().also { drawItem(s, w, t.toDouble(), it, Buf()) }.a
+                text.indices.first { text[it] > 0.3f } / Grid.N
+            }.toSet()
+            assertTrue("${w.text} in line ${w.line} hops between rows $tops", tops.size <= 1)
+        }
+    }
 }

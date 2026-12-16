@@ -649,6 +649,9 @@ private fun glow(song: Song, p: Item, q: Double, dec: Buf, dim: Double) {
 private val SHAKE = intArrayOf(1, -1, 1, -1, 1, -1, 0)
 private const val ENTRY_MS = 150.0
 
+/** A word this long has the time to fly in, ms. */
+private const val CALM_MS = 700.0
+
 /** Rows of the speed lines and the wind streaks, in the caps above and below the word. */
 private val LANES = intArrayOf(2, 4, 6, 18, 20, 22)
 private val REWIND4 = listOf(".#.#", "#.#.", ".#.#")
@@ -694,8 +697,10 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         if (tau < acc + d) { fr = f; ft = tau - acc; fD = d; break }
         acc += d
     }
-    // how the word comes in: its line's style for 150 ms; quick words and the chorus just cut in
-    val styled = fx && !inv && dd >= 350 && it.style != Entry.CUT && tr != Trick.FAST && it.stut == 0
+    // how the word comes in: its line's style for 150 ms; quick words and the chorus just cut in. In the app only the first word of
+    // a line and long ones fly in: with every word doing it a quick line jerked all the time, a word lasting 440 ms (owner, 16.12.2026)
+    val calm = song.opt.ownWords
+    val styled = fx && !inv && dd >= (if (calm && !it.first) CALM_MS else 350.0) && it.style != Entry.CUT && tr != Trick.FAST && it.stut == 0
     val style = if (styled && tau < ENTRY_MS) it.style else Entry.CUT
     val k = tau / ENTRY_MS
     var dx = 0
@@ -737,7 +742,7 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
     val gn = flr(gb)
     val gph = gb - gn
     val gk = if (grooveOn) it.line % 5 else -1
-    val gdy = if (gk == 4 && gph < 0.18) -1 else 0
+    val gdy = if (gk == 4 && gph < 0.18 && !calm) -1 else 0 // a word thrown up a cell for two frames is a jerk, not a beat: the line under it beats
     // a living word beats like a heart, a dark one flickers like neon, a word that trails off ("...") fades, a stuttered letter blinks
     val pb = (tau % 800) / 800
     val vx = (if (tr == Trick.PULSE && !(pb < 0.15 || (pb > 0.28 && pb < 0.4))) 0.6 else 1.0) *
@@ -745,7 +750,7 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         (if (fx && it.dots && !inv) 1 - 0.6 * clamp((tau - dd * 0.6) / (dd * 0.4), 0.0, 1.0) else 1.0) *
         (if (stOn && tau % 200 >= 120) 0.15 else 1.0) // the letter blinks down, the matrix never goes black
     // the same word again and again: from half brightness up to full
-    val v = (if (!styled && tau < 60 && !inv) 0.55 else 1.0) * (if (it.adlib) 0.45 else 1.0) * (if (tr == Trick.WHISPER) 0.4 else 1.0) *
+    val v = (if (!styled && tau < 60 && !inv) (if (calm) 0.85 else 0.55) else 1.0) * (if (it.adlib) 0.45 else 1.0) * (if (tr == Trick.WHISPER) 0.4 else 1.0) *
         (if (fx && it.reps > 0) 0.5 + 0.5 * it.rep / (it.reps - 1) else 1.0) * vx
     // fall, rise and wind let the word be read first: they start in its last 45 % (0.6 s at most)
     val end = dd - min(dd * 0.45, 600.0)
