@@ -379,7 +379,7 @@ private fun hatS(b: Buf, t: Double) {
 // --- belief: a tightrope walker, black against the spotlight -----------------------------------------------------------------------------------------
 
 private fun rope(b: Buf, t: Double) {
-    val on = min(ease(t / 160), up(1700 - t, 0.0, 150.0).coerceAtLeast(0.0)).let { if (t > 1550) it else ease(t / 160) }
+    val on = ease(t / 160)
     b.ink(Ink.YELLOW) { Grid.each { x, y -> b.put(x, y, on * (0.75 - 0.018 * hypot(x - 12.0, y - 9.0) )) } }
     val dark = Mask()
     val step = t / 260

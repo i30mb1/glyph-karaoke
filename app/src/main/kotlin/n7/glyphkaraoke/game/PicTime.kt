@@ -26,9 +26,6 @@ internal object PicTime {
     private const val FADE = 150.0
     private const val STEP = 50
 
-    /** The last moment of a story: at [STORY] itself some looks are gone. */
-    private const val LAST = STORY - 10
-
     /** A second round begins here: the picture is already in. */
     private const val AGAIN = 200.0
     private const val MELT = 180.0
@@ -86,11 +83,11 @@ internal object PicTime {
         val per = d / rounds
         val k = min(rounds - 1, (t / per).toInt())
         val u = t - k * per
-        if (k == 0) return draw(b, u * LAST / per)
-        val now = AGAIN + u * (LAST - AGAIN) / per
+        if (k == 0) return draw(b, u * STORY / per)
+        val now = AGAIN + u * (STORY - AGAIN) / per
         if (u >= MELT) return draw(b, now)
         val q = (u / MELT).toFloat()
-        val old = Buf(b.pen).also { draw(it, LAST) }
+        val old = Buf(b.pen).also { draw(it, STORY) }
         val new = Buf(b.pen).also { draw(it, now) }
         for (i in new.a.indices) {
             if (old.a[i] * (1 - q) > new.a[i] * q) new.c[i] = old.c[i]
