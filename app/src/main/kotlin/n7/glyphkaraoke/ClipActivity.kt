@@ -212,7 +212,7 @@ private fun Preview(song: ClipSong, model: ClipModel, modifier: Modifier) {
             if (v < 0.02f || !Grid.VIS[i]) continue
             val at = Offset((layout.left + (i % 25 + 0.5f) * layout.unit) * k, (layout.top + (i / 25 + 0.5f) * layout.unit) * k)
             val color = if (colored) Color(0xFF000000.toInt() or colors[i]) else Color.White
-            drawCircle(color, layout.unit * 0.6f * k, at, alpha = v * 0.12f)
+            drawCircle(color, layout.unit * 0.46f * k, at, alpha = v * 0.12f)
             drawCircle(color, layout.dot / 2 * k, at, alpha = v)
         }
     }

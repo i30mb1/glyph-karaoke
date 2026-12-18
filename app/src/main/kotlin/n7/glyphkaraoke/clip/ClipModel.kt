@@ -27,6 +27,7 @@ import n7.glyphkaraoke.game.ClipPlay
 import n7.glyphkaraoke.game.Grid
 import n7.glyphkaraoke.game.Ink
 import n7.glyphkaraoke.game.KaraokeEngine
+import n7.glyphkaraoke.game.PicTime
 import n7.glyphkaraoke.game.Song
 import n7.glyphkaraoke.game.SongSource
 import n7.glyphkaraoke.lyrics.Lyrics
@@ -108,6 +109,7 @@ internal class ClipModel(app: Application, private val saved: SavedStateHandle) 
         }
         if (saved.get<String>(KEY_SONG) == track.key) _want.value = saved.get<Long>(KEY_WANT)
         _song.value = ready
+        withContext(Dispatchers.Default) { PicTime.warm(ready.song) } // else the preview finds them while it draws
     }
 
     fun place(ms: Long?) {

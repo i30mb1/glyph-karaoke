@@ -47,7 +47,8 @@ internal class ClipRaster(private val l: ClipLayout, background: IntArray) {
         for (py in 0 until n) for (px in 0 until n) {
             val d = hypot(px + 0.5f - n / 2f, py + 0.5f - n / 2f)
             core[py * n + px] = (l.dot / 2 - d + 0.5f).coerceIn(0f, 1f)
-            glow[py * n + px] = (1 - (d - l.dot / 2) / (n * 0.72f - l.dot / 2)).coerceIn(0f, 1f) * 0.22f
+            // gone before the edge of the cell: cut off by it, the glow was a square
+            glow[py * n + px] = (1 - (d - l.dot / 2) / (n / 2f - l.dot / 2)).coerceIn(0f, 1f).let { it * it } * 0.3f
         }
     }
 
