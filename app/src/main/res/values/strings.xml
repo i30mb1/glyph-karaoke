@@ -177,4 +177,17 @@
     <string name="pic_stop">Stop</string>
     <string name="pic_wear">Clothes</string>
     <string name="pic_fear">Fear</string>
+
+    <!-- fifteen seconds of a song to share -->
+    <string name="clip_title">Clip, 15 seconds</string>
+    <string name="clip_open">Make a 15-second clip</string>
+    <string name="clip_waiting">Looking at the song…</string>
+    <string name="clip_preview">The clip as it will be</string>
+    <string name="clip_from">The clip starts at %1$s</string>
+    <string name="clip_share">Share</string>
+    <string name="clip_making">Making the video… %1$d%%</string>
+    <string name="clip_cancel">Cancel</string>
+    <string name="clip_best">The best part</string>
+    <string name="clip_sound">The video has no sound. In TikTok or Reels add this song from %1$s.</string>
+    <string name="clip_failed">The phone could not make the video. Try again.</string>
 </resources>

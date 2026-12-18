@@ -174,4 +174,17 @@
     <string name="pic_stop">Стоп</string>
     <string name="pic_wear">Одежда</string>
     <string name="pic_fear">Страх</string>
+
+    <!-- fifteen seconds of a song to share -->
+    <string name="clip_title">Клип, 15 секунд</string>
+    <string name="clip_open">Сделать клип на 15 секунд</string>
+    <string name="clip_waiting">Смотрю на песню…</string>
+    <string name="clip_preview">Клип, каким он будет</string>
+    <string name="clip_from">Клип начинается с %1$s</string>
+    <string name="clip_share">Поделиться</string>
+    <string name="clip_making">Делаю видео… %1$d%%</string>
+    <string name="clip_cancel">Отмена</string>
+    <string name="clip_best">Лучшее место</string>
+    <string name="clip_sound">В видео нет звука. В TikTok или Reels добавь эту песню с %1$s.</string>
+    <string name="clip_failed">Телефон не смог сделать видео. Попробуй ещё раз.</string>
 </resources>

@@ -75,6 +75,17 @@ class KaraokeEngine(
         dueKicks.addLast(clock + delayMs)
     }
 
+    private val drops = DropShow()
+
+    /**
+     * The drums besides the beat ([n7.glyphkaraoke.beat.DrumEar]), their sound at the ear in [delayMs]: a [clap], the [drop] (or
+     * [off]: the last one was none after all), and how long the bass has been away ([breakMs], 0 while it plays).
+     */
+    fun drums(delayMs: Double, clap: Boolean, drop: Boolean, off: Boolean, breakMs: Double) {
+        // the first bass of a song that follows another without a gap is its start, not a drop
+        drops.heard(clock + delayMs, clap, drop && pos > DROP_FROM_MS, off, breakMs)
+    }
+
     /** The beat the words of the current song were laid on (lines without word times); null: by syllables. */
     private var wordGrid: BeatGrid? = null
     private var gridAt = Double.NEGATIVE_INFINITY
@@ -179,7 +190,7 @@ class KaraokeEngine(
     private var buildGen = 0
 
     fun sync(state: PlayerState) {
-        if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key; wordGrid = null; relaidSong = null; heldPeriod = 0.0; buildGen++; building = false }
+        if (state.track?.key != player.track?.key) { lyrics = null; song = null; songKey = state.track?.key; wordGrid = null; relaidSong = null; heldPeriod = 0.0; buildGen++; building = false; drops.reset() }
         // a jump in the song (seek, the next verse) cross-fades like any other change
         val off = state.positionMs - pos
         if (abs(off) > 1500) crossFade()
@@ -255,11 +266,6 @@ class KaraokeEngine(
         player.track?.let { t -> lyrics?.let { setLyrics(t, it, relaid) } }
     }
 
-    private fun songEnd(track: TrackInfo, lyrics: Lyrics.Synced?): Long {
-        val last = lyrics?.lines?.maxOfOrNull { (it.e ?: it.s) + 3000 } ?: 0
-        return maxOf(track.durationMs, last, if (track.durationMs > 0) 0 else 10 * 60_000L)
-    }
-
     private fun updateMode() {
         mode = when {
             !player.access -> ToyMode.NO_ACCESS
@@ -288,6 +294,7 @@ class KaraokeEngine(
             posErr -= part
         }
         stepBeat(dtMs)
+        drops.step(clock, dtMs, beatCount)
         regrid()
         settle()
         val out = toInts(draw())
@@ -365,6 +372,7 @@ class KaraokeEngine(
         // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
         if (t < 0 || t >= s.end) return drawIdle()
         val out = s.frameAt(t, animBeat(), if (player.playing) spectrum() else null, colors)
+        if (s.opt.fx) drops.draw(s, t, clock, beatCount, beatPeriod, out, colors)
         val end = s.items.lastOrNull()?.e ?: return out
         // the song's own picture or flash after its last word is covered by the finale past its end (the finale fades out into
         // what comes next), so it never peeps out after it
@@ -422,7 +430,16 @@ class KaraokeEngine(
 
     companion object {
         const val MAX = 4095
+
+        /** How long the song of [track] is: as the player says, at least to its last words. */
+        internal fun songEnd(track: TrackInfo, lyrics: Lyrics.Synced?): Long {
+            val last = lyrics?.lines?.maxOfOrNull { (it.e ?: it.s) + 3000 } ?: 0
+            return maxOf(track.durationMs, last, if (track.durationMs > 0) 0 else 10 * 60_000L)
+        }
         private const val THANKS_MS = 1700.0
+
+        /** No drop in the first seconds of a song. */
+        private const val DROP_FROM_MS = 6000.0
 
         /** How long a tempo holds before the words are laid on it: the first one, another one; and how seldom that may be, ms. */
         private const val HELD_FIRST_MS = 1500.0

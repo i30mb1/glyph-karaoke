@@ -34,12 +34,17 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
      * Every hit heard goes to the engine at once, to land when its sound reaches the ear: the hit is seen about
      * [HEARD_LATE_MS] after it starts, and the sound leaves the speaker (or Bluetooth) later still.
      */
-    private val beat = BeatListener.Listener { kickAt, periodMs, level ->
+    private val beat = BeatListener.Listener { at, hit, periodMs, level, drums ->
         if (!settings.beatSync) return@Listener
         engine.beatLevel = level
-        if (kickAt == null) return@Listener
         val out = if (bluetoothNow) Settings.BT_DELAY_MS else SPEAKER_MS
-        engine.kick(out - HEARD_LATE_MS - (SystemClock.elapsedRealtime() - kickAt), periodMs)
+        val delay = out - HEARD_LATE_MS - (SystemClock.elapsedRealtime() - at)
+        if (hit) engine.kick(delay, periodMs)
+        engine.drums(delay, drums.clap, drums.drop, drums.off, drums.breakMs)
+        if (drums.drop || drums.off) Karaoke.state.value.playback?.let { p ->
+            val pos = p.positionAt(at).toLong()
+            if (drums.drop) DropMemory.drop(p.track.key, pos) else DropMemory.takeBack(p.track.key, pos)
+        }
     }
 
     private val tick = object : Runnable {

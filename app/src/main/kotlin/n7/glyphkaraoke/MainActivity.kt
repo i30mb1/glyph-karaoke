@@ -259,6 +259,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             }
                         }
                         NowPlayingCard(access)
+                        if (access) ClipButton { context.startActivity(Intent(context, ClipActivity::class.java)) }
                         CollectionCard { context.startActivity(Intent(context, CollectionActivity::class.java)) }
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
@@ -418,6 +419,13 @@ private fun NowPlayingCard(access: Boolean) {
             if (access && playback != null) PlayerControls(playback, compact = true, modifier = Modifier.padding(start = 12.dp))
         }
     }
+}
+
+/** Fifteen seconds of the playing song to share; there as long as the app sees the music, so nothing jumps between songs. */
+@Composable
+private fun ClipButton(onClick: () -> Unit) {
+    val state by Karaoke.state.collectAsState()
+    N7Button(stringResource(R.string.clip_open), onClick = onClick, variant = N7ButtonVariant.Secondary, enabled = state.playback != null, modifier = Modifier.fillMaxWidth())
 }
 
 /** [value], but a null only once it has stayed null for [ms]. */

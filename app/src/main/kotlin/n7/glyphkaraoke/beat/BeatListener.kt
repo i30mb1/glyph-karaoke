@@ -33,9 +33,12 @@ object BeatListener {
 
     data class State(val status: Status, val beat: Beat?)
 
-    /** What is heard, on the main thread: a hit at [kickAt] (elapsedRealtime ms), or null when only the level changed. */
+    /**
+     * What is heard, on the main thread, at [at] (elapsedRealtime ms): a [hit], or not when only the level changed; the claps,
+     * the break and the drop in [drums].
+     */
     fun interface Listener {
-        fun heard(kickAt: Long?, periodMs: Double, level: Double)
+        fun heard(at: Long, hit: Boolean, periodMs: Double, level: Double, drums: DrumEar.Heard)
     }
 
     private val _state = MutableStateFlow(State(Status.OFF, null))
@@ -163,6 +166,7 @@ object BeatListener {
             val picker = KickPicker()
             val meter = BandMeter()
             val voice = VoiceBand()
+            val ear = DrumEar()
             var lastRead = 0L
             val n = fft.size / 2
             val mags = FloatArray(n)
@@ -201,9 +205,11 @@ object BeatListener {
                     peak = maxOf(peak, onset)
                     val kick = picker.add(now.toDouble(), onset, detector.loud)
                     if (kick) { lastKick = now; kicks++ }
+                    val drums = ear.add(now.toDouble(), DrumEar.spectrum(fft), rate)
+                    if (n7.glyphkaraoke.BuildConfig.DEBUG && (drums.drop || drums.off)) Log.d(TAG, if (drums.drop) "drop" else "no drop after all")
                     polls++
                     // every hit at once, and the level ten times a second
-                    if (kick || ++frames % 5 == 0) {
+                    if (kick || drums.clap || drums.drop || drums.off || ++frames % 5 == 0) {
                         val period = picker.periodMs
                         val level = picker.level
                         // some phones give only zeros: say so after 10 s of silence while something should be playing
@@ -215,7 +221,7 @@ object BeatListener {
                         shown = st
                         main.post {
                             if (worker !== this) return@post
-                            for (l in listeners.toList()) l.heard(if (kick) now else null, period, level)
+                            for (l in listeners.toList()) l.heard(now, kick, period, level, drums)
                             if (changed) _state.value = st
                         }
                     }

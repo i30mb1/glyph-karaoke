@@ -13,8 +13,10 @@ import kotlin.random.Random
 import n7.glyphkaraoke.beat.BandMeter
 import n7.glyphkaraoke.game.BeatGrid
 import n7.glyphkaraoke.game.Cover
+import n7.glyphkaraoke.game.Drop
 import n7.glyphkaraoke.game.Finale
 import n7.glyphkaraoke.game.FxType
+import n7.glyphkaraoke.game.drop
 import n7.glyphkaraoke.game.finale
 import n7.glyphkaraoke.game.Buf
 import n7.glyphkaraoke.game.Entry
@@ -76,6 +78,7 @@ class AtlasExport {
         Section("pict", "Картинки на словах", "Слово остаётся ярким, картинка идёт над и под ним; если в строке было слово с картинкой и дальше пауза — большая картинка на всю матрицу до следующих слов (одна и та же — не чаще раза в 10 с). У пяти самых частых по три вида, песня показывает их по очереди."),
         Section("manner", "Манеры показа", "Та же большая картинка, показанная по-разному. В песне каждая вторая большая картинка обычная, между ними манеры идут по очереди, у каждой песни со своего места. Манера, в которой картинку не узнать, пропускается."),
         Section("pause", "Паузы между строками", "Пока песня играет, матрица не гаснет: короткая пауза держит последнее слово, длинная — анимация с отсчётом перед словами; отсчёты и вспышки сменяют друг друга."),
+        Section("drop", "Дроп", "Только с «В такт музыке»: бас пропал на 3 с и больше, а потом вернулся. Перед дропом картинка паузы стягивается к центру, на дропе — взрыв на весь круг и сценка, до 5 с или до следующих слов. Сценки в песне чередуются."),
         Section("inter", "Анимации в паузах", "Одна на всю паузу без слов (от 3 с, не дольше 8 с); у каждой песни свой порядок. Все бьют в такт: здесь 120 BPM, с «В такт музыке» — доли играющей песни. У пяти, открытых с первого дня, по 2–3 вида — песня показывает их по очереди. Каждая уходит по-своему, следующая проявляется поверх."),
     )
 
@@ -90,6 +93,7 @@ class AtlasExport {
         addAll(pictures())
         addAll(manners())
         addAll(pauses())
+        addAll(drops())
         // in the order they take turns in the app
         for (k in Inter.pool(own = true)) {
             add(Clip("inter_" + k.name.lowercase(), "inter", INTER_RU.getValue(k), (STAGE_RU[k]?.let { "$it " } ?: "") + leaves(k), draw(6000) { b, t -> inter(k, b, t, 6000.0, t / 500) }))
@@ -122,6 +126,35 @@ class AtlasExport {
             "С «В такт музыке» столбики показывают звук песни: слева бас, справа тарелки, шапочки падают медленнее. " +
                 "Заменяет нарисованный эквалайзер, а в песне без слов идёт через одну анимацию. Здесь — выдуманный бит. " + leaves(Inter.EQ),
             frames)
+    }
+
+    /** What bursts out on a drop: 120 BPM, a clap on every second beat; and in the app's engine, the break before it and the words after. */
+    private fun drops(): List<Clip> = Drop.entries.map { k ->
+        Clip("drop_" + k.name.lowercase(), "drop", DROP_RU.getValue(k).first, DROP_RU.getValue(k).second,
+            draw(4000) { b, t -> drop(k, b, t, t / 500, if (t < 500) 1e9 else (t - 500) % 1000, ((t - 500) / 1000).toInt()) })
+    } + listOf(
+        Clip("drop_song", "drop", "Дроп в песне", "Проигрыш: бас пропал, картинка стягивается; бас вернулся — взрыв и сценка; перед словами она уходит.",
+            run(dropEngine(8000.0, listOf(line(1000, 2000, "Тише"), line(17_000, 18_500, "Мы", "поём" to 17_700))), 10_500) { e, t ->
+                val left = 5000 - t
+                if (left in 1..5000) e.drums(0.0, clap = false, drop = false, off = false, breakMs = 8000.0 - left)
+                if (t == 5000L) e.drums(0.0, clap = false, drop = true, off = false, breakMs = 0.0)
+                if (t > 5000 && (t - 5000) % 1000 == 500L) e.drums(0.0, clap = true, drop = false, off = false, breakMs = 0.0)
+            }),
+        Clip("drop_word", "drop", "Дроп на слове", "Если в этот миг поют, слово остаётся как есть: удар пробегает только по краю круга.",
+            run(dropEngine(1000.0, listOf(line(1000, 3400, "Стоял"), line(3800, 5000, "Мы", "поём" to 4300))), 2300) { e, t ->
+                if (t == 900L) e.drums(0.0, clap = false, drop = true, off = false, breakMs = 0.0)
+            }),
+    )
+
+    /** In the middle of a made-up song at [at]; its time is far enough in for a drop. */
+    private fun dropEngine(at: Double, lines: List<LyricLine>): KaraokeEngine {
+        val shift = 10_000L
+        val track = TrackInfo("Sing Along", "The Dots", "", 60_000)
+        val moved = lines.map { l -> LyricLine(l.s + shift, l.e?.plus(shift), l.text, l.words?.map { (w, t) -> w to t + shift }) }
+        return KaraokeEngine(SongOptions(scenes = true, noTitle = true)).apply {
+            sync(PlayerState(access = true, track = track, playing = true, positionMs = at + shift))
+            setLyrics(track, Lyrics.Synced(moved, wordSync = true))
+        }
     }
 
     /** Two sounds in dB played together. */
@@ -196,7 +229,7 @@ class AtlasExport {
             Clip("wave", "rhythm", "Волна", "ла-ла, на-на, оу, эй, yeah: буквы прыгают волной.", frames(song(listOf(line(300, 2600, "Ла-ла", "оу" to 1400)), 3200))),
             Clip("exclaim", "rhythm", "Восклицание", "Слово с «!» трясётся.", frames(song(listOf(line(300, 1300, "Эй!")), 1900))),
             Clip("question", "rhythm", "Вопрос", "Слово с «?»: знак выезжает снизу.", frames(song(listOf(line(300, 1900, "Зачем?")), 2500))),
-            Clip("held", "rhythm", "Тянется", "Слово дольше секунды: под ним растёт полоса, последняя буква дрожит.", frames(song(listOf(line(300, 2800, "Ты")), 3400))),
+            Clip("held", "rhythm", "Тянется", "Слово дольше секунды: под ним растёт полоса, по буквам бежит волна: каждая по очереди загорается и приподнимается.", frames(song(listOf(line(300, 2800, "Ты")), 3400))),
             Clip("chorus", "rhythm", "Припев", "Повторённые строки — припев. Его первая строка горит инверсией (светится весь круг, буквы тёмные), дальше — как обычно, с картинками и фокусами; после каждой строки вспышка, всякий раз другая.",
                 frames(song(listOf(
                     line(300, 2500, "Пожелай", "мне" to 1200, "удачи" to 1700),
@@ -383,6 +416,7 @@ class AtlasExport {
         for ((k, n) in INTER_LOOKS) for (v in 1 until n) assertTrue("no atlas clip for look ${v + 1} of $k", "inter_${k.name.lowercase()}_${v + 1}" in ids)
         for (m in Manner.entries) assertTrue("no atlas clip for $m", m == Manner.PLAIN || "manner_" + m.name.lowercase() in ids)
         for (m in LongWords.entries) assertTrue("no atlas clip for $m", "mode_" + m.name.lowercase() in ids)
+        for (k in Drop.entries) assertTrue("no atlas clip for drop $k", "drop_" + k.name.lowercase() in ids)
         for (k in Finale.entries) assertTrue("no atlas clip for finale $k", "finale_" + k.name.lowercase() in ids)
         val modes = mapOf(ToyMode.NO_ACCESS to "toy_no_access", ToyMode.IDLE to "toy_idle", ToyMode.LOADING to "toy_loading",
             ToyMode.LYRICS to "toy_loaded", ToyMode.NO_LYRICS to "toy_no_lyrics", ToyMode.PAUSED to "toy_paused")
@@ -441,6 +475,13 @@ class AtlasExport {
             Inter.PET to "Цыплёнок из Glyph Pet танцует на светящемся полу: пружинит на каждую долю, каждые четыре доли новое движение — шаг в сторону, крылья вверх по очереди, кружится; моргает, ноты улетают вверх. На восьмую долю прыгает с улыбкой, вокруг искры, приземляется в облачке пыли.",
             Inter.CHOIR to "Три кота на заборе под луной поют по очереди: тянется вверх и открывает рот следующий, нота улетает к небу, хвосты качаются. На восьмую долю поют все разом, луна разгорается и пульсирует.",
             Inter.KARAOKE to "Певец с микрофоном перед экраном: мячик прыгает по словам-точкам в такт, свет бежит по слову, строки уезжают вверх; певец качается. На восьмую долю бьют два прожектора и он вскидывает микрофон.",
+        )
+
+        val DROP_RU = mapOf(
+            Drop.SPEAKER to ("Колонка" to "Большой динамик бьёт на каждую долю, звук расходится дугами в обе стороны; маленький отвечает на хлопок."),
+            Drop.HORNS to ("Коза" to "Рука с «козой» взлетает на каждую долю, за ней бьют лучи; на хлопок по бокам — молнии."),
+            Drop.VOLCANO to ("Вулкан" to "На каждую долю вулкан выбрасывает лаву, она падает и стекает по склонам; на хлопок в дыму бьёт молния."),
+            Drop.SUPERNOVA to ("Сверхновая" to "Звезда взрывается: на каждую долю от неё уходит кольцо, осколки летят мимо; на хлопок вспыхивают дальние звёзды."),
         )
 
         val FINALE_RU = mapOf(

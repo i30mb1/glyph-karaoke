@@ -741,7 +741,9 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         dx = dx.coerceIn(min(0, -x0), max(0, 25 - face.width(fr.lines[0]) - x0))
     }
     val bounce = fx && (it.wave || pic == Pic.SMILE)
-    val vib = fx && it.held && one && tau > 300
+    // held long: the light runs along its letters ([HeldWave]); the prototype's last letter only trembled
+    val glide = fx && calm && it.held && marquee == null && !inv && tr == null && pic != Pic.BOOM && !bounce && it.run == null && !stOn && tau >= ENTRY_MS
+    val vib = fx && it.held && one && tau > 300 && !glide
     // the groove (one of five ways a line) for a word with nothing of its own; on the beat the word may hop
     val grooveOn = fx && !inv && pic == null && tr == null && it.seqN == 0 && !it.dots && !it.held && !it.q && !bounce && it.stut == 0
     var gP = song.pulse.periodMs
@@ -795,6 +797,14 @@ internal fun drawItem(song: Song, it: Item, t: Double, text: Buf, dec: Buf): Boo
         val w = Font.width(marquee)
         val p = clamp((ft / fD - 0.15) / 0.7, 0.0, 1.0)
         Font.draw(tmp, marquee, rnd((25 - w) * p) + dx, 9 + oy, v, dyFor(marquee), nMax, swayFor(marquee))
+    } else if (glide) {
+        val n = fr.lines.sumOf(face::count)
+        var n0 = 0
+        fr.lines.forEachIndexed { j, s ->
+            val y = if (one) (if (sm) 10 else 9) else if (fr.lines.size == 3) Words.THREE_ROWS[j] else if (j > 0) 13 else if (sm) 7 else 5
+            HeldWave.draw(face, tmp, s, floor((25 - face.width(s)) / 2.0).toInt() + dx, y, v, tau, n0, n, lift = one)
+            n0 += face.count(s)
+        }
     } else if (one) {
         // "big" starts in the small font and grows out of it; "little" shrinks into it
         val smd = sm || (tr == Trick.GROW && tau < min(300.0, dd * 0.25)) || (tr == Trick.SHRINK && tau >= min(400.0, dd * 0.35))

@@ -285,10 +285,20 @@ All from the prototype; the gallery in `docs/design/lyrics/index.html` shows eac
 - **Rhyme**: the last word of a line whose ending (from the last vowel, or the letter before a final vowel) matches the last word of one
   of the three lines before (AA, ABAB, ABCABC; the same word does not count) gets a line sweeping left to right over it (row 7) once it
   has landed: «умирай / рай», «живи / любви», «тобою / головою».
-- **Rhythm**: `!` shakes the word 350 ms; `?` slides a question mark up under the word; a word held ≥ 1 s grows a bar under itself and its last letter trembles (vibrato);
+- **Rhythm**: `!` shakes the word 350 ms; `?` slides a question mark up under the word; a word held ≥ 1 s grows a bar under itself and a wave runs
+  through its letters (`HeldWave`, owner, 18.12.2026: each in turn lights up and, in a one-line word, rises by a row; the rest wait at 58 %;
+  the prototype's trembling last letter stays only in the parity tests);
   ла-ла / на-на / оу / yeah make the letters bounce (weak syllables like «на» only when repeated, it is also a preposition);
   a repeated line (chorus) flashes the rim on its first word and sends a flash into the pause after it, a different one each time
   (`BURSTS`: ripple, fireworks, warp, kaleidoscope, spiral, tunnel, sped up 1.6×).
+- **The drop** (owner, 18.12.2026; the idea is Toaster's, MIT; only with «В такт музыке»): `DrumEar` follows the share of the lowest two
+  bins (35-110 Hz) in the sound: the bass away for 3 s or more and back (or coming in for the first time after 8 s of music) is a drop,
+  told in ~0.1 s; 0.8 s later it is taken back if the bass has not stayed, and no more drops are told until it plays on. Tuned on eight
+  real tracks (`DROPS=<folder> … tools.Drops` → `build/drops.txt`); it misses soft drops rather than invents them. `DropShow`: from 3 s of a
+  break the pause animation draws itself together (`hush`); the drop bursts over the pause with one flash of 170 ms and a scene (`Drop`:
+  loudspeaker, rock sign, volcano, supernova, in turn) for 8 beats, 4.8 s at most, or up to the next words or their countdown. The beat and
+  the claps move different parts of it. With a word on the matrix, or under 1.3 s to the next: only a shock round the rim, the letters
+  untouched. None in the first 6 s of a song.
 - **Tricks** (`TRICKS` in `engine.js`, `Trick` in Kotlin; 24 of them, 315 forms in the test): the meaning of a word moves its own letters. A word
   can have a picture and a trick at once. Never in the inverted chorus, never on the exploding word. Glitch (глюк, сбой, безумие,
   crazy: rows jump aside in bursts), crack (разбил, сломан, broken, break: the halves slip along a zigzag, shards fall), fall (падаю,
@@ -405,7 +415,11 @@ engine on the current song, no hold button: the player buttons do that); **Now p
 the state of the words in one line (and «Выбрать папку с MP3» beside «Слов не нашлось» only), then back / play-pause / next for the
 player playing (`NowPlaying.previous/next`). The card keeps its height from song to song, and keeps the last song for 1.5 s when the
 player drops its session while switching; buffering or skipping counts as playing, so the button does not blink. **Collection**
-card under it (8a). **Settings**: moving to the beat. No «Как это работает», no lrclib line (owner, 14.12.2026). MoreFromN7; signature.
+card under it (8a). **Clip** (`ClipActivity`, owner, 18.12.2026): a button under the
+playing song makes 15 s of it into a silent MP4 (1080×1920, 30 fps, H.264 from the same engine; `ClipRaster` draws only the dots that
+changed) and hands it to the share sheet. It opens on the best place (`ClipPick`: chorus, pictures, held words; without words before the
+first drop heard), the slider goes from line to line, the screen says from which second to add the song in TikTok or Reels. Colours as on
+the screen: supporters' only. **Settings**: moving to the beat. No «Как это работает», no lrclib line (owner, 14.12.2026). MoreFromN7; signature.
 **Widget**: the matrix; the artist — title, the line in two lines always (top-aligned), the next line; back / play-pause / next
 under them. Nothing in it changes size or hides, so the words never jump; the buttons go invisible (not gone) with no player.
 **Smoothness** (14.12.2026: the screen stuttered): songs are built off the main thread (`KaraokeEngine(build = …)`, the old song
