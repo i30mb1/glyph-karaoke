@@ -242,7 +242,7 @@ class KaraokeEngine(
                     options.copy(wordSync = lyrics.wordSync && options.wordSync, grid = if (lyrics.wordSync && options.wordSync) null else grid,
                         shown = shown))
                 // no words: the title once, then interludes back to back
-                Lyrics.Untimed, Lyrics.NotFound -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(shown = shown))
+                Lyrics.Untimed, Lyrics.NotFound, Lyrics.Unavailable -> Song.build(SongSource(track.title, track.artist, end, emptyList(), cover), options.copy(shown = shown))
             }
         }) { built ->
             // a newer song was asked for, or the player moved on
@@ -324,6 +324,9 @@ class KaraokeEngine(
     private val fadeColors = IntArray(625) { Ink.WHITE }
 
     // What was on the matrix: when the mode or the song changes, it fades out under the new picture instead of a cut.
+    /** Reuse the screen frame for widget previews without advancing the engine or seeking. */
+    internal fun previewFrame(): FloatArray = last.copyOf()
+
     private var last = FloatArray(625)
     private var fadeFrom: FloatArray? = null
     private var fadeAt = 0.0

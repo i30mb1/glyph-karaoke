@@ -11,7 +11,7 @@ data class TrackInfo(val title: String, val artist: String, val album: String, v
 /** The lyrics of a track. */
 sealed interface Lyrics {
     /** Where the words came from. */
-    enum class Source { LRCLIB, NETEASE }
+    enum class Source { LRCLIB, NETEASE, LOCAL }
 
     /** Timed lines; [wordSync] when there is a time for every word. */
     data class Synced(val lines: List<LyricLine>, val wordSync: Boolean, val source: Source = Source.LRCLIB) : Lyrics
@@ -21,6 +21,7 @@ sealed interface Lyrics {
 
     /** LRCLIB has no record for the track. */
     data object NotFound : Lyrics
+    data object Unavailable : Lyrics
 }
 
 /**

@@ -91,15 +91,15 @@ class MoreLyrics(private val dir: File, private val userAgent: String) {
     }
 
     /** Timed lyrics, or null when no fallback has them (or the phone is offline). */
-    suspend fun lyricsFor(track: TrackInfo): Lyrics.Synced? = withContext(Dispatchers.IO) {
+    suspend fun lyricsFor(track: TrackInfo, refresh: Boolean = false): Lyrics.Synced? = withContext(Dispatchers.IO) {
         lock.withLock {
-            readCache(track)?.let { return@withLock it.getOrNull() }
+            if (!refresh) readCache(track)?.let { return@withLock it.getOrNull() }
             // looked up ahead while it waited in the queue: no request
-            fromAhead(track)?.let { lines ->
+            if (!refresh) fromAhead(track)?.let { lines ->
                 writeCache(track, Lyrics.Source.NETEASE, lines)
                 return@withLock Lyrics.Synced(lines, wordSync = lines.any { it.words != null }, source = Lyrics.Source.NETEASE)
             }
-            if (aheadSaysNone(track)) { writeCache(track, null, emptyList()); return@withLock null }
+            if (!refresh && aheadSaysNone(track)) { writeCache(track, null, emptyList()); return@withLock null }
             var failed = false
             for ((source, fetch) in listOf(Lyrics.Source.NETEASE to ::netease)) {
                 val lines = try {

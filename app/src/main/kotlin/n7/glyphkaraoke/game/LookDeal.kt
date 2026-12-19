@@ -4,7 +4,9 @@ package n7.glyphkaraoke.game
  * Which look of its picture ([PIC_LOOKS]) a word gets (owner, 15.12.2026: «ратировать правильно а не рандомно»). Before,
  * every song dealt the looks in turn from the first, so the first heart of every song was the same one. Now, in this order:
  * 1. a hint in the line: «половинка» puts the puzzle heart on «сердце», «ключ» the padlock, «овцы» the sheep on the moon ([HINTS]);
- * 2. the chorus gets the loud looks, the verse the quiet ones ([LOUD]; only where the looks differ that much);
+ * 2. three unhinted returns of a chorus tell a story ([stories]), once in a round of the looks: while one of its scenes was
+ *    shown big lately, the song gets the usual looks instead (else every song with «люблю» in its chorus had the same three hearts);
+ *    otherwise the chorus gets the loud looks, the verse the quiet ones ([LOUD]; only where the looks differ that much);
  * 3. otherwise a look not shown yet, kept across songs ([LookShelf]): a new song goes on where the last one stopped, and all
  *    the looks come round before any comes again.
  * A hint works once a song: in a chorus it would bring the same look over and over.
@@ -20,20 +22,36 @@ internal object LookDeal {
      * Sets [Item.pv] of every word with a picture. [shown]: per picture, a bit per look already shown lately round a word, and
      * from bit [MAX] on a bit per look already shown big. Returns the same after this song, for the next one.
      */
-    fun deal(lineItems: List<List<Item>>, shown: Map<Pic, Int>): Map<Pic, Int> {
+    fun deal(lineItems: List<List<Item>>, shown: Map<Pic, Int>, songEnd: Long): Map<Pic, Int> {
         val mask = HashMap(shown)
         val prev = HashMap<Pic, Int>()
         val hintsUsed = HashSet<Pair<Pic, Int>>()
         val bigs = HashMap<Pic, ArrayList<Int>>() // the looks shown big in this song, the latest last
+        // Only count lines that actually get a big picture. A fast repeat inside the
+        // ten-second cooldown must not advance the story off screen.
         var lastBig: Pic? = null
         var lastBigAt = -1_000_000L
-        for ((li, items) in lineItems.withIndex()) {
-            val words = items.map { norm(it.raw) }
-            // the word whose picture will be shown big after the line, as Song.buildFx picks it
+        val pictures = lineItems.mapIndexed { i, items ->
             val end = items.last().e
-            val room = (lineItems.getOrNull(li + 1)?.first()?.s ?: Long.MAX_VALUE) - end >= BIG_ROOM
+            val room = (lineItems.getOrNull(i + 1)?.first()?.s ?: songEnd) - end >= BIG_ROOM
             val big = if (!room) null else items.lastOrNull { it.pic != null && (it.pic != lastBig || end - lastBigAt > 10_000) }
             if (big != null) { lastBig = big.pic; lastBigAt = end }
+            big
+        }
+        // A line with an explicit hint (such as a starfish by the sea) keeps its
+        // own meaning. Allow one complete story per picture in the whole song.
+        val story = mutableMapOf<Int, Int>()
+        for ((pic, scenes) in stories) {
+            val told = (shown[pic] ?: 0) ushr MAX
+            if (scenes.any { told and (1 shl it) != 0 }) continue
+            val repeats = pictures.indices.filter { pictures[it]?.let { p -> p.pic == pic && p.chorus } == true }
+                .groupBy { i -> lineItems[i].map { norm(it.raw) } }
+                .entries.firstOrNull { (words, indices) -> indices.size >= scenes.size && hints(pic, words, MAX).isEmpty() }
+            if (repeats != null) story.putAll(repeats.value.zip(scenes))
+        }
+        for ((li, items) in lineItems.withIndex()) {
+            val words = items.map { norm(it.raw) }
+            val big = pictures[li]
             for (item in items) {
                 val p = item.pic ?: continue
                 val n = PIC_LOOKS[p] ?: 1
@@ -47,11 +65,13 @@ internal object LookDeal {
                 val taken = if (item === big) large else small
                 // the looks to choose from; of the big ones the longest not seen comes first
                 val fresh = (0 until n).filter { taken and (1 shl it) == 0 && it != last }
-                    .let { l -> if (item === big) l.sortedBy { before.lastIndexOf(it) } else l }
+                    // a story's scenes wait for a chorus that can tell it whole
+                    .let { l -> if (item === big) l.sortedWith(compareBy({ before.lastIndexOf(it) }, { it in stories[p].orEmpty() })) else l }
                 val hinted = hints(p, words, n).filter { it != last }
                 val loud = LOUD[p]
                 val new = fresh.filter { small and (1 shl it) == 0 } // not seen at all yet, small or big
-                val pick = hinted.firstOrNull { it in fresh } ?: hinted.firstOrNull { p to it !in hintsUsed && it !in before }
+                val scene = story[li]?.takeIf { item === big && it != last && it < n }
+                val pick = scene ?: hinted.firstOrNull { it in fresh } ?: hinted.firstOrNull { p to it !in hintsUsed && it !in before }
                     ?: new.firstOrNull { loud != null && (it in loud) == item.chorus } ?: new.firstOrNull()
                     ?: fresh.firstOrNull { loud != null && (it in loud) == item.chorus } ?: fresh.firstOrNull()
                     ?: (0 until n).first { it != last }
@@ -71,6 +91,11 @@ internal object LookDeal {
         }
         return mask
     }
+
+    private val stories = CHORUS_LOOKS.groupBy({ it.pic }, { it.pv }) + mapOf(
+        Pic.STAR to listOf(2, 1, 6), // telescope, constellation, star caught in a jar
+        Pic.HEART to listOf(6, 4, 13), // Cupid's arrow, two hearts meet, heart-shaped fireworks
+    )
 
     /** A pause this long after a line shows its picture big, ms ([Song]). */
     private const val BIG_ROOM = 600

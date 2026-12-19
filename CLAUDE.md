@@ -33,8 +33,10 @@
   `ThingLooks.kt`, `PlayLooks.kt`, `StarLooks.kt`, `FireTreeLooks.kt`, `FriendPainLooks.kt`, `RoadMoneyLooks.kt`, `WorldDanceLooks.kt`, `NameRoomLooks.kt`,
   `FlowerSeaLooks.kt`, `LipsKissLooks.kt`, `GhostMomLooks.kt`, `CityRingLooks.kt`,
   `LifeAgainLooks.kt`, `BestStrongLooks.kt`, `TogetherByeLooks.kt`, `LieFearLooks.kt`, `TruthLooks.kt`, `BeautyWaterLooks.kt`, `PartyGameLooks.kt`, `GirlBoyLooks.kt`,
-  `CatCoffeeLooks.kt`, `SkyCameraLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
+  `CatCoffeeLooks.kt`, `SkyCameraLooks.kt`, `ChorusLooks.kt`) и подпись в `tools/*LooksRu.kt`; больше нигде прописывать не надо. Новый вид — другой предмет и сюжет, не повтор
   (и не тот же предмет, что уже есть у другой картинки). Чем чаще картинка в песнях (`tools/WordStats.kt`), тем больше видов. Первый вид — 0.
+- Сюжет в припеве (`stories` в `LookDeal.kt`, 20.12.2026): строка припева, прозвучавшая три раза, показывает три связанные картинки, но один раз за круг видов:
+  пока его сцены недавно были, песня получает обычные виды по очереди (`ChorusDemoTest`). Не делать его в каждой песне подряд.
 - Новое слово (картинка `Pic`): слова — правило в `OwnWords.kt` (какие слова в песнях без картинки — `WordStats`), главный цвет в `Ink.of`, название в `PicNames.kt` и
   `strings.xml` (два языка), формы в `DictTable.kt`, частота в `Variety.SONGS`, слово в `PIC_RU` атласа; все виды, и первый (0) тоже, — в файле темы, подписей столько же.
 - За однообразием и читаемостью следит тест `tools/Variety.kt`: у картинки из 60+ песен (и у частых по показам, `seenOften`) не меньше 10 видов, у игры, подарка, девочки и парня — 8, у остальных — 6 (16.12.2026), виды не похожи ни друг на друга, ни на другие картинки, картинка крупная,

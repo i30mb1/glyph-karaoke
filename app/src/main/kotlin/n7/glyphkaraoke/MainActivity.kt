@@ -1,12 +1,6 @@
 package n7.glyphkaraoke
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import n7.glyphkaraoke.widget.KaraokeWidget
 import n7.glyphkaraoke.widget.LineWidget
 import n7.glyphkaraoke.widget.MatrixWidget
@@ -31,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import n7.glyphkaraoke.player.Playback
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +43,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
@@ -63,6 +57,9 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,10 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -96,7 +91,6 @@ import n7.glyph.ui.theme.N7GlyphTheme
 import n7.glyph.ui.theme.N7Type
 import n7.glyphkaraoke.game.KaraokeEngine
 import n7.glyphkaraoke.beat.BeatListener
-import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.player.EngineFeeder
 import n7.glyphkaraoke.player.Karaoke
 import n7.glyphkaraoke.player.NowPlaying
@@ -175,6 +169,9 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     var access by remember { mutableStateOf(NowPlaying.hasAccess(context)) }
     val engine = remember { KaraokeEngine(settings.options(), onToggle = NowPlaying::togglePlayPause, build = EngineFeeder.background) }
     val feeder = remember { EngineFeeder(context, engine) }
+    val clock = homeClock()
+    val demo = rememberDemo()
+    val widgetTab = rememberSaveable { mutableIntStateOf(0) }
     // one connection to Play for the coffee button in the corner and for the board of animations
     val supporter = rememberSupporter()
     val owned by supporter.owned.collectAsState()
@@ -227,45 +224,52 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                     .verticalScroll(rememberScrollState())
                     // The gesture bar is inside it: the content scrolls under it, and the end of the page clears it.
                     .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
-                    .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 24.dp),
+                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(Modifier.widthIn(max = if (wide) 1100.dp else 600.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Box(Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DotHeadline(lines = listOf("GLYPH", "KARAOKE"), fontSize = 48.sp)
-                            Text(stringResource(R.string.tagline), style = N7Type.Body, color = N7Colors.InkMuted)
+                Column(Modifier.widthIn(max = if (wide) 1100.dp else 600.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BoxWithConstraints {
+                                // Doto is a wordmark. Keep the red stop clear of the support button even on a narrow phone.
+                                val size = with(LocalDensity.current) { (maxWidth / 8.8f).coerceAtMost(34.dp).toSp() }
+                                DotHeadline(lines = listOf("GLYPH KARAOKE"), fontSize = size)
+                            }
+                            Text(stringResource(R.string.tagline), style = N7Type.BodyS, color = N7Colors.InkMuted)
                         }
-                        SupporterButton(owned = owned, onClick = { askCoffee = true }, modifier = Modifier.align(Alignment.TopEnd))
+                        SupporterButton(owned = owned, onClick = { askCoffee = true })
                     }
                     val left: @Composable ColumnScope.() -> Unit = {
-                        if (!access) SetupCard(R.string.access_title, R.string.access_text, R.string.access_button, onOpenAccess)
-                        if (glyph && !toyOpened) SetupCard(R.string.setup_title, R.string.setup_text, R.string.setup_button, openGlyphToys)
-                        // The toy itself, live: the same engine as on the back, fed by the same player. In the empty corner the
-                        // round matrix leaves, a small button opens it on the whole screen.
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(STAGE_SIZE + 36.dp)) {
-                                ColorStage(
-                                    engine = engine,
-                                    colors = colorOpen && colorPictures,
-                                    matrixSize = STAGE_SIZE,
-                                    contentDescription = stringResource(R.string.stage_description),
-                                    modifier = Modifier.align(Alignment.Center),
-                                )
-                                ControlButton(R.drawable.ic_expand, stringResource(R.string.stage_open), size = 40.dp,
-                                    modifier = Modifier.align(Alignment.BottomEnd)) {
-                                    context.startActivity(Intent(context, StageActivity::class.java))
+                        if (!access) {
+                            DemoStage(demo)
+                            SetupCard(R.string.access_title, R.string.access_text, R.string.access_button, onOpenAccess)
+                        } else {
+                            if (glyph && !toyOpened) SetupCard(R.string.setup_title, R.string.setup_text, R.string.setup_button, openGlyphToys)
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(STAGE_SIZE + 16.dp)) {
+                                    ColorStage(
+                                        engine = engine,
+                                        colors = colorOpen && colorPictures,
+                                        matrixSize = STAGE_SIZE,
+                                        contentDescription = stringResource(R.string.stage_description),
+                                        modifier = Modifier.align(Alignment.Center),
+                                    )
+                                    ControlButton(R.drawable.ic_expand, stringResource(R.string.stage_open), size = 48.dp,
+                                        modifier = Modifier.align(Alignment.BottomEnd)) {
+                                        context.startActivity(Intent(context, StageActivity::class.java))
+                                    }
                                 }
                             }
+                            HomeLyrics(engine, clock)
+                            NowPlayingCard()
+                            ClipButton { context.startActivity(Intent(context, ClipActivity::class.java)) }
                         }
-                        NowPlayingCard(access)
-                        if (access) ClipButton { context.startActivity(Intent(context, ClipActivity::class.java)) }
                         CollectionCard { context.startActivity(Intent(context, CollectionActivity::class.java)) }
                     }
                     val right: @Composable ColumnScope.() -> Unit = {
                         if (widgets.isRequestPinAppWidgetSupported) {
                             WidgetsCard(
-                                placed = placed,
+                                engine = engine, access = access, placed = placed, demo = demo, clock = clock, tab = widgetTab,
                                 onAdd = { kind -> widgets.requestPinAppWidget(ComponentName(context, kind), null, null) },
                             )
                         }
@@ -288,14 +292,14 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             )
                         }
                     }
-                    if (wide) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = left)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), content = right)
+                    // left is called from one place, wide or not: what it saves (the demo, a lyrics file being picked) is found by its
+                    // place in the tree, and would be lost on turning or unfolding the phone
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            left()
+                            if (!wide) right()
                         }
-                    } else {
-                        left()
-                        right()
+                        if (wide) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp), content = right)
                     }
                     MoreFromN7(Modifier.fillMaxWidth())
                     SignatureLabel(Modifier.align(Alignment.CenterHorizontally))
@@ -307,7 +311,8 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
 
 /** The three widgets, each put on the home screen from here: the launcher asks where. */
 @Composable
-private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
+private fun WidgetsCard(engine: KaraokeEngine, access: Boolean, demo: DemoPlaylist?,
+    clock: State<Long>, tab: MutableIntState, placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
     val kinds = listOf(
         Triple(KaraokeWidget::class.java, R.string.widget_kind_full, R.string.widget_kind_full_text),
         Triple(MatrixWidget::class.java, R.string.widget_kind_matrix, R.string.widget_kind_matrix_text),
@@ -316,64 +321,26 @@ private fun WidgetsCard(placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.widgets_title))
-            kinds.forEachIndexed { i, (kind, name, text) ->
-                if (i > 0) N7Divider()
-                val add = stringResource(R.string.widget_add)
-                val on = kind in placed
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClickLabel = add) { onAdd(kind) }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    WidgetShape(kind, Modifier.size(width = 56.dp, height = 40.dp))
-                    Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(name), style = N7Type.BodyS, color = N7Colors.Ink)
-                        Text(stringResource(if (on) R.string.widget_placed else text), style = N7Type.Caption, color = N7Colors.InkSubtle,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(
-                        Modifier.padding(start = 12.dp).size(36.dp).clip(CircleShape).border(1.dp, N7Colors.ControlBorder, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = N7Colors.Ink, modifier = Modifier.size(20.dp))
+            var selected by tab
+            val (kind, name, text) = kinds[selected]
+            WidgetSample(kind, engine, access, demo, clock)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                kinds.forEachIndexed { index, (_, label, _) ->
+                    val active = selected == index
+                    Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (active) N7Colors.Primary else N7Colors.Ground)
+                        .selectable(active, role = Role.Tab, onClick = { selected = index })
+                        .padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(label).substringAfterLast("· ").trim(),
+                            color = if (active) N7Colors.OnPrimary else N7Colors.Ink, style = N7Type.BodyS)
                     }
                 }
             }
-        }
-    }
-}
-
-/** A small drawing of a widget's look: the matrix as a circle, the line as bars, in the widget's proportions. */
-@Composable
-private fun WidgetShape(kind: Class<*>, modifier: Modifier) {
-    androidx.compose.foundation.Canvas(modifier) {
-        val (w, h) = when (kind) {
-            MatrixWidget::class.java -> size.height to size.height
-            LineWidget::class.java -> size.width to size.height * 0.5f
-            else -> size.width to size.height
-        }
-        val left = (size.width - w) / 2
-        val top = (size.height - h) / 2
-        val r = 6.dp.toPx()
-        drawRoundRect(N7Colors.ControlBorder, Offset(left, top), Size(w, h), CornerRadius(r), style = Stroke(1.dp.toPx()))
-        val pad = 4.dp.toPx()
-        val bar = { x: Float, y: Float, len: Float, light: Boolean ->
-            drawRoundRect(if (light) N7Colors.Ink else N7Colors.InkSubtle, Offset(x, y), Size(len, 2.5.dp.toPx()), CornerRadius(2.dp.toPx()))
-        }
-        when (kind) {
-            MatrixWidget::class.java -> drawCircle(N7Colors.Ink, (h - 2 * pad) / 2, Offset(left + w / 2, top + h / 2), style = Stroke(1.5.dp.toPx()))
-            LineWidget::class.java -> {
-                bar(left + 2 * pad, top + h / 2 - 1.25.dp.toPx(), w * 0.42f, true)
-                bar(left + 2 * pad + w * 0.45f, top + h / 2 - 1.25.dp.toPx(), w * 0.2f, false)
-            }
-            else -> {
-                val d = h * 0.62f
-                drawCircle(N7Colors.Ink, d / 2, Offset(left + pad + d / 2, top + h / 2), style = Stroke(1.5.dp.toPx()))
-                val x = left + 2.5f * pad + d
-                val room = left + w - pad * 1.5f - x
-                bar(x, top + h * 0.36f, room, true)
-                bar(x, top + h * 0.58f, room * 0.6f, false)
-            }
+            Text(stringResource(name), style = N7Type.Body, color = N7Colors.Ink, modifier = Modifier.padding(top = 12.dp))
+            Text(stringResource(if (kind in placed) R.string.widget_placed else text), style = N7Type.BodyS,
+                color = N7Colors.InkMuted, modifier = Modifier.padding(bottom = 12.dp))
+            N7Button(stringResource(R.string.widget_add), onClick = { onAdd(kind) }, modifier = Modifier.fillMaxWidth(),
+                variant = N7ButtonVariant.Secondary)
         }
     }
 }
@@ -390,33 +357,22 @@ private fun SetupCard(title: Int, text: Int, button: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NowPlayingCard(access: Boolean) {
+private fun NowPlayingCard() {
     val state by Karaoke.state.collectAsState()
     // a player switching songs may drop its session for a moment: keep the card as it was, so nothing jumps
     val playback = heldFor(state.playback, 1500)
     val track = playback?.track
-    // compact: the song and what is known of its words on the left, the buttons on the right, one row of fixed height
     N7Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                when {
-                    !access -> Text(stringResource(R.string.now_no_access), style = N7Type.BodyS, color = N7Colors.InkMuted)
-                    track == null -> Text(stringResource(R.string.now_nothing), style = N7Type.BodyS, color = N7Colors.InkMuted)
-                    else -> {
-                        // one line each, whatever the song: the card keeps its height from song to song
-                        Text(track.title, style = N7Type.Body, color = N7Colors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val lyrics = if (state.lyricsFor?.key == track.key) state.lyrics else null
-                        val status = when (lyrics) {
-                            null -> R.string.lyrics_loading
-                            is Lyrics.Synced -> if (lyrics.wordSync) R.string.lyrics_words else R.string.lyrics_lines
-                            else -> R.string.lyrics_none
-                        }
-                        val sub = listOf(track.artist, stringResource(status)).filter { it.isNotBlank() }.joinToString(" · ")
-                        Text(sub, style = N7Type.BodyS, color = N7Colors.InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (track == null) {
+                Text(stringResource(R.string.now_nothing), style = N7Type.BodyS, color = N7Colors.InkMuted)
+            } else {
+                Text(track.title, style = N7Type.Body, color = N7Colors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (track.artist.isNotBlank()) Text(track.artist, style = N7Type.BodyS, color = N7Colors.InkMuted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                PlayerControls(playback, compact = true, modifier = Modifier.padding(top = 6.dp))
             }
-            if (access && playback != null) PlayerControls(playback, compact = true, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }
@@ -430,7 +386,7 @@ private fun ClipButton(onClick: () -> Unit) {
 
 /** [value], but a null only once it has stayed null for [ms]. */
 @Composable
-private fun <T : Any> heldFor(value: T?, ms: Long): T? {
+internal fun <T : Any> heldFor(value: T?, ms: Long): T? {
     var shown by remember { mutableStateOf(value) }
     LaunchedEffect(value) {
         if (value == null) delay(ms)

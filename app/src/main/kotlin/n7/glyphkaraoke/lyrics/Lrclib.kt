@@ -92,24 +92,26 @@ class Lrclib(private val dir: File, private val userAgent: String) {
         return File(aheadDir, "$h.json")
     }
 
-    suspend fun lyricsFor(track: TrackInfo): Lyrics = withContext(Dispatchers.IO) {
+    suspend fun lyricsFor(track: TrackInfo, refresh: Boolean = false): Lyrics = withContext(Dispatchers.IO) {
         lock.withLock {
-            readCache(track)?.let { return@withLock it }
+            if (!refresh) readCache(track)?.let { return@withLock it }
             val record = try {
-                fetch(track)
+                fetch(track, refresh)
             } catch (e: IOException) {
-                return@withLock Lyrics.NotFound // offline: not cached, try again next time
+                return@withLock Lyrics.Unavailable
+            } catch (_: org.json.JSONException) {
+                return@withLock Lyrics.Unavailable
             }
             writeCache(track, record)
             record?.toLyrics() ?: Lyrics.NotFound
         }
     }
 
-    private suspend fun fetch(track: TrackInfo): LrclibRecord? {
+    private suspend fun fetch(track: TrackInfo, refresh: Boolean): LrclibRecord? {
         val (artist, title) = LyricsFormats.query(track.title, track.artist)
         // looked up ahead while it waited in the queue: no request, either way
-        fromAhead(artist, title, track)?.let { return it }
-        if (aheadSaysNone(artist, title)) return null
+        if (!refresh) fromAhead(artist, title, track)?.let { return it }
+        if (!refresh && aheadSaysNone(artist, title)) return null
         val q = buildMap {
             put("track_name", title)
             put("artist_name", artist)
