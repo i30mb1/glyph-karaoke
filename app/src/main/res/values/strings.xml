@@ -191,7 +191,18 @@
     <string name="clip_sound">The video has no sound. In TikTok or Reels add this song from %1$s.</string>
     <string name="clip_failed">The phone could not make the video. Try again.</string>
     <string name="demo_label">DEMO · NO SOUND</string>
-    <string name="demo_word">Stars</string>
+    <string name="demo_previous">Previous story</string>
+    <string name="demo_next">Next story</string>
+    <string-array name="demo_words">
+        <item>Moon</item>
+        <item>Sea</item>
+        <item>Cat</item>
+        <item>Song</item>
+        <item>City</item>
+        <item>Rain</item>
+        <item>Stars</item>
+        <item>Love</item>
+    </string-array>
     <string name="lyrics_untimed">No timed lyrics</string>
     <string name="lyrics_unavailable">Search unavailable</string>
     <string name="choose_words">Choose lyrics</string>
@@ -205,5 +216,4 @@
     <string name="retry_words">Search again</string>
     <string name="reset_words">Use automatic search</string>
     <string name="use_words">Use these lyrics</string>
-    <string name="demo_love">Love</string>
 </resources>

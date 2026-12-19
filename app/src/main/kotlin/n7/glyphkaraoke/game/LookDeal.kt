@@ -87,7 +87,7 @@ internal object LookDeal {
         return mask
     }
 
-    private val stories = mapOf(
+    private val stories = CHORUS_LOOKS.groupBy({ it.pic }, { it.pv }) + mapOf(
         Pic.STAR to listOf(2, 1, 6), // telescope, constellation, star caught in a jar
         Pic.HEART to listOf(6, 4, 13), // Cupid's arrow, two hearts meet, heart-shaped fireworks
     )

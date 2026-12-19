@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,18 +49,22 @@ internal fun homeClock(): State<Long> {
     }
 }
 
-internal class DemoPlaylist(stars: String, love: String) {
-    private val songs = listOf(ChorusDemo(stars), ChorusDemo(love))
+internal class DemoPlaylist(words: List<String>) {
+    private val songs = words.map(::ChorusDemo)
 
-    fun frame(time: Long) = songs[((time / ChorusDemo.LENGTH) % songs.size).toInt()].frame(time)
+    fun frame(time: Long) = songs[index(time)].frame(time)
+
+    fun skip(time: Long, direction: Int): Long =
+        Math.floorMod(index(time) + direction, songs.size) * ChorusDemo.LENGTH
+
+    private fun index(time: Long) = ((time / ChorusDemo.LENGTH) % songs.size).toInt()
 }
 
 @Composable
 internal fun rememberDemo(): DemoPlaylist? {
-    val stars = stringResource(R.string.demo_word)
-    val love = stringResource(R.string.demo_love)
-    return produceState<DemoPlaylist?>(null, stars, love) {
-        value = withContext(Dispatchers.Default) { DemoPlaylist(stars, love) }
+    val words = stringArrayResource(R.array.demo_words).toList()
+    return produceState<DemoPlaylist?>(null, words) {
+        value = withContext(Dispatchers.Default) { DemoPlaylist(words) }
     }.value
 }
 
@@ -73,21 +79,33 @@ internal fun DemoStage(demo: DemoPlaylist?) {
         LaunchedEffect(owner, demo, playing, visible) {
             if (demo == null || !playing || !visible) return@LaunchedEffect
             owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                val start = SystemClock.elapsedRealtime() - time
+                var last = SystemClock.elapsedRealtime()
                 while (true) {
-                    time = SystemClock.elapsedRealtime() - start
                     delay(50)
+                    val now = SystemClock.elapsedRealtime()
+                    time += now - last
+                    last = now
                 }
             }
         }
         val action = stringResource(if (playing) R.string.control_pause else R.string.control_play)
-        Column(Modifier.clickable(role = Role.Button, onClickLabel = action) { playing = !playing },
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            GlyphMatrix(demo?.let { cells(it.frame(time)) }.orEmpty(), Modifier.size(208.dp))
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+        val toggle = { playing = !playing }
+        GlyphMatrix(demo?.let { cells(it.frame(time)) }.orEmpty(),
+            Modifier.size(208.dp).clickable(role = Role.Button, onClickLabel = action, onClick = toggle))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(enabled = demo != null, onClick = { time = demo?.skip(time, -1) ?: time }) {
+                Icon(painterResource(R.drawable.ic_prev), stringResource(R.string.demo_previous),
+                    Modifier.size(18.dp), tint = N7Colors.Ink)
+            }
+            Row(Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = toggle)
+                .heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SampleIcon(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
                 Text(stringResource(R.string.demo_label), style = N7Type.Label, color = N7Colors.InkMuted)
+            }
+            IconButton(enabled = demo != null, onClick = { time = demo?.skip(time, 1) ?: time }) {
+                Icon(painterResource(R.drawable.ic_next), stringResource(R.string.demo_next),
+                    Modifier.size(18.dp), tint = N7Colors.Ink)
             }
         }
     }

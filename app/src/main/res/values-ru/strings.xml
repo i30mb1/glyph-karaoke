@@ -188,7 +188,18 @@
     <string name="clip_sound">В видео нет звука. В TikTok или Reels добавь эту песню с %1$s.</string>
     <string name="clip_failed">Телефон не смог сделать видео. Попробуй ещё раз.</string>
     <string name="demo_label">ДЕМО · БЕЗ ЗВУКА</string>
-    <string name="demo_word">Звёзды</string>
+    <string name="demo_previous">Предыдущий сюжет</string>
+    <string name="demo_next">Следующий сюжет</string>
+    <string-array name="demo_words">
+        <item>Луна</item>
+        <item>Море</item>
+        <item>Кот</item>
+        <item>Песня</item>
+        <item>Город</item>
+        <item>Дождь</item>
+        <item>Звёзды</item>
+        <item>Люблю</item>
+    </string-array>
     <string name="lyrics_untimed">Нет разметки по времени</string>
     <string name="lyrics_unavailable">Поиск недоступен</string>
     <string name="choose_words">Выбрать текст</string>
@@ -202,5 +213,4 @@
     <string name="retry_words">Повторить поиск</string>
     <string name="reset_words">Вернуть автопоиск</string>
     <string name="use_words">Использовать текст</string>
-    <string name="demo_love">Люблю</string>
 </resources>

@@ -29,6 +29,7 @@ import n7.glyphkaraoke.game.Pic
 import n7.glyphkaraoke.game.PlayerState
 import n7.glyphkaraoke.game.Song
 import n7.glyphkaraoke.game.SongOptions
+import n7.glyphkaraoke.game.ChorusDemo
 import n7.glyphkaraoke.game.SongSource
 import n7.glyphkaraoke.game.ToyMode
 import n7.glyphkaraoke.game.Trick
@@ -86,14 +87,19 @@ class AtlasExport {
 
     private fun clips(): List<Clip> = buildList {
         addAll(toy())
-        val demo = n7.glyphkaraoke.game.ChorusDemo("Звёзды")
-        add(Clip("star_story", "toy", "Три припева — одна история",
-            "Демо до подключения плеера. Телескоп находит звёзды, вспыхивает созвездие, одна звезда попадает в банку.",
-            (0L until n7.glyphkaraoke.game.ChorusDemo.LENGTH step STEP).map(demo::frame)))
-        val heart = n7.glyphkaraoke.game.ChorusDemo("Люблю")
-        add(Clip("heart_story", "toy", "Три припева — два сердца",
-            "Демо до подключения плеера. Стрела Амура зажигает сердце, два сердца встречаются, вспыхивает салют.",
-            (0L until n7.glyphkaraoke.game.ChorusDemo.LENGTH step STEP).map(heart::frame)))
+        fun story(id: String, word: String, title: String, caption: String) {
+            val demo = ChorusDemo(word)
+            add(Clip("${id}_story", "toy", "Три припева — $title", caption,
+                (0L until ChorusDemo.LENGTH step STEP).map(demo::frame)))
+        }
+        story("star", "Звёзды", "одна история", "Демо до подключения плеера. Телескоп находит звёзды, вспыхивает созвездие, одна звезда попадает в банку.")
+        story("heart", "Люблю", "два сердца", "Демо до подключения плеера. Стрела Амура зажигает сердце, два сердца встречаются, вспыхивает салют.")
+        story("moon", "Луна", "лунная экспедиция", "Старт ракеты, месяц в забрале космонавта, флаг на Луне.")
+        story("sea", "Море", "поиски клада", "Перископ поворачивается, подлодка освещает дно, открывается сундук.")
+        story("cat", "Кот", "рыбалка", "Кот замечает рыбку, опускает в воду лапу и ловит один пузырь.")
+        story("note", "Песня", "путь звука", "Со сцены в колонку, из колонки в наушники.")
+        story("city", "Город", "вечер в парке", "Билет на аттракцион, колесо обозрения, салют над крышами.")
+        story("rain", "Дождь", "после грозы", "Сверкает молния, лягушка прыгает на кувшинку, над холмами встаёт радуга.")
         addAll(words())
         addAll(rhythm())
         addAll(grooves())
@@ -673,7 +679,7 @@ class AtlasExport {
             FIRE_TREE_LOOKS_RU, FRIEND_PAIN_LOOKS_RU, ROAD_MONEY_LOOKS_RU, WORLD_DANCE_LOOKS_RU,
             NAME_ROOM_LOOKS_RU, FLOWER_SEA_LOOKS_RU, LIPS_KISS_LOOKS_RU, GHOST_MOM_LOOKS_RU, CITY_RING_LOOKS_RU,
             LIFE_AGAIN_LOOKS_RU, BEST_STRONG_LOOKS_RU, TOGETHER_BYE_LOOKS_RU, LIE_FEAR_LOOKS_RU, TRUTH_LOOKS_RU, BEAUTY_WATER_LOOKS_RU,
-            PARTY_GAME_LOOKS_RU, GIRL_BOY_LOOKS_RU, CAT_COFFEE_LOOKS_RU, SKY_CAMERA_LOOKS_RU)
+            PARTY_GAME_LOOKS_RU, GIRL_BOY_LOOKS_RU, CAT_COFFEE_LOOKS_RU, SKY_CAMERA_LOOKS_RU, CHORUS_LOOKS_RU)
             .flatMap { it.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.flatten() }
 
         val MANNER_RU = mapOf(
