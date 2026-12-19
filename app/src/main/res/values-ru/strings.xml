@@ -2,11 +2,11 @@
     <string name="tagline">Текст песни на Glyph Matrix</string>
     <string name="toy_summary">Слова играющей песни в такт, с картинками на главных словах.</string>
 
-    <string name="access_title">Шаг 1. Покажи приложению, что играет</string>
-    <string name="access_text">Дай доступ к уведомлениям: так приложение видит название песни и где она сейчас. Текст уведомлений не читается.</string>
-    <string name="access_button">Дать доступ</string>
+    <string name="access_title">Пой вместе с точками</string>
+    <string name="access_text">Доступ к уведомлениям нужен для названия песни и позиции в ней. Текст уведомлений приложение не читает.</string>
+    <string name="access_button">Подключить плеер</string>
 
-    <string name="setup_title">Шаг 2. Включи игрушку</string>
+    <string name="setup_title">Включи Glyph-игрушку</string>
     <string name="setup_text">Без этого игрушки не будет видно на задней панели. Добавь Glyph Karaoke в Glyph-игрушки.</string>
     <string name="setup_button">Включить</string>
 
@@ -22,8 +22,8 @@
     <string name="now_nothing">Ничего не играет. Включи песню в любом плеере.</string>
     <string name="now_no_access">Дай доступ к уведомлениям, чтобы видеть песню.</string>
     <string name="lyrics_loading">Ищу слова…</string>
-    <string name="lyrics_words">Слова найдены, по словам</string>
-    <string name="lyrics_lines">Слова найдены, по строкам</string>
+    <string name="lyrics_words">По словам</string>
+    <string name="lyrics_lines">По строкам</string>
     <string name="widget_name">Караоке</string>
     <string name="widget_description">Слова играющей песни, слово за словом, с анимациями Glyph</string>
     <string name="widget_matrix">Пауза или play</string>
@@ -187,4 +187,20 @@
     <string name="clip_best">Лучшее место</string>
     <string name="clip_sound">В видео нет звука. В TikTok или Reels добавь эту песню с %1$s.</string>
     <string name="clip_failed">Телефон не смог сделать видео. Попробуй ещё раз.</string>
+    <string name="demo_label">ДЕМО · БЕЗ ЗВУКА</string>
+    <string name="demo_word">Звёзды</string>
+    <string name="lyrics_untimed">Нет разметки по времени</string>
+    <string name="lyrics_unavailable">Поиск недоступен</string>
+    <string name="choose_words">Выбрать текст</string>
+    <string name="file_error">Не удалось прочитать файл. Выбери LRC с метками времени в UTF-8 до 256 КБ.</string>
+    <string name="track_changed">Песня сменилась. Выбери файл заново.</string>
+    <string name="file_busy">Читаю…</string>
+    <string name="file_hint">Выбери LRC с метками времени. Копия останется на телефоне только для этой песни.</string>
+    <string name="local_words">Играет твой LRC. При возврате к автопоиску локальная копия удалится.</string>
+    <string name="confirm_words">Сохранить этот текст для песни?</string>
+    <string name="pick_file">Выбрать файл LRC</string>
+    <string name="retry_words">Повторить поиск</string>
+    <string name="reset_words">Вернуть автопоиск</string>
+    <string name="use_words">Использовать текст</string>
+    <string name="demo_love">Люблю</string>
 </resources>

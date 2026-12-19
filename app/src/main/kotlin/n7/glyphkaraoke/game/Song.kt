@@ -338,7 +338,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             if (last.pic == Pic.HEART && items.any { it.trick == Trick.CRACK }) last.pic = Pic.BROKEN
         }
         // a picture's looks: by the line's hint, the chorus or what has not been shown yet; the prototype's in turn
-        val shownAfter = if (opt.ownWords && opt.dealLooks) LookDeal.deal(lineItems, opt.shown) else {
+        val shownAfter = if (opt.ownWords && opt.dealLooks) LookDeal.deal(lineItems, opt.shown, end) else {
             val seen = HashMap<Pic, Int>()
             for (items in lineItems) for (item in items) {
                 val p = item.pic ?: continue

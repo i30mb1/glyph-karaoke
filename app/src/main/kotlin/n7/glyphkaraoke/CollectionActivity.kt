@@ -305,7 +305,7 @@ private fun MiniPic(pic: Pic, found: Found, size: Dp) {
 /** The first look of [pic] that was seen: the one its still shows. */
 private fun firstLook(pic: Pic, found: Found): Int = (0 until FoundPics.looks(pic)).firstOrNull { found.looks and (1 shl it) != 0 } ?: 0
 
-private fun cells(frame: FloatArray): List<Cell> = buildList {
+internal fun cells(frame: FloatArray): List<Cell> = buildList {
     for (i in frame.indices) if (frame[i] > 0f) add(Cell(i % 25, i / 25, frame[i].coerceIn(0.12f, 1f)))
 }
 

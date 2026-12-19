@@ -293,7 +293,8 @@ private data class Shown(val text: String, val isLine: Boolean)
 
 /** A line lit up to [sung] characters: the light glides there from where it was, the letter at its edge half lit. */
 @Composable
-private fun SungLine(text: String, sung: Int, align: TextAlign) {
+internal fun SungLine(text: String, sung: Int, align: TextAlign, style: androidx.compose.ui.text.TextStyle = MAIN,
+    maxLines: Int = MAIN_LINES) {
     val lit by animateFloatAsState(sung.toFloat(), tween(SWEEP_MS, easing = LinearEasing), label = "sung")
     val n = lit.toInt().coerceIn(0, text.length)
     val edge = (lit - n).coerceIn(0f, 1f)
@@ -304,7 +305,7 @@ private fun SungLine(text: String, sung: Int, align: TextAlign) {
             withStyle(SpanStyle(color = UNSUNG)) { append(text.substring(n + 1)) }
         }
     }
-    Text(s, style = MAIN, maxLines = MAIN_LINES, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth())
+    Text(s, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth())
 }
 
 private val MAIN = N7Type.Headline.copy(fontSize = 30.sp, lineHeight = 38.sp)
@@ -315,7 +316,7 @@ private const val ENTER_DELAY_MS = 100
 private const val LEAVE_MS = 160
 
 /** The light and a new line set off this much before their time: they take it to arrive, and were late for the voice (16.12.2026). */
-private const val LEAD_MS = 200
+internal const val LEAD_MS = 200
 
 /** How long the light takes to reach a word just started: about a short word sung. */
 private const val SWEEP_MS = 160

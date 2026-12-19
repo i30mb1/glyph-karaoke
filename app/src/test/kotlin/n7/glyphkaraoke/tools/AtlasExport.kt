@@ -86,6 +86,14 @@ class AtlasExport {
 
     private fun clips(): List<Clip> = buildList {
         addAll(toy())
+        val demo = n7.glyphkaraoke.game.ChorusDemo("Звёзды")
+        add(Clip("star_story", "toy", "Три припева — одна история",
+            "Демо до подключения плеера. Телескоп находит звёзды, вспыхивает созвездие, одна звезда попадает в банку.",
+            (0L until n7.glyphkaraoke.game.ChorusDemo.LENGTH step STEP).map(demo::frame)))
+        val heart = n7.glyphkaraoke.game.ChorusDemo("Люблю")
+        add(Clip("heart_story", "toy", "Три припева — два сердца",
+            "Демо до подключения плеера. Стрела Амура зажигает сердце, два сердца встречаются, вспыхивает салют.",
+            (0L until n7.glyphkaraoke.game.ChorusDemo.LENGTH step STEP).map(heart::frame)))
         addAll(words())
         addAll(rhythm())
         addAll(grooves())

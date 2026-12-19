@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import n7.glyphkaraoke.BuildConfig
 import n7.glyphkaraoke.game.Cover
 import n7.glyphkaraoke.lyrics.Cjk
+import n7.glyphkaraoke.lyrics.LocalLyrics
 import n7.glyphkaraoke.lyrics.Lrclib
 import n7.glyphkaraoke.lyrics.Lyrics
 import n7.glyphkaraoke.lyrics.MoreLyrics
@@ -44,8 +45,9 @@ object Karaoke {
     private var fetch: Job? = null
     private var ahead: Job? = null
     private var lrclib: Lrclib? = null
+    private lateinit var local: LocalLyrics
     private var more: MoreLyrics? = null
-    private const val MAX_SONG_MS = 15 * 60_000L
+    internal const val MAX_SONG_MS = 15 * 60_000L
     private const val TAG = "Karaoke"
 
     fun start(context: Context) {
@@ -54,6 +56,7 @@ object Karaoke {
         if (users > 1) return
         val app = context.applicationContext
         val ua = "GlyphKaraoke/${BuildConfig.VERSION_NAME} (https://github.com/i30mb1/glyph-karaoke)"
+        local = LocalLyrics(File(app.noBackupFilesDir, "local_lyrics"))
         lrclib = Lrclib(File(app.filesDir, "lyrics"), ua)
         more = MoreLyrics(File(app.filesDir, "lyrics_more"), ua)
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -105,34 +108,47 @@ object Karaoke {
         _state.value = _state.value.copy(lyricsFor = track, lyrics = null)
         if (track == null) return
         val client = lrclib ?: return
-        // podcasts, audiobooks and hour-long mixes: no song words to look for
-        if (track.durationMs > MAX_SONG_MS) { _state.value = _state.value.copy(lyrics = Lyrics.NotFound); return }
         launchFetch(track, client)
     }
 
-    /** Looks again for the words of the playing track (a music folder was just chosen). */
-    fun retry() {
-        val track = _state.value.lyricsFor ?: return
-        if (_state.value.lyrics is Lyrics.Synced) return
+    /** A manual retry bypasses both the negative cache and prefetch results. */
+    fun retry(key: String) {
+        val track = _state.value.playback?.track?.takeIf { it.key == key } ?: return
+        if (_state.value.lyrics == null || _state.value.lyrics is Lyrics.Synced || track.durationMs > MAX_SONG_MS) return
         val client = lrclib ?: return
-        launchFetch(track, client)
+        _state.value = _state.value.copy(lyrics = null)
+        launchFetch(track, client, refresh = true)
     }
 
-    private fun launchFetch(track: TrackInfo, client: Lrclib) {
+    /** A track may change while the system picker or confirmation is open. */
+    internal suspend fun choose(key: String, choice: LocalLyrics.Choice?): Boolean {
+        if (_state.value.playback?.track?.key != key || (choice != null && choice.key != key)) return false
+        withContext(Dispatchers.IO) {
+            if (choice == null) local.remove(key) else local.save(choice)
+        }
+        if (_state.value.playback?.track?.key == key) onTrack(_state.value.playback?.track)
+        return true
+    }
+
+    private fun launchFetch(track: TrackInfo, client: Lrclib, refresh: Boolean = false) {
         fetch?.cancel()
         fetch = scope?.launch {
+            val saved = withContext(Dispatchers.IO) { local.read(track) }
+            if (saved != null || track.durationMs > MAX_SONG_MS) {
+                _state.value = _state.value.copy(lyrics = saved?.let(Cjk::latin) ?: Lyrics.NotFound)
+                return@launch
+            }
             val t0 = android.os.SystemClock.elapsedRealtime()
-            var lyrics = client.lyricsFor(track)
+            var lyrics = client.lyricsFor(track, refresh)
             if (BuildConfig.DEBUG) Log.d(TAG, "words of ${track.artist} — ${track.title} in ${android.os.SystemClock.elapsedRealtime() - t0} ms: ${lyrics::class.simpleName}")
-            // LRCLIB has no timed words: the owner's own files, if a music folder is chosen
-            // nowhere of our own: NetEase
+            // No timed lines from LRCLIB: try the fallback.
             val first = lyrics
-            if (first !is Lyrics.Synced) more?.lyricsFor(track)?.let { lyrics = it }
+            if (first !is Lyrics.Synced) more?.lyricsFor(track, refresh)?.let { lyrics = it }
             else if (Cjk.japanese(first.lines)) {
                 // Japanese from LRCLIB: kanji the matrix cannot read. Its words at once, NetEase's romaji of the same song
                 // in their place when it has them
                 if (_state.value.lyricsFor?.key == track.key) _state.value = _state.value.copy(lyrics = first)
-                more?.lyricsFor(track)?.takeIf { Cjk.unspelled(it.lines) < Cjk.unspelled(first.lines) }?.let { lyrics = it }
+                more?.lyricsFor(track, refresh)?.takeIf { Cjk.unspelled(it.lines) < Cjk.unspelled(first.lines) }?.let { lyrics = it }
             }
             if (BuildConfig.DEBUG) Log.d(TAG, "words in all: ${android.os.SystemClock.elapsedRealtime() - t0} ms, ${(lyrics as? Lyrics.Synced)?.source ?: lyrics::class.simpleName}")
             // Chinese in pinyin

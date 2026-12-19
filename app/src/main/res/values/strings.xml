@@ -5,11 +5,11 @@
     <string name="tagline">Song lyrics on the Glyph Matrix</string>
     <string name="toy_summary">Words of the playing song, in time, with a picture on the big words.</string>
 
-    <string name="access_title">Step 1. Let the app see what plays</string>
-    <string name="access_text">Allow notification access: only so the app sees the song name and its position. Notifications themselves are never read.</string>
-    <string name="access_button">Allow access</string>
+    <string name="access_title">Sing along with the dots</string>
+    <string name="access_text">Allow notification access to see the song and its position. Notification text is never read.</string>
+    <string name="access_button">Connect player</string>
 
-    <string name="setup_title">Step 2. Turn on the toy</string>
+    <string name="setup_title">Turn on the Glyph Toy</string>
     <string name="setup_text">Without it the toy will not show up on the back of your phone. Add Glyph Karaoke to your Glyph Toys.</string>
     <string name="setup_button">Turn on</string>
 
@@ -25,8 +25,8 @@
     <string name="now_nothing">Nothing plays. Turn on a song in any player.</string>
     <string name="now_no_access">Allow notification access to see the song.</string>
     <string name="lyrics_loading">Looking for the words…</string>
-    <string name="lyrics_words">Words found, word by word</string>
-    <string name="lyrics_lines">Words found, line by line</string>
+    <string name="lyrics_words">Word sync</string>
+    <string name="lyrics_lines">Line sync</string>
     <string name="widget_name">Karaoke</string>
     <string name="widget_description">The words of the song playing, word by word, with the Glyph animations</string>
     <string name="widget_matrix">Play or pause</string>
@@ -190,4 +190,20 @@
     <string name="clip_best">The best part</string>
     <string name="clip_sound">The video has no sound. In TikTok or Reels add this song from %1$s.</string>
     <string name="clip_failed">The phone could not make the video. Try again.</string>
+    <string name="demo_label">DEMO · NO SOUND</string>
+    <string name="demo_word">Stars</string>
+    <string name="lyrics_untimed">No timed lyrics</string>
+    <string name="lyrics_unavailable">Search unavailable</string>
+    <string name="choose_words">Choose lyrics</string>
+    <string name="file_error">Could not load the file. Choose a UTF-8 LRC with timestamps, up to 256 KB.</string>
+    <string name="track_changed">The song changed. Select the file again.</string>
+    <string name="file_busy">Reading…</string>
+    <string name="file_hint">Choose a timed LRC file. A private copy will be saved on this device for this song only.</string>
+    <string name="local_words">Using your LRC. Switching back to automatic search removes the private copy.</string>
+    <string name="confirm_words">Use these lyrics for this song?</string>
+    <string name="pick_file">Choose LRC file</string>
+    <string name="retry_words">Search again</string>
+    <string name="reset_words">Use automatic search</string>
+    <string name="use_words">Use these lyrics</string>
+    <string name="demo_love">Love</string>
 </resources>
