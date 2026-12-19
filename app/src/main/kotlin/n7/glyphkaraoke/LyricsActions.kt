@@ -62,6 +62,7 @@ internal fun LyricsActions(track: TrackInfo?, lyrics: Lyrics?) {
     }
     // Opening Documents can stop the activity and briefly detach the player.
     // Keep the launcher registered and wait for the media session to return.
+    // The file stays selected until the dialog is answered: after a turn of the phone it is read again and the dialog comes back.
     var selected by rememberSaveable { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         selected = uri
@@ -78,7 +79,8 @@ internal fun LyricsActions(track: TrackInfo?, lyrics: Lyrics?) {
                 val parsed = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { LocalLyrics.parse(it, track) }
                 }
-                if (parsed == null) error(R.string.file_error) else choice = parsed
+                if (parsed != null) { choice = parsed; return@LaunchedEffect }
+                error(R.string.file_error)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -91,10 +93,15 @@ internal fun LyricsActions(track: TrackInfo?, lyrics: Lyrics?) {
         requested = null
     }
     if (track == null) return
-    fun apply(selection: LocalLyrics.Choice?) = work {
-        if (!Karaoke.choose(track.key, selection)) error(R.string.track_changed)
+    fun close() {
         menu = false
         choice = null
+        selected = null
+        requested = null
+    }
+    fun apply(selection: LocalLyrics.Choice?) = work {
+        if (!Karaoke.choose(track.key, selection)) error(R.string.track_changed)
+        close()
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,7 +113,7 @@ internal fun LyricsActions(track: TrackInfo?, lyrics: Lyrics?) {
     if (!menu && choice == null) return
     val preview = choice
     AlertDialog(
-        onDismissRequest = { menu = false; choice = null },
+        onDismissRequest = ::close,
         containerColor = N7Colors.Surface,
         title = { Text(track.title, style = N7Type.Title, color = N7Colors.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -135,7 +142,7 @@ internal fun LyricsActions(track: TrackInfo?, lyrics: Lyrics?) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { menu = false; choice = null }) {
+            TextButton(onClick = ::close) {
                 Text(stringResource(android.R.string.cancel), color = N7Colors.InkMuted)
             }
         },

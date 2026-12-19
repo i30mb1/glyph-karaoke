@@ -8,9 +8,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -74,8 +76,9 @@ internal fun DemoStage(demo: DemoPlaylist?) {
     Column(Modifier.fillMaxWidth().onVisibilityChanged(minFractionVisible = 0.01f) { visible = it },
         horizontalAlignment = Alignment.CenterHorizontally) {
         val owner = LocalLifecycleOwner.current
-        var time by remember { mutableLongStateOf(0L) }
-        var playing by remember { mutableStateOf(true) }
+        // turning or unfolding the phone goes on with the same story, paused if it was
+        var time by rememberSaveable { mutableLongStateOf(0L) }
+        var playing by rememberSaveable { mutableStateOf(true) }
         LaunchedEffect(owner, demo, playing, visible) {
             if (demo == null || !playing || !visible) return@LaunchedEffect
             owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -123,13 +126,13 @@ private fun KaraokeState.lineAt(now: Long, engine: KaraokeEngine): LineAt? {
 @Composable
 internal fun HomeLyrics(engine: KaraokeEngine, clock: State<Long>) {
     val state by Karaoke.state.collectAsState()
-    val track = state.playback?.track
+    // held as in the song's card: a player drops its session for a moment between songs
+    val track = heldFor(state.playback, 1500)?.track
     val lyrics = state.currentLyrics
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         LyricsActions(track, lyrics)
-        if (track != null && lyrics is Lyrics.Synced) {
-            LiveLines(state, engine, clock)
-        }
+        // also while the words are looked for or there are none: the player's buttons below stay where they are
+        if (track != null) LiveLines(state, engine, clock)
     }
 }
 
@@ -138,8 +141,9 @@ private fun LiveLines(state: KaraokeState, engine: KaraokeEngine, clock: State<L
     val line = state.lineAt(clock.value, engine)
     val text = line?.text.orEmpty()
     key(state.playback?.track?.key, text) {
-        // Keep the baseline stable on a wrapped line. During an instrumental the next cue stays visible.
-        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+        // Room for two lines at any font size. During an instrumental the next cue stays visible.
+        val room = with(LocalDensity.current) { (N7Type.Title.lineHeight * 2).toDp() }
+        Box(Modifier.fillMaxWidth().heightIn(min = room), contentAlignment = Alignment.Center) {
             if (line == null || text.isEmpty()) Text("♪", style = N7Type.Title, color = N7Colors.InkMuted)
             else SungLine(text, line.sung, TextAlign.Center, N7Type.Title, 2)
         }

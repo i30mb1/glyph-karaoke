@@ -4,7 +4,9 @@ package n7.glyphkaraoke.game
  * Which look of its picture ([PIC_LOOKS]) a word gets (owner, 15.12.2026: «ратировать правильно а не рандомно»). Before,
  * every song dealt the looks in turn from the first, so the first heart of every song was the same one. Now, in this order:
  * 1. a hint in the line: «половинка» puts the puzzle heart on «сердце», «ключ» the padlock, «овцы» the sheep on the moon ([HINTS]);
- * 2. three unhinted returns of a chorus can tell a story ([stories]); otherwise the chorus gets the loud looks, the verse the quiet ones ([LOUD]; only where the looks differ that much);
+ * 2. three unhinted returns of a chorus tell a story ([stories]), once in a round of the looks: while one of its scenes was
+ *    shown big lately, the song gets the usual looks instead (else every song with «люблю» in its chorus had the same three hearts);
+ *    otherwise the chorus gets the loud looks, the verse the quiet ones ([LOUD]; only where the looks differ that much);
  * 3. otherwise a look not shown yet, kept across songs ([LookShelf]): a new song goes on where the last one stopped, and all
  *    the looks come round before any comes again.
  * A hint works once a song: in a chorus it would bring the same look over and over.
@@ -40,6 +42,8 @@ internal object LookDeal {
         // own meaning. Allow one complete story per picture in the whole song.
         val story = mutableMapOf<Int, Int>()
         for ((pic, scenes) in stories) {
+            val told = (shown[pic] ?: 0) ushr MAX
+            if (scenes.any { told and (1 shl it) != 0 }) continue
             val repeats = pictures.indices.filter { pictures[it]?.let { p -> p.pic == pic && p.chorus } == true }
                 .groupBy { i -> lineItems[i].map { norm(it.raw) } }
                 .entries.firstOrNull { (words, indices) -> indices.size >= scenes.size && hints(pic, words, MAX).isEmpty() }
@@ -61,7 +65,8 @@ internal object LookDeal {
                 val taken = if (item === big) large else small
                 // the looks to choose from; of the big ones the longest not seen comes first
                 val fresh = (0 until n).filter { taken and (1 shl it) == 0 && it != last }
-                    .let { l -> if (item === big) l.sortedBy { before.lastIndexOf(it) } else l }
+                    // a story's scenes wait for a chorus that can tell it whole
+                    .let { l -> if (item === big) l.sortedWith(compareBy({ before.lastIndexOf(it) }, { it in stories[p].orEmpty() })) else l }
                 val hinted = hints(p, words, n).filter { it != last }
                 val loud = LOUD[p]
                 val new = fresh.filter { small and (1 shl it) == 0 } // not seen at all yet, small or big

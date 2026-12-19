@@ -2,6 +2,8 @@ package n7.glyphkaraoke.lyrics
 
 import java.io.File
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /** Only a private UTF-8 copy for the chosen track. Never store a provider URI or a permission. */
@@ -22,7 +24,8 @@ internal class LocalLyrics(private val dir: File) {
         val tmp = File.createTempFile("import", ".tmp", dir)
         try {
             tmp.writeText(choice.text)
-            check(tmp.renameTo(file(choice.key)))
+            // not File.renameTo: on Windows, where the tests run, it does not replace a file
+            Files.move(tmp.toPath(), file(choice.key).toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
             tmp.delete()
         }

@@ -26,6 +26,25 @@ class ChorusDemoTest {
         assertEquals(7, pictures("Ключ от сердца", 0, 12000, 24000, pic = Pic.HEART).first())
     }
 
+    /** The same word in the chorus of song after song: the story comes round, the other looks come in between. */
+    @Test fun aStoryComesOnceInARound() {
+        for ((word, pic) in listOf("Люблю" to Pic.HEART, "Звёзды" to Pic.STAR, "Луна" to Pic.MOON, "Дождь" to Pic.RAIN, "Кот" to Pic.CAT)) {
+            var shown = emptyMap<Pic, Int>()
+            val songs = List(24) {
+                val lines = List(3) { i -> LyricLine(i * 12_000L, i * 12_000L + 1300, word) }
+                val song = Song.build(SongSource("", "", 29_000, lines), SongOptions(shown = shown))
+                shown = song.shownAfter
+                song.fx.filter { it.pic == pic }.map { it.pv }
+            }
+            val story = songs.first()
+            val told = songs.indices.filter { songs[it] == story }
+            println("story of $word: songs $told of $songs")
+            assertTrue("$word: told only in songs $told", told.size >= 3)
+            assertTrue("$word: told again at once, songs $told", told.zipWithNext().all { (a, b) -> b - a >= PIC_LOOKS.getValue(pic) / 4 })
+            assertEquals("$word: looks never shown", PIC_LOOKS[pic], songs.flatten().distinct().size)
+        }
+    }
+
     private val newStories = mapOf(
         Pic.MOON to listOf("Луна", "Moon"), Pic.SEA to listOf("Море", "Sea"),
         Pic.CAT to listOf("Кот", "Cat"), Pic.NOTE to listOf("Песня", "Song"),

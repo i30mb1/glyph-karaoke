@@ -57,6 +57,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -170,6 +171,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
     val feeder = remember { EngineFeeder(context, engine) }
     val clock = homeClock()
     val demo = rememberDemo()
+    val widgetTab = rememberSaveable { mutableIntStateOf(0) }
     // one connection to Play for the coffee button in the corner and for the board of animations
     val supporter = rememberSupporter()
     val owned by supporter.owned.collectAsState()
@@ -267,7 +269,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                     val right: @Composable ColumnScope.() -> Unit = {
                         if (widgets.isRequestPinAppWidgetSupported) {
                             WidgetsCard(
-                                engine = engine, access = access, placed = placed, demo = demo, clock = clock,
+                                engine = engine, access = access, placed = placed, demo = demo, clock = clock, tab = widgetTab,
                                 onAdd = { kind -> widgets.requestPinAppWidget(ComponentName(context, kind), null, null) },
                             )
                         }
@@ -290,14 +292,14 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
                             )
                         }
                     }
-                    if (wide) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp), content = left)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp), content = right)
+                    // left is called from one place, wide or not: what it saves (the demo, a lyrics file being picked) is found by its
+                    // place in the tree, and would be lost on turning or unfolding the phone
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            left()
+                            if (!wide) right()
                         }
-                    } else {
-                        left()
-                        right()
+                        if (wide) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp), content = right)
                     }
                     MoreFromN7(Modifier.fillMaxWidth())
                     SignatureLabel(Modifier.align(Alignment.CenterHorizontally))
@@ -310,7 +312,7 @@ private fun MainScreen(toyOpenedBefore: Boolean, onOpenGlyphToys: () -> Unit, on
 /** The three widgets, each put on the home screen from here: the launcher asks where. */
 @Composable
 private fun WidgetsCard(engine: KaraokeEngine, access: Boolean, demo: DemoPlaylist?,
-    clock: State<Long>, placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
+    clock: State<Long>, tab: MutableIntState, placed: Set<Class<*>>, onAdd: (Class<*>) -> Unit) {
     val kinds = listOf(
         Triple(KaraokeWidget::class.java, R.string.widget_kind_full, R.string.widget_kind_full_text),
         Triple(MatrixWidget::class.java, R.string.widget_kind_matrix, R.string.widget_kind_matrix_text),
@@ -319,7 +321,7 @@ private fun WidgetsCard(engine: KaraokeEngine, access: Boolean, demo: DemoPlayli
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.widgets_title))
-            var selected by rememberSaveable { mutableIntStateOf(0) }
+            var selected by tab
             val (kind, name, text) = kinds[selected]
             WidgetSample(kind, engine, access, demo, clock)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -384,7 +386,7 @@ private fun ClipButton(onClick: () -> Unit) {
 
 /** [value], but a null only once it has stayed null for [ms]. */
 @Composable
-private fun <T : Any> heldFor(value: T?, ms: Long): T? {
+internal fun <T : Any> heldFor(value: T?, ms: Long): T? {
     var shown by remember { mutableStateOf(value) }
     LaunchedEffect(value) {
         if (value == null) delay(ms)
