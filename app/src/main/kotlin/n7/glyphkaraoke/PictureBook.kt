@@ -18,6 +18,18 @@ object PictureBook {
     private const val FILE = "pictures"
     private const val LOOKS = "looks"
 
+    private const val SHOW = "show_discoveries"
+    private val awards = MutableStateFlow<Set<String>>(emptySet())
+    val discoveries = awards.asStateFlow()
+
+    fun discover(context: Context, id: String) = synchronized(this) {
+        open(context)
+        if (id !in awards.value) {
+            awards.value = awards.value + id
+            prefs(context).edit { putStringSet(SHOW, awards.value) }
+        }
+    }
+
     private var book: FoundPics? = null
     private var looks: n7.glyphkaraoke.game.LookShelf? = null
 
@@ -54,6 +66,7 @@ object PictureBook {
     private fun open(context: Context): FoundPics {
         book?.let { return it }
         val p = prefs(context)
+        awards.value = p.getStringSet(SHOW, null).orEmpty().toSet()
         val map = HashMap<Pic, Found>()
         for (pic in Pic.entries) p.getString(pic.name, null)?.let(Found::decode)?.let { map[pic] = it }
         return FoundPics(map).also { book = it; _found.value = map }

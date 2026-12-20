@@ -51,8 +51,8 @@ internal fun homeClock(): State<Long> {
     }
 }
 
-internal class DemoPlaylist(words: List<String>) {
-    private val songs = words.map(::ChorusDemo)
+internal class DemoPlaylist(words: List<String>, show: n7.glyphkaraoke.game.ShowOptions? = null) {
+    private val songs = words.map { ChorusDemo(it, show) }
 
     fun frame(time: Long) = songs[index(time)].frame(time)
 

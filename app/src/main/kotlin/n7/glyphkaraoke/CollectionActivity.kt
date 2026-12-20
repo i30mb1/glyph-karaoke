@@ -135,6 +135,7 @@ private fun CollectionScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Header(found.size, onBack) }
+                item(span = { GridItemSpan(maxLineSpan) }) { ShowAwards() }
                 items(order, key = { it.name }) { pic ->
                     val f = found[pic]
                     PicTile(pic, f, playing = playing == pic.name, taps = taps) {

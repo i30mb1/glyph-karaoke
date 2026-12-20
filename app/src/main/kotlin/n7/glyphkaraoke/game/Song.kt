@@ -39,6 +39,7 @@ data class SongOptions(
     val shown: Map<Pic, Int> = emptyMap(),
     /** False: a picture's looks simply in turn, the first one first (the atlas shows each look so). */
     val dealLooks: Boolean = true,
+    val show: ShowOptions? = null,
 )
 
 /**
@@ -112,6 +113,9 @@ internal class Item(
 
     /** Which look of its picture ([PIC_LOOKS]): the song shows them in turn. */
     var pv = 0
+    var pair: PairScene? = null
+    var conclusion = false
+    var bonus = false
 }
 
 internal enum class FxType { PICT, BURST, TITLE, INTER, COUNT, REST, COVER }
@@ -125,7 +129,8 @@ internal class Fx(val type: FxType, val s: Long, val e: Long, val pic: Pic? = nu
     /** BURST: the next words come straight after it. */
     val toWords: Boolean = false,
     /** PICT: how the picture is shown ([MannerDeal]). */
-    val manner: Manner = Manner.PLAIN)
+    val manner: Manner = Manner.PLAIN,
+    val cue: ShowCue? = null)
 
 /** A song ready to draw: every word with its time and look, and the effects in the pauses. Build once per track. */
 class Song internal constructor(
@@ -258,7 +263,8 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
                 val d = Words.display(raw)
                 if (d.s.isNotEmpty()) {
                     val a = Words.accentOf(raw, l.text, opt.ownWords)
-                    items += Item(raw, d.s, d.q, d.ex, adlib, s, e, a.pic, a.wave, a.trick, li, (cnt[lineKey(l.text)] ?: 0) > 1).also { item ->
+                    val pic = if (opt.show != null && opt.ownWords) ShowWords.picture(raw, a.pic, opt.show.aliases) else a.pic
+                    items += Item(raw, d.s, d.q, d.ex, adlib, s, e, pic, a.wave, a.trick, li, (cnt[lineKey(l.text)] ?: 0) > 1).also { item ->
                         item.dots = d.dots
                         item.stut = st.second
                         item.caps = !lineCaps && raw.split(' ').all(Words::isCaps)
@@ -338,7 +344,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             if (last.pic == Pic.HEART && items.any { it.trick == Trick.CRACK }) last.pic = Pic.BROKEN
         }
         // a picture's looks: by the line's hint, the chorus or what has not been shown yet; the prototype's in turn
-        val shownAfter = if (opt.ownWords && opt.dealLooks) LookDeal.deal(lineItems, opt.shown, end) else {
+        val shownAfter = if (opt.ownWords && opt.dealLooks) LookDeal.deal(lineItems, opt.shown, end, opt.show != null) else {
             val seen = HashMap<Pic, Int>()
             for (items in lineItems) for (item in items) {
                 val p = item.pic ?: continue
@@ -388,7 +394,7 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
         // a song has few wordless pauses: each song deals them in its own order and with its own looks (from its title), so
         // songs differ (in one fixed order every song showed the same runs: tennis, globe, radar, code...)
         val rot = song.title.sumOf { it.code }
-        val order = Inter.pool(opt.scenes).sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
+        val order = song.interludes().sortedBy { hash(rot * 7.0 + it.ordinal * 13) }
         var np = 0
         val looks = HashMap<Inter, Int>()
         fun pick(): Pair<Inter, Int> {
@@ -406,23 +412,30 @@ private class SongBuilder(private val src: SongSource, private val opt: SongOpti
             val b = g.b
             val l = g.after
             // a picture or a flash: on to the next words when no animation would follow it, else fading out over the animation
-            fun shot(type: FxType, pic: Pic?, burst: Inter?, max: Long, pv: Int = 0, manner: Manner = Manner.PLAIN) {
+            fun shot(type: FxType, pic: Pic?, burst: Inter?, max: Long, pv: Int = 0, manner: Manner = Manner.PLAIN, cue: ShowCue? = null) {
                 var d = min(b - a, max)
                 if (opt.noInterlude || b - a - d < Song.PAUSE_MIN) d = b - a
-                fx += Fx(type, a, a + d, pic = pic, inter = burst, pv = pv, toWords = a + d >= b, manner = manner)
+                fx += Fx(type, a, a + d, pic = pic, inter = burst, pv = pv, toWords = a + d >= b, manner = manner, cue = cue)
                 a = if (a + d < b) a + d - 150 else b
             }
             // the picture of the line: its last word that has one (not the one just shown, unless 10 s went by)
-            var pk: Pic? = null
-            var pv = 0
+            var selected: Item? = null
             g.line?.let { line ->
                 for (i in line.indices.reversed()) {
                     val c = line[i].pic
-                    if (c != null && (c != lastPic || a - lastPicAt > 10000)) { pk = c; pv = line[i].pv; break }
+                    if (c != null && (c != lastPic || a - lastPicAt > 10000)) { selected = line[i]; break }
                 }
             }
-            val pic = pk
-            if (pic != null && b - a >= 600) { lastPic = pic; lastPicAt = a; shot(FxType.PICT, pic, null, 1700L, pv, if (opt.ownWords && opt.dealLooks) MannerDeal.deal(song.title, shots++, pic, pv) else Manner.PLAIN) }
+            val chosen = selected
+            val pic = chosen?.pic
+            if (pic != null && b - a >= 600) {
+                lastPic = pic
+                lastPicAt = a
+                val cue = if (opt.show != null && opt.ownWords && l != null)
+                    ShowCue.create(l, chosen, rot, shots) else null
+                val manner = if (opt.ownWords && opt.dealLooks) MannerDeal.deal(song.title, shots++, pic, chosen.pv) else Manner.PLAIN
+                shot(FxType.PICT, pic, null, 1700L, chosen.pv, manner, cue)
+            }
             else if (l != null && l.chorus && b - a >= 600) shot(FxType.BURST, null, Song.BURSTS[(nb++) % Song.BURSTS.size], 700L)
             // the album cover opens the song when the words leave room; with too little left for anything after it, it stays
             // up to the words
@@ -545,7 +558,8 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
         var p: Item? = null
         for (i in items) { if (i.e <= t) p = i else break }
         val held = fx.any { it.type == FxType.REST && !it.lone && t >= it.s && t < it.e }
-        if (p != null && !held && t - p.e < Song.GLOW) glow(this, p, (t - p.e) / Song.GLOW, dec, 1.0)
+        val transition = opt.show != null && fx.any { it.cue != null && t >= it.s && t < it.e }
+        if (p != null && !held && !transition && t - p.e < Song.GLOW) glow(this, p, (t - p.e) / Song.GLOW, dec, 1.0)
     }
     var nth = 0
     for (f in fx) {
@@ -557,7 +571,16 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
             FxType.PICT -> {
                 // the prototype knows nothing of the time a picture needs (the parity tests)
                 fun show(b: Buf) = if (opt.ownWords) PicTime.big(f.pic!!, b, tau, d, f.pv) else pict(f.pic!!, b, tau, d, f.pv)
-                if (f.manner == Manner.PLAIN) show(dec) else f.manner.draw(Buf().also(::show), dec, tau, d, Ink.of(f.pic!!, f.pv))
+                if (f.cue != null) {
+                    val art = Buf()
+                    when {
+                        f.cue.pair != null -> f.cue.pair.draw(art, tau, d)
+                        f.cue.ending != null -> storyEnding(f.cue.ending, art, tau, d)
+                        f.manner == Manner.PLAIN -> show(art)
+                        else -> f.manner.draw(Buf().also(::show), art, tau, d, Ink.of(f.pic!!, f.pv))
+                    }
+                    f.cue.draw(this, dec, art, tau, d, beat)
+                } else if (f.manner == Manner.PLAIN) show(dec) else f.manner.draw(Buf().also(::show), dec, tau, d, Ink.of(f.pic!!, f.pv))
             }
             FxType.BURST -> {
                 // a flash right before the words never runs out to black (a dark frame or two just before the word): the
@@ -569,9 +592,11 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
             }
             FxType.INTER -> {
                 val k = f.inter!!
-                val bc = beat?.count ?: (t / 500)
-                // each one hits on the beat: the beats heard, or 120 BPM when none are
-                if (live != null && (k == Inter.EQ && f.pv == 0 || items.isEmpty() && nth % 2 == 0)) liveEq(moving, live, tau, d)
+                val bc = beat?.count ?: if (opt.show != null) pulse.count(t) else t / 500
+                // each one hits on the beat: the beats heard, or the show tempo (120 BPM in classic mode)
+                val guest = opt.show?.companion
+                if (guest != null && nth % 3 == 1) guest.perform(moving, tau, d, beat ?: pulse.at(t))
+                else if (live != null && (k == Inter.EQ && f.pv == 0 || items.isEmpty() && nth % 2 == 0 && opt.show?.party != true)) liveEq(moving, live, tau, d)
                 else inter(k, moving, tau, d, bc, f.pv)
             }
             FxType.COUNT -> count(f.count, dec, tau, d)
@@ -587,6 +612,11 @@ fun Song.frameAt(t: Double, beat: BeatNow? = null, live: FloatArray? = null, ink
             }
             FxType.COVER -> cover(cover!!, dec, tau, d, beat?.count ?: (t / 500), crumble = !f.toWords)
         }
+    }
+    val guest = opt.show?.companion
+    if (guest != null && it != null && opt.fx && !inv && it.pic == null && it.trick == null &&
+        it.frames.size == 1 && it.frames.first().lines.size == 1 && it.num < 0 && it.seqN == 0) {
+        guest.accompany(dec, beat ?: pulse.at(t), it.chorus)
     }
     val bright = beat?.brightness()?.toFloat() ?: 1f
     for (i in dec.a.indices) { val v = moving.a[i] * bright; if (v > dec.a[i]) { dec.a[i] = v; dec.c[i] = moving.c[i] } }
@@ -666,7 +696,7 @@ private val REWIND4 = listOf(".#.#", "#.#.", ".#.#")
 private val BEAT12 = intArrayOf(0, 0, 0, 0, 0, -1, 2, -3, 1, 0, 0, 0)
 
 /** A number as big as the disc: the font scaled [sc] times, centred. */
-private fun bigText(b: Buf, s: String, sc: Int, v: Double) {
+internal fun bigText(b: Buf, s: String, sc: Int, v: Double) {
     val y0 = floor((25 - 7 * sc) / 2.0).toInt()
     var x = floor((25 - Font.width(s) * sc) / 2.0).toInt()
     for (c in s) {

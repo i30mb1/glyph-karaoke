@@ -167,6 +167,7 @@ private fun Stage(onClose: () -> Unit) {
     val playback = state.playback
     val track = playback?.track
     val lyrics = if (track != null && state.lyricsFor?.key == track.key) state.lyrics else null
+    var quiz by rememberSaveable { mutableStateOf(false) }
     val line = (lyrics as? Lyrics.Synced)?.let { LineAt.of(it.lines, (playback?.positionAt(now) ?: 0.0) - engine.offsetMs + LEAD_MS) }
     val access = NowPlaying.hasAccess(context)
 
@@ -205,14 +206,24 @@ private fun Stage(onClose: () -> Unit) {
                 val matrix = minOf(h - 48.dp, w * 0.55f)
                 Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
                     ColorStage(engine = engine, colors = colors, matrixSize = matrix, contentDescription = description)
-                    Words(access, track, lyrics, line, center = false, modifier = Modifier.widthIn(max = 560.dp))
+                    Words(access, track, lyrics, line, quiz, center = false, modifier = Modifier.widthIn(max = 560.dp))
                 }
             } else {
                 val matrix = minOf(w - 48.dp, h * 0.6f)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(32.dp)) {
                     ColorStage(engine = engine, colors = colors, matrixSize = matrix, contentDescription = description)
-                    Words(access, track, lyrics, line, center = true, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth())
+                    Words(access, track, lyrics, line, quiz, center = true, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth())
                 }
+            }
+        }
+        if (line != null && settings.showEnabled) {
+            AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopStart).padding(16.dp)) {
+                Text(stringResource(if (quiz) R.string.guess_off else R.string.guess_on),
+                    style = N7Type.BodyS, color = if (quiz) N7Colors.OnPrimary else N7Colors.Ink,
+                    modifier = Modifier.widthIn(max = 220.dp).clip(CircleShape)
+                        .background(if (quiz) N7Colors.Primary else N7Colors.SurfaceRaised)
+                        .clickable(role = Role.Button) { quiz = !quiz; touched++ }
+                        .padding(horizontal = 16.dp, vertical = 13.dp))
             }
         }
         AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
@@ -236,7 +247,7 @@ private fun Stage(onClose: () -> Unit) {
  * letter, between the word times; the next line fades in under it.
  */
 @Composable
-private fun Words(access: Boolean, track: TrackInfo?, lyrics: Lyrics?, line: LineAt?, center: Boolean, modifier: Modifier) {
+private fun Words(access: Boolean, track: TrackInfo?, lyrics: Lyrics?, line: LineAt?, quiz: Boolean, center: Boolean, modifier: Modifier) {
     val align = if (center) TextAlign.Center else TextAlign.Start
     val density = LocalDensity.current
     val lineHeight = with(density) { (MAIN.lineHeight * MAIN_LINES).toDp() }
@@ -255,6 +266,7 @@ private fun Words(access: Boolean, track: TrackInfo?, lyrics: Lyrics?, line: Lin
             line.text.isEmpty() -> "♪"
             else -> null
         }
+        val visible = remember(line, quiz) { if (quiz) line?.challenge() else line }
         val shown = status?.let { Shown(it, isLine = false) } ?: Shown(line!!.text, isLine = true)
         AnimatedContent(
             targetState = shown,
@@ -272,11 +284,12 @@ private fun Words(access: Boolean, track: TrackInfo?, lyrics: Lyrics?, line: Lin
                 !s.isLine -> Text(s.text, style = MAIN, color = N7Colors.InkMuted, maxLines = MAIN_LINES, overflow = TextOverflow.Ellipsis,
                     textAlign = align, modifier = Modifier.fillMaxWidth())
                 // the line leaving was sung to the end
-                else -> SungLine(s.text, if (line?.text == s.text) line.sung else s.text.length, align)
+                line?.text == s.text -> SungLine(visible!!.text, line.sung, align)
+                else -> SungLine(s.text, s.text.length, align)
             }
         }
         AnimatedContent(
-            targetState = line?.next.orEmpty(),
+            targetState = visible?.next.orEmpty(),
             transitionSpec = { fadeIn(tween(ENTER_MS, delayMillis = LEAVE_MS / 2)).togetherWith(fadeOut(tween(LEAVE_MS))) },
             contentAlignment = box,
             label = "next",

@@ -22,7 +22,7 @@ internal object LookDeal {
      * Sets [Item.pv] of every word with a picture. [shown]: per picture, a bit per look already shown lately round a word, and
      * from bit [MAX] on a bit per look already shown big. Returns the same after this song, for the next one.
      */
-    fun deal(lineItems: List<List<Item>>, shown: Map<Pic, Int>, songEnd: Long): Map<Pic, Int> {
+    fun deal(lineItems: List<List<Item>>, shown: Map<Pic, Int>, songEnd: Long, adaptive: Boolean = false): Map<Pic, Int> {
         val mask = HashMap(shown)
         val prev = HashMap<Pic, Int>()
         val hintsUsed = HashSet<Pair<Pic, Int>>()
@@ -41,13 +41,27 @@ internal object LookDeal {
         // A line with an explicit hint (such as a starfish by the sea) keeps its
         // own meaning. Allow one complete story per picture in the whole song.
         val story = mutableMapOf<Int, Int>()
-        for ((pic, scenes) in stories) {
+        if (adaptive) {
+            for ((i, item) in pictures.withIndex()) if (item != null) item.pair = pairScene(lineItems[i])
+            planChapters(pictures, lineItems, shown, story)
+        } else for ((pic, scenes) in stories) {
             val told = (shown[pic] ?: 0) ushr MAX
             if (scenes.any { told and (1 shl it) != 0 }) continue
             val repeats = pictures.indices.filter { pictures[it]?.let { p -> p.pic == pic && p.chorus } == true }
                 .groupBy { i -> lineItems[i].map { norm(it.raw) } }
                 .entries.firstOrNull { (words, indices) -> indices.size >= scenes.size && hints(pic, words, MAX).isEmpty() }
             if (repeats != null) story.putAll(repeats.value.zip(scenes))
+        }
+        // A short echo ("sun, sun") must not take the look of the next chapter.
+        // Keep explicit hints and the classic rotation untouched.
+        val reserved = HashMap<Item, Int>()
+        if (adaptive && story.isNotEmpty()) {
+            val prior = HashMap<Pic, Item>()
+            for ((li, items) in lineItems.withIndex()) for (item in items) {
+                val pic = item.pic ?: continue
+                val echo = prior.put(pic, item) ?: continue
+                if (item === pictures[li]) story[li]?.let { reserved[echo] = it }
+            }
         }
         for ((li, items) in lineItems.withIndex()) {
             val words = items.map { norm(it.raw) }
@@ -64,16 +78,22 @@ internal object LookDeal {
                 val before = bigs.getOrPut(p) { ArrayList() }
                 val taken = if (item === big) large else small
                 // the looks to choose from; of the big ones the longest not seen comes first
-                val fresh = (0 until n).filter { taken and (1 shl it) == 0 && it != last }
+                val avoid = reserved[item]
+                val fresh = (0 until n).filter { taken and (1 shl it) == 0 && it != last && it != avoid }
                     // a story's scenes wait for a chorus that can tell it whole
                     .let { l -> if (item === big) l.sortedWith(compareBy({ before.lastIndexOf(it) }, { it in stories[p].orEmpty() })) else l }
                 val hinted = hints(p, words, n).filter { it != last }
                 val loud = LOUD[p]
                 val new = fresh.filter { small and (1 shl it) == 0 } // not seen at all yet, small or big
                 val scene = story[li]?.takeIf { item === big && it != last && it < n }
+                if (scene == null) {
+                    item.conclusion = false
+                    item.bonus = false
+                }
                 val pick = scene ?: hinted.firstOrNull { it in fresh } ?: hinted.firstOrNull { p to it !in hintsUsed && it !in before }
                     ?: new.firstOrNull { loud != null && (it in loud) == item.chorus } ?: new.firstOrNull()
                     ?: fresh.firstOrNull { loud != null && (it in loud) == item.chorus } ?: fresh.firstOrNull()
+                    ?: (0 until n).firstOrNull { it != last && it != avoid }
                     ?: (0 until n).first { it != last }
                 if (pick in hinted) hintsUsed += p to pick
                 item.pv = pick
@@ -90,6 +110,33 @@ internal object LookDeal {
             }
         }
         return mask
+    }
+
+    /** Count only gaps that will actually show a picture. Prefer a repeated phrase, then
+     * the same subject across slightly different lines. A duet or a hint keeps its own scene. */
+    private fun planChapters(
+        pictures: List<Item?>, lines: List<List<Item>>, shown: Map<Pic, Int>, plan: MutableMap<Int, Int>,
+    ) {
+        val candidates = pictures.indices.filter { i ->
+            val item = pictures[i] ?: return@filter false
+            val pic = item.pic ?: return@filter false
+            item.pair == null && pic in EXTENDED_PLOTS && hints(pic, lines[i].map { norm(it.raw) }, MAX).isEmpty()
+        }.groupBy { pictures[it]!!.pic!! }
+        for ((pic, indices) in candidates) {
+            val plot = EXTENDED_PLOTS.getValue(pic)
+            val repeated = indices.groupBy { i -> lines[i].map { norm(it.raw) } }.values.maxBy { it.size }
+            val slots = if (repeated.size >= 2) repeated else indices
+            val chapters = plot.chapters(slots.size)
+            val seen = (shown[pic] ?: 0) ushr MAX
+            if (chapters.any { seen and (1 shl it) != 0 }) continue
+            for ((i, look) in slots.zip(chapters)) {
+                plan[i] = look
+                pictures[i]!!.apply {
+                    conclusion = look == plot.end && pic in NEW_PLOTS
+                    bonus = look == plot.encore
+                }
+            }
+        }
     }
 
     private val stories = CHORUS_LOOKS.groupBy({ it.pic }, { it.pv }) + mapOf(
