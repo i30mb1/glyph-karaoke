@@ -26,8 +26,8 @@ android {
         applicationId = "n7.glyphkaraoke"
         minSdk = 33
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.1"
     }
 
     // Upload key from ~/.gradle/gradle.properties (n7.upload.*, or the shared kcal.upload.* key).
