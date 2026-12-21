@@ -430,6 +430,8 @@ private fun SettingsCard(settings: Settings, onChanged: () -> Unit, colors: Bool
     N7Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 12.dp)) {
             SectionLabel(stringResource(R.string.settings_title))
+            ShowSettings(settings, onChanged)
+            N7Divider()
             BeatRow(settings, onChanged)
             N7Divider()
             var cover by rememberSaveable { mutableStateOf(settings.cover) }
@@ -478,7 +480,7 @@ private fun BeatRow(settings: Settings, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

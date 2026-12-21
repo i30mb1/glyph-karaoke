@@ -302,10 +302,23 @@ class KaraokeEngine(
         return out
     }
 
+    internal var onDiscovery: (String) -> Unit = {}
+    private var discovered: ShowCue? = null
+
     private fun notePicture() {
         val s = song ?: return
         if (mode != ToyMode.LYRICS || !s.opt.fx) return
         val t = pos - offsetMs
+        // Record only art that has made it past its transition during actual playback.
+        if (s.opt.show != null && player.playing && t < s.end && (!supporter || t < (s.items.lastOrNull()?.e ?: 0))) {
+            val cue = s.fx.firstOrNull {
+                it.cue != null && t < it.e && t >= it.s + min(550.0, (it.e - it.s) * .60)
+            }?.cue
+            if (cue != null && cue !== discovered) {
+                discovered = cue
+                cue.discoveries().forEach(onDiscovery)
+            }
+        }
         val it = s.items.firstOrNull { t >= it.s && t < it.e } ?: return
         val pic = it.pic ?: return
         if (it === pictured) return
@@ -374,7 +387,8 @@ class KaraokeEngine(
         val t = pos - offsetMs
         // before the song or past its end (the player runs on a little): the breathing note, never a dark matrix
         if (t < 0 || t >= s.end) return drawIdle()
-        val out = s.frameAt(t, animBeat(), if (player.playing) spectrum() else null, colors)
+        val beat = if (s.opt.show != null && !beatOn()) null else animBeat()
+        val out = s.frameAt(t, beat, if (player.playing) spectrum() else null, colors)
         if (s.opt.fx) drops.draw(s, t, clock, beatCount, beatPeriod, out, colors)
         val end = s.items.lastOrNull()?.e ?: return out
         // the song's own picture or flash after its last word is covered by the finale past its end (the finale fades out into

@@ -1,0 +1,63 @@
+<resources>
+    <string name="show_title">Glyph Show</string>
+    <string name="show_hint">Stories, secret scenes and word pairs. In full screen, try guessing the last word before it lights up.</string>
+    <string name="show_config">Customise show</string>
+    <string name="show_demo">Watch 28 stories</string>
+    <string name="show_party">Party</string>
+    <string name="party_hint">More dancing and lights in the breaks. Turn on beat sync for the live tempo. Otherwise the lyrics set the pace.</string>
+    <string name="guest_title">Stage companion</string>
+    <string name="alias_title">My words</string>
+    <string name="alias_hint">One word, up to 32 letters. Your choices take priority and stay on this device.</string>
+    <string name="alias_field">Word</string>
+    <string name="alias_picker">Pick a picture</string>
+    <string name="alias_save">Save word</string>
+    <string name="alias_delete">Remove</string>
+    <string name="guess_on">Guess the last word</string>
+    <string name="guess_off">Reveal words</string>
+    <string name="show_awards">Show discoveries · %1$d/%2$d</string>
+    <string name="show_awards_hint">Watch the breaks between lines. Find pairs like love and fire. A fourth chorus can unlock a secret. Demos do not count.</string>
+    <string name="show_replay">Tap a discovery to replay it</string>
+    <string name="show_done">Done</string>
+    <string-array name="guests">
+        <item>Solo</item>
+        <item>Cat</item>
+        <item>Owl</item>
+        <item>Fox</item>
+        <item>Bunny</item>
+        <item>Robot</item>
+    </string-array>
+    <string-array name="secrets">
+        <item>Comet</item>
+        <item>Crown</item>
+        <item>Saturn</item>
+        <item>Butterfly</item>
+        <item>Confetti</item>
+    </string-array>
+    <string-array name="awards">
+        <item>Storyteller</item>
+        <item>Matchmaker</item>
+        <item>Secret hunter</item>
+    </string-array>
+    <string-array name="show_words">
+        <item>Sun</item>
+        <item>Flower</item>
+        <item>Drive</item>
+        <item>House</item>
+        <item>Xmas</item>
+        <item>Snow</item>
+        <item>Sky</item>
+        <item>Coffee</item>
+        <item>Dog</item>
+        <item>Letter</item>
+        <item>Phone</item>
+        <item>Time</item>
+        <item>Gift</item>
+        <item>Photo</item>
+        <item>Plane</item>
+        <item>Space</item>
+        <item>Smile</item>
+        <item>Light</item>
+        <item>Rainbow</item>
+        <item>Autumn</item>
+    </string-array>
+</resources>

@@ -1,0 +1,63 @@
+<resources>
+    <string name="show_title">Шоу Glyph</string>
+    <string name="show_hint">Сюжеты, секреты и пары слов. На весь экран можно угадывать последнее слово строки, пока оно скрыто.</string>
+    <string name="show_config">Настроить шоу</string>
+    <string name="show_demo">Смотреть 28 историй</string>
+    <string name="show_party">Вечеринка</string>
+    <string name="party_hint">Больше танцев и огней в паузах. Темп задаёт текст. Включите «В такт музыке», чтобы следовать ритму записи.</string>
+    <string name="guest_title">Кто поёт с вами</string>
+    <string name="alias_title">Мои слова</string>
+    <string name="alias_hint">Одно слово до 32 букв. Ваш выбор важнее словаря песни и хранится на этом устройстве.</string>
+    <string name="alias_field">Слово</string>
+    <string name="alias_picker">Выберите картинку</string>
+    <string name="alias_save">Сохранить слово</string>
+    <string name="alias_delete">Удалить</string>
+    <string name="guess_on">Угадай слово</string>
+    <string name="guess_off">Открыть слова</string>
+    <string name="show_awards">Находки шоу · %1$d/%2$d</string>
+    <string name="show_awards_hint">Смотрите паузы между строками. Ищите пары вроде «любовь» и «огонь». Четвёртый припев может открыть секрет. Демо не засчитывается.</string>
+    <string name="show_replay">Нажмите на находку для повтора</string>
+    <string name="show_done">Готово</string>
+    <string-array name="guests">
+        <item>Без спутника</item>
+        <item>Кот</item>
+        <item>Сова</item>
+        <item>Лис</item>
+        <item>Заяц</item>
+        <item>Робот</item>
+    </string-array>
+    <string-array name="secrets">
+        <item>Комета</item>
+        <item>Корона</item>
+        <item>Сатурн</item>
+        <item>Бабочка</item>
+        <item>Конфетти</item>
+    </string-array>
+    <string-array name="awards">
+        <item>Рассказчик</item>
+        <item>Мастер дуэтов</item>
+        <item>Охотник за секретами</item>
+    </string-array>
+    <string-array name="show_words">
+        <item>Солнце</item>
+        <item>Цветок</item>
+        <item>Едем</item>
+        <item>Дому</item>
+        <item>Ёлка</item>
+        <item>Снег</item>
+        <item>Небо</item>
+        <item>Кофе</item>
+        <item>Собака</item>
+        <item>Письмо</item>
+        <item>Звони</item>
+        <item>Время</item>
+        <item>Подарок</item>
+        <item>Фото</item>
+        <item>Самолёт</item>
+        <item>Космос</item>
+        <item>Улыбка</item>
+        <item>Свет</item>
+        <item>Радуга</item>
+        <item>Осень</item>
+    </string-array>
+</resources>

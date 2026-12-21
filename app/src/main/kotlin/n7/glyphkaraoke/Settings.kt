@@ -2,6 +2,9 @@ package n7.glyphkaraoke
 
 import android.content.Context
 import androidx.core.content.edit
+import n7.glyphkaraoke.game.CompanionKind
+import n7.glyphkaraoke.game.ShowOptions
+import n7.glyphkaraoke.game.ShowWords
 import n7.glyphkaraoke.game.LongWords
 import n7.glyphkaraoke.game.SongOptions
 
@@ -35,7 +38,24 @@ class Settings(context: Context) {
     /** Whether the colours can be turned on: the supporters', and on the owner's debug build with [KEY_COLOR_OPEN] put by hand. */
     fun colorOpen(owned: Boolean): Boolean = owned || (BuildConfig.DEBUG && prefs.getBoolean(KEY_COLOR_OPEN, false))
 
-    fun options() = SongOptions(mode = LongWords.MIX, fx = true, scenes = true, cover = cover)
+    var showEnabled: Boolean
+        get() = prefs.getBoolean("show_enabled", false)
+        set(value) = prefs.edit { putBoolean("show_enabled", value) }
+
+    var show: ShowOptions
+        get() = ShowOptions(
+            companion = CompanionKind.entries.firstOrNull { it.name == prefs.getString("companion", null) },
+            party = prefs.getBoolean("party", false),
+            aliases = ShowWords.decode(prefs.getStringSet("aliases", null).orEmpty()),
+        )
+        set(value) = prefs.edit {
+            putString("companion", value.companion?.name)
+            putBoolean("party", value.party)
+            putStringSet("aliases", value.aliases.map { (word, pic) -> "$word|${pic.name}" }.toSet())
+        }
+
+    fun options() = SongOptions(mode = LongWords.MIX, fx = true, scenes = true, cover = cover,
+        show = if (showEnabled) show else null)
 
     /** How much later to show the words: the sound reaches Bluetooth headphones about 200 ms late. */
     fun delayMs(bluetooth: Boolean): Double = if (bluetooth) BT_DELAY_MS else 0.0

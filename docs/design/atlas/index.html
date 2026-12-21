@@ -115,6 +115,14 @@ for (const s of A.sections) {
   const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = `${s.title} · ${list.length}`; bar.appendChild(a);
   const sec = document.createElement('section'); sec.id = s.id;
   sec.innerHTML = `<h2>${s.title}</h2><p class="lead">${s.text}</p><div class="grid"></div>`;
+  if (s.id === 'show') {
+    const link = document.createElement('a');
+    link.href = 'GlyphShow.lrc';
+    link.download = 'GlyphShow.lrc';
+    link.textContent = 'Скачать тестовый LRC';
+    link.style.color = 'inherit';
+    sec.querySelector('.lead').append(' Включи «Настройки → Шоу Glyph». Для проверки возьми трек от 80 секунд без своего локального текста. ', link);
+  }
   const grid = sec.querySelector('.grid');
   for (const c of list) {
     const d = document.createElement('div'); d.className = 'tile'; d.tabIndex = 0; d.setAttribute('role', 'button');

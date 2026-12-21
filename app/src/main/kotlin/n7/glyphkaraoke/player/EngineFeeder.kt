@@ -58,6 +58,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         if (scope != null) return
         Karaoke.start(app)
         // the pictures it shows go to the collection
+        engine.onDiscovery = { n7.glyphkaraoke.PictureBook.discover(app, it) }
         engine.onPicture = { pic, look, word -> n7.glyphkaraoke.PictureBook.saw(app, pic, look, word) }
         // the looks of the pictures go on from song to song, the same on every surface
         engine.looks = n7.glyphkaraoke.PictureBook.shelf(app)
@@ -74,6 +75,7 @@ class EngineFeeder(context: Context, private val engine: KaraokeEngine) {
         scope?.cancel() ?: return
         scope = null
         engine.onPicture = { _, _, _ -> }
+        engine.onDiscovery = {}
         main.removeCallbacks(tick)
         BeatListener.listen(beat, false)
         BeatListener.hold(app, this, false)
